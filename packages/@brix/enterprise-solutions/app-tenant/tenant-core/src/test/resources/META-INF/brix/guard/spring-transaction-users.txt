@@ -1,0 +1,4 @@
+# Classes of tenant-core that already used Spring's transaction API or JTA when
+# PersistenceBoundaryRule.noSpringTransactionApi reached them (standard-link plan queue item 23, 23f, D189;
+# exemption EX-2026-013). Each goes when the mainline moves the plugin to the runtime's unit of work.
+io.brix.enterprise.app.tenant.service.TenantManagementServiceImpl

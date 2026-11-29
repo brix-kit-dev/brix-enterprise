@@ -226,6 +226,73 @@
         "recordRef": "user-authorization:2026-11-25:standard-link-queue-item-21-d178",
         "approvedAt": "2026-11-25T20:55:00+09:00"
       }
+    },
+    {
+      "id": "EX-2026-012",
+      "title": "platform-auth 的刷新令牌和选租户票据两个存储自己管理持久化，在改经 PersistenceCapability 之前保留",
+      "ruleIds": [
+        "A-13",
+        "BRX-RS-DATA-025",
+        "BRX-RS-DATA-028",
+        "architecture-guard PluginProfile.noSpringTransactionApi"
+      ],
+      "artifacts": [
+        "brix platform-auth：io.brix.platform.auth.refresh.RefreshTokenCapabilityImpl、io.brix.platform.auth.ticket.ContextSelectionTicketService（Spring 的 @Transactional）",
+        "platform-auth 测试资源里的 META-INF/brix/guard/spring-transaction-users.txt：按类列出上面 2 个"
+      ],
+      "owner": "platform-auth",
+      "reason": "标准链路收尾第 23 项 23f 让插件档案拦 Spring 的事务 API 和 JTA，查模块的每一个类（D185）。platform-auth 的刷新令牌和选租户票据两个存储用自己的 Spring Data 仓库和 @Transactional，清单不声明 PersistenceCapability。改经 PersistenceCapability 就进 Owner 持久化单元：auth_refresh_token 没有 tenant_id，也不在多租户 5.1.4 §6.1 的全局表清单里，Adapter 在启动期失败；auth_context_selection_ticket 有 tenant_id，登录时还没选定租户就要按票据 hash 读写。要先由多租户专项定这两张表的身份，超出第 23 项。负责人 2026-11-29 按推荐批准按类冻结并登记豁免（D188）。",
+      "risk": "这两个存储的事务由 Spring 管，不在运行时的 Owner Unit of Work 里，不受它的截止时间、租户范围和 Owner 隔离约束；这两个类里新加的同类用法，守卫查不到（清单按类放行）。",
+      "compensatingControls": [
+        "清单只对 noSpringTransactionApi 一条规则有效，只减不增：platform-auth 的其他类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，都让构建失败（PersistenceBoundaryRule，第 23 项 23f）",
+        "两仓主代码里只有 platform-auth 自己的登录流程（AuthFlowCapabilityImpl）用这两个存储；每个存储只读写自己的一张表，没有跨 Owner 的读写",
+        "这两张表只由 platform-auth 自己的版本化迁移建立和修改"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "多租户专项定了 auth_refresh_token、auth_context_selection_ticket 在租户过滤里的身份之后，两个存储改经 PersistenceCapability（清单声明它，仓库经 persistence.repository 取得，事务经 unitOfWork）；或两个存储随旧平台登录（EX-2026-002，M1 切片 4）删除。清单清空并删除，本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d188",
+        "approvedAt": "2026-11-29T10:57:00+09:00"
+      }
+    },
+    {
+      "id": "EX-2026-013",
+      "title": "企业仓插件的持久化旧写法，在主线迁到 Runtime 入口和 PersistenceCapability 之前保留",
+      "ruleIds": [
+        "A-13",
+        "BRX-RS-DATA-025",
+        "BRX-RS-DATA-028",
+        "architecture-guard PluginProfile.noSpringTransactionApi"
+      ],
+      "artifacts": [
+        "brix-enterprise carousel-core：CarouselServiceImpl（JTA 的 @Transactional）",
+        "brix-enterprise case-core：CaseService",
+        "brix-enterprise compliance-core：ComplianceCheckServiceImpl、ForbiddenWordServiceImpl、ScriptTemplateServiceImpl",
+        "brix-enterprise contracts-core：ContractServiceImpl、ContractTemplateServiceImpl",
+        "brix-enterprise intake-core：IntakeTaskService",
+        "brix-enterprise messenger-core：MessageServiceImpl",
+        "brix-enterprise partners-core：PartnerServiceImpl",
+        "brix-enterprise products-core：ProductServiceImpl",
+        "brix-enterprise storage-core：FileStorageServiceImpl",
+        "brix-enterprise tenant-core：TenantManagementServiceImpl",
+        "上面十个模块测试资源里的 META-INF/brix/guard/spring-transaction-users.txt：按类列出这 13 个（除 carousel-core 外都是 Spring 的 @Transactional）"
+      ],
+      "owner": "app-carousel / app-case / app-compliance / app-contracts / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
+      "reason": "标准链路收尾第 23 项 23f 让插件档案拦 Spring 的事务 API 和 JTA，查模块的每一个类（D185）。企业仓的插件是 Spring 写法的旧插件：服务类用 @Transactional，仓库由 @EnableJpaRepositories 建，持久化不经 PersistenceCapability。改写是主线迁插件的工作，超出第 23 项。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。",
+      "risk": "这些类的事务由 Spring 管，不在运行时的 Owner Unit of Work 里：没有它的截止时间、租户范围和 Owner 隔离，运行时创建仓库时的校验（DATA-026）也查不到这些插件；清单上的类里新加的同类用法，守卫查不到。",
+      "compensatingControls": [
+        "每个模块的清单只对 noSpringTransactionApi 一条规则有效，只减不增：清单之外的类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，都让构建失败（PersistenceBoundaryRule，第 23 项 23f）",
+        "这些插件的其余持久化规则照样生效，存量为 0：JDBC、别的数据访问库、原生 SQL 和数据库函数、硬编码 schema（23b、23c）",
+        "主线迁一个插件，就删它的清单行；清单只减不增，由评审看"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "主线把这些插件迁到 Runtime 入口和 PersistenceCapability：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得；各模块的清单清空并删除，本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189",
+        "approvedAt": "2026-11-29T10:57:00+09:00"
+      }
     }
   ]
 }
