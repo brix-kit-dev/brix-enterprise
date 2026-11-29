@@ -25,6 +25,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.junit.ArchTests;
 import io.brix.architecture.guard.BrixArchitectureRules;
+import io.brix.architecture.guard.ModuleClasses;
 
 /**
  * Compliance module architecture constraint test.
@@ -32,8 +33,12 @@ import io.brix.architecture.guard.BrixArchitectureRules;
  * <p>Automatically enables all 8 architecture red-line guards.
  * Any violation will cause {@code mvn test} to fail, preventing
  * non-compliant code from being merged.</p>
+ *
+ * <p>It reads this module's own classes ({@code ModuleClasses}): not its tests, which may use what plugin code may
+ * not, and not the classes of the plugin's api artifact, which its own test reads (standard-link plan queue item 23,
+ * 23a, D187).</p>
  */
-@AnalyzeClasses(packages = "io.brix.enterprise.app.compliance")
+@AnalyzeClasses(locations = ModuleClasses.class)
 class ArchitectureTest {
 
     @ArchTest

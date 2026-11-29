@@ -22,6 +22,7 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.junit.ArchTests;
 import io.brix.architecture.guard.BrixArchitectureRules;
+import io.brix.architecture.guard.ModuleClasses;
 
 /**
  * Case Module Architecture Constraint Tests
@@ -34,8 +35,12 @@ import io.brix.architecture.guard.BrixArchitectureRules;
  * @author Brix Platform Team
  * @version 3.0.0-SNAPSHOT
  * @since 2026-02-23
+ *
+ * <p>It reads this module's own classes ({@code ModuleClasses}): not its tests, which may use what plugin code may
+ * not, and not the classes of the plugin's api artifact, which its own test reads (standard-link plan queue item 23,
+ * 23a, D187).</p>
  */
-@AnalyzeClasses(packages = "io.brix.enterprise.app.casemanagement")
+@AnalyzeClasses(locations = ModuleClasses.class)
 class ArchitectureTest {
 
     @ArchTest
