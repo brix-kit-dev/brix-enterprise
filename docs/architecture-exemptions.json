@@ -232,30 +232,34 @@
       "title": "platform-auth 的刷新令牌和选租户票据两个存储自己管理持久化，在改经 PersistenceCapability 之前保留",
       "ruleIds": [
         "A-13",
+        "BRX-RS-DATA-024",
         "BRX-RS-DATA-025",
         "BRX-RS-DATA-026",
         "BRX-RS-DATA-027",
         "BRX-RS-DATA-028",
         "architecture-guard PluginProfile.noSpringTransactionApi",
-        "architecture-guard PluginProfile.noContainerManagedPersistence"
+        "architecture-guard PluginProfile.noContainerManagedPersistence",
+        "architecture-guard PluginProfile.noPersistenceApiOutsideWhitelist"
       ],
       "artifacts": [
         "brix platform-auth：io.brix.platform.auth.refresh.RefreshTokenCapabilityImpl、io.brix.platform.auth.ticket.ContextSelectionTicketService（Spring 的 @Transactional）",
         "platform-auth 测试资源里的 META-INF/brix/guard/spring-transaction-users.txt：按类列出上面 2 个",
         "brix platform-auth：io.brix.platform.auth.refresh.RefreshTokenAutoConfiguration、io.brix.platform.auth.ticket.ContextSelectionTicketAutoConfiguration（@EnableJpaRepositories、@EntityScan）",
-        "platform-auth 测试资源里的 META-INF/brix/guard/container-persistence-users.txt：按类列出这 2 个自动配置"
+        "platform-auth 测试资源里的 META-INF/brix/guard/container-persistence-users.txt：按类列出这 2 个自动配置",
+        "brix platform-auth：上面 2 个自动配置的 @ConditionalOnClass(EntityManager.class)（EntityManager 在 DATA-024 白名单之外）",
+        "platform-auth 测试资源里的 META-INF/brix/guard/persistence-outside-whitelist-users.txt：按类列出这 2 个自动配置"
       ],
       "owner": "platform-auth",
-      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件。platform-auth 的刷新令牌和选租户票据两个存储用自己的 Spring Data 仓库（由两个自动配置的 @EnableJpaRepositories 建，实体由 @EntityScan 登记）和 @Transactional，清单不声明 PersistenceCapability。改经 PersistenceCapability 就进 Owner 持久化单元：auth_refresh_token 没有 tenant_id，也不在多租户 5.1.4 §6.1 的全局表清单里，Adapter 在启动期失败；auth_context_selection_ticket 有 tenant_id，登录时还没选定租户就要按票据 hash 读写。要先由多租户专项定这两张表的身份，超出第 23 项。负责人 2026-11-29 按推荐批准按类冻结并登记豁免（D188）。",
+      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。platform-auth 的刷新令牌和选租户票据两个存储用自己的 Spring Data 仓库（由两个自动配置的 @EnableJpaRepositories 建，实体由 @EntityScan 登记）和 @Transactional，两个自动配置以 @ConditionalOnClass(EntityManager.class) 判断 JPA 在不在，清单不声明 PersistenceCapability。改经 PersistenceCapability 就进 Owner 持久化单元：auth_refresh_token 没有 tenant_id，也不在多租户 5.1.4 §6.1 的全局表清单里，Adapter 在启动期失败；auth_context_selection_ticket 有 tenant_id，登录时还没选定租户就要按票据 hash 读写。要先由多租户专项定这两张表的身份，超出第 23 项。负责人 2026-11-29 按推荐批准按类冻结并登记豁免（D188）。",
       "risk": "这两个存储的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：不受它的截止时间、租户范围和 Owner 隔离约束，运行时创建仓库时的校验（DATA-026）也查不到；清单上的类里新加的同类用法，守卫查不到（清单按类放行）。",
       "compensatingControls": [
-        "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence），只减不增：platform-auth 的其他类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g）",
+        "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence，persistence-outside-whitelist-users.txt 对 noPersistenceApiOutsideWhitelist），只减不增：platform-auth 的其他类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
         "两仓主代码里只有 platform-auth 自己的登录流程（AuthFlowCapabilityImpl）用这两个存储；每个存储只读写自己的一张表，没有跨 Owner 的读写",
         "两个自动配置的 @EntityScan、@EnableJpaRepositories 用 basePackageClasses，各自只登记自己那个存储的一个包",
         "这两张表只由 platform-auth 自己的版本化迁移建立和修改"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "多租户专项定了 auth_refresh_token、auth_context_selection_ticket 在租户过滤里的身份之后，两个存储改经 PersistenceCapability（清单声明它，仓库经 persistence.repository 取得，实体由运行时按清单登记，事务经 unitOfWork）；或两个存储随旧平台登录（EX-2026-002，M1 切片 4）删除。两份清单清空并删除，本豁免移除。",
+      "exitCriteria": "多租户专项定了 auth_refresh_token、auth_context_selection_ticket 在租户过滤里的身份之后，两个存储改经 PersistenceCapability（清单声明它，仓库经 persistence.repository 取得，实体由运行时按清单登记，事务经 unitOfWork）；或两个存储随旧平台登录（EX-2026-002，M1 切片 4）删除。三份清单清空并删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d188",
@@ -267,12 +271,14 @@
       "title": "企业仓插件的持久化旧写法，在主线迁到 Runtime 入口和 PersistenceCapability 之前保留",
       "ruleIds": [
         "A-13",
+        "BRX-RS-DATA-024",
         "BRX-RS-DATA-025",
         "BRX-RS-DATA-026",
         "BRX-RS-DATA-027",
         "BRX-RS-DATA-028",
         "architecture-guard PluginProfile.noSpringTransactionApi",
-        "architecture-guard PluginProfile.noContainerManagedPersistence"
+        "architecture-guard PluginProfile.noContainerManagedPersistence",
+        "architecture-guard PluginProfile.noPersistenceApiOutsideWhitelist"
       ],
       "artifacts": [
         "brix-enterprise carousel-core：CarouselServiceImpl（JTA 的 @Transactional）",
@@ -289,18 +295,25 @@
         "brix-enterprise 12 个自动配置（@EnableJpaRepositories、@EntityScan、@ComponentScan）：carousel-server CarouselAutoConfiguration；case-core CaseModuleConfiguration；compliance-server ComplianceAutoConfiguration；contracts-server ContractsAutoConfiguration；identity-server IdentityAutoConfiguration、IdentityApplication；intake-core IntakeModuleConfiguration；messenger-server MessengerAutoConfiguration；partners-server PartnersAutoConfiguration；products-server ProductsAutoConfiguration；storage-server StorageAutoConfiguration；tenant-server TenantAutoConfiguration",
         "brix-enterprise case-server：CaseServerAutoConfiguration（只有 @ComponentScan）",
         "brix-enterprise 11 个 core 的 20 个仓库接口（@Repository）：carousel-core BannerRepository、CarouselRepository；case-core CaseRepository；compliance-core ComplianceCheckResultRepository、ForbiddenWordRepository、ScriptTemplateRepository；contracts-core ContractRepository、ContractTemplateRepository；identity-core EmployeeProfileRepository、PatientProfileRepository；intake-core IntakeChecklistItemRepository、IntakeTaskRepository；messenger-core MessageRepository、MessageTemplateRepository；partners-core PartnerRepository；products-core ProductRepository；storage-core FileAccessLogRepository、FileMetadataRepository；tenant-core TenantMemberRecordRepository、TenantRecordRepository",
-        "上面 21 个模块测试资源里的 META-INF/brix/guard/container-persistence-users.txt：按类列出这 33 个"
+        "上面 21 个模块测试资源里的 META-INF/brix/guard/container-persistence-users.txt：按类列出这 33 个",
+        "brix-enterprise 13 个实体用 @GeneratedValue：carousel-core Banner、Carousel；case-core CaseEntity；contracts-core Contract、ContractParty、ContractSignRecord、ContractTemplate、TemplateVersion；intake-core IntakeChecklistItem、IntakeTask；products-core Product；tenant-core TenantMemberRecord、TenantRecord（CaseEntity 还用 Hibernate 的 @Filter、@FilterDef）",
+        "brix-enterprise 3 个实体用 @ElementCollection、@CollectionTable：compliance-core ComplianceCheckResultEntity、ForbiddenWordEntity、ScriptTemplateEntity（ComplianceCheckResultEntity、ScriptTemplateEntity 还用 @Lob）",
+        "brix-enterprise 2 个实体用 Hibernate 的 @CreationTimestamp、@UpdateTimestamp：messenger-core Message、MessageTemplate",
+        "brix-enterprise 3 个服务抛 JPA 的 EntityNotFoundException：compliance-core ComplianceCheckServiceImpl、ForbiddenWordServiceImpl、ScriptTemplateServiceImpl",
+        "brix-enterprise 2 个仓库用 @EntityGraph：contracts-core ContractRepository；intake-core IntakeTaskRepository",
+        "brix-enterprise 2 个控制器用 @PageableDefault：compliance-server ForbiddenWordController、ScriptTemplateController",
+        "上面 9 个模块测试资源里的 META-INF/brix/guard/persistence-outside-whitelist-users.txt：按类列出这 25 个"
       ],
       "owner": "app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
-      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件。企业仓的插件是 Spring 写法的旧插件：服务类用 @Transactional，仓库由自动配置的 @EnableJpaRepositories 建、带 @Repository，实体由 @EntityScan 登记，组件由 @ComponentScan 扫，持久化不经 PersistenceCapability。改写是主线迁插件的工作，超出第 23 项。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。",
-      "risk": "这些插件的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：没有它的截止时间、租户范围和 Owner 隔离，运行时创建仓库时的校验（DATA-026）和 Owner 只登记自己实体的检查（DATA-027）也查不到这些插件；清单上的类里新加的同类用法，守卫查不到。",
+      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。企业仓的插件是 Spring 写法的旧插件：服务类用 @Transactional，仓库由自动配置的 @EnableJpaRepositories 建、带 @Repository，实体由 @EntityScan 登记，组件由 @ComponentScan 扫；实体还用白名单之外的映射（@GeneratedValue 生成主键、@ElementCollection、@Lob、Hibernate 的时间戳和过滤器），服务按 JPA 的异常类型判断，持久化不经 PersistenceCapability。改写是主线迁插件的工作，超出第 23 项。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。",
+      "risk": "这些插件的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：没有它的截止时间、租户范围和 Owner 隔离，运行时创建仓库时的校验（DATA-026）和 Owner 只登记自己实体的检查（DATA-027）也查不到这些插件；主键由数据库生成，不经 IdGeneratorCapability，白名单之外的映射和 JPA 的异常类型把插件绑在 ORM 上；清单上的类里新加的同类用法，守卫查不到。",
       "compensatingControls": [
-        "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence），只减不增：清单之外的类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g）",
+        "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence，persistence-outside-whitelist-users.txt 对 noPersistenceApiOutsideWhitelist），只减不增：清单之外的类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
         "这些插件的其余持久化规则照样生效，存量为 0：JDBC、别的数据访问库、原生 SQL 和数据库函数、硬编码 schema（23b、23c）",
         "主线迁一个插件，就删它的清单行；清单只减不增，由评审看"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "主线把这些插件迁到 Runtime 入口和 PersistenceCapability：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得，实体由运行时按清单登记，不再由容器扫组件；各模块的清单清空并删除，本豁免移除。",
+      "exitCriteria": "主线把这些插件迁到 Runtime 入口和 PersistenceCapability：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得，实体由运行时按清单登记，不再由容器扫组件，实体只用白名单里的映射、主键经 IdGeneratorCapability；各模块的清单清空并删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189",

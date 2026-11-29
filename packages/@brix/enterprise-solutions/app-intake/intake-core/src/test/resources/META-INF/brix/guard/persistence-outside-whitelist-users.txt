@@ -1,0 +1,6 @@
+# Classes of intake-core that already used the persistence API outside DATA-024's whitelist when
+# PersistenceBoundaryRule.noPersistenceApiOutsideWhitelist reached them (standard-link plan queue item 23, 23h,
+# D189; exemption EX-2026-013). Each goes when the mainline moves the plugin to the whitelisted mappings.
+io.brix.enterprise.app.intake.core.domain.IntakeChecklistItem
+io.brix.enterprise.app.intake.core.domain.IntakeTask
+io.brix.enterprise.app.intake.core.repository.IntakeTaskRepository
