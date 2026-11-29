@@ -1,0 +1,6 @@
+# Classes of intake-core that already let the container build repositories, register entities or scan components
+# when PersistenceBoundaryRule.noContainerManagedPersistence reached them (standard-link plan queue item 23, 23g,
+# D189; exemption EX-2026-013). Each goes when the mainline moves the plugin to PersistenceCapability.
+io.brix.enterprise.app.intake.core.config.IntakeModuleConfiguration
+io.brix.enterprise.app.intake.core.repository.IntakeChecklistItemRepository
+io.brix.enterprise.app.intake.core.repository.IntakeTaskRepository
