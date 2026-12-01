@@ -1,0 +1,14 @@
+# Classes of compliance-api that already used more than the contract types (the JDK's java packages, the L2A contract
+# and the module's own classes) when ApiContractRule.onlyContractTypes reached them (standard-link plan queue item
+# 24, 24f, D194; exemption EX-2026-014). Each goes when the mainline moves the plugin's contract to records
+# generated from its schemas.
+io.brix.enterprise.app.compliance.dto.ComplianceCheckRequest
+io.brix.enterprise.app.compliance.dto.ComplianceCheckResultDTO
+io.brix.enterprise.app.compliance.dto.ComplianceMatchDTO
+io.brix.enterprise.app.compliance.dto.CreateForbiddenWordRequest
+io.brix.enterprise.app.compliance.dto.CreateScriptTemplateRequest
+io.brix.enterprise.app.compliance.dto.ForbiddenWordDTO
+io.brix.enterprise.app.compliance.dto.ScriptTemplateDTO
+io.brix.enterprise.app.compliance.dto.ScriptVariableDTO
+io.brix.enterprise.app.compliance.dto.UpdateForbiddenWordRequest
+io.brix.enterprise.app.compliance.dto.UpdateScriptTemplateRequest

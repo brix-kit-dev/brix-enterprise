@@ -21,12 +21,15 @@ import io.brix.architecture.guard.BrixArchitectureRules;
 import io.brix.architecture.guard.ModuleClasses;
 
 /**
- * app-compliance's api module runs the guard's plugin profile on its own classes, by its moduleKind, as its core
- * and server modules do (root BRX-RS-MANIFEST-009; standard-link plan queue item 22, 22g, D180).
+ * app-compliance's api module runs the guard's plugin api profile on its own classes, by its moduleKind: the plugin
+ * profile its core and server modules run, and the rules of a published contract (root BRX-RS-MANIFEST-006,
+ * MANIFEST-009; standard-link plan queue item 22, 22g, D180; queue item 24, 24f, D192, D194). The classes that
+ * already used more than the contract types are listed in META-INF/brix/guard/api-non-contract-users.txt of the
+ * test resources, under exemption EX-2026-014.
  */
 @AnalyzeClasses(locations = ModuleClasses.class)
 class ArchitectureTest {
 
     @ArchTest
-    static final ArchTests pluginRules = BrixArchitectureRules.pluginProfile();
+    static final ArchTests apiRules = BrixArchitectureRules.pluginApiProfile();
 }

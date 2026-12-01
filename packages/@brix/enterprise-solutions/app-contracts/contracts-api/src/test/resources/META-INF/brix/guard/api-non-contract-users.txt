@@ -1,0 +1,15 @@
+# Classes of contracts-api that already used more than the contract types (the JDK's java packages, the L2A contract
+# and the module's own classes) when ApiContractRule.onlyContractTypes reached them (standard-link plan queue item
+# 24, 24f, D194; exemption EX-2026-014). Each goes when the mainline moves the plugin's contract to records
+# generated from its schemas.
+io.brix.enterprise.app.contracts.dto.ContractDTO
+io.brix.enterprise.app.contracts.dto.ContractPartyDTO
+io.brix.enterprise.app.contracts.dto.ContractTemplateDTO
+io.brix.enterprise.app.contracts.dto.SignRecordDTO
+io.brix.enterprise.app.contracts.dto.TemplateVariableDTO
+io.brix.enterprise.app.contracts.dto.TemplateVersionDTO
+io.brix.enterprise.app.contracts.dto.request.ContractQueryRequest
+io.brix.enterprise.app.contracts.dto.request.CreateContractRequest
+io.brix.enterprise.app.contracts.dto.request.CreateTemplateRequest
+io.brix.enterprise.app.contracts.dto.request.PublishVersionRequest
+io.brix.enterprise.app.contracts.dto.request.SignContractRequest

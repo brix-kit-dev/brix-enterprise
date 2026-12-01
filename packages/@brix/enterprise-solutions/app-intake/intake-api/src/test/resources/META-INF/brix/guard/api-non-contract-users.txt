@@ -1,0 +1,19 @@
+# Classes of intake-api that already used more than the contract types (the JDK's java packages, the L2A contract
+# and the module's own classes) when ApiContractRule.onlyContractTypes reached them (standard-link plan queue item
+# 24, 24f, D194; exemption EX-2026-014). Each goes when the mainline moves the plugin's contract to records
+# generated from its schemas.
+io.brix.enterprise.app.intake.api.dto.IntakeChecklistItemDTO
+io.brix.enterprise.app.intake.api.dto.IntakeDocumentCategory
+io.brix.enterprise.app.intake.api.dto.IntakeItemStatus
+io.brix.enterprise.app.intake.api.dto.IntakeReviewStatus
+io.brix.enterprise.app.intake.api.dto.IntakeTaskDTO
+io.brix.enterprise.app.intake.api.dto.IntakeTaskPriority
+io.brix.enterprise.app.intake.api.dto.IntakeTaskStatus
+io.brix.enterprise.app.intake.api.event.IntakeDocumentSubmittedEvent
+io.brix.enterprise.app.intake.api.event.IntakeTaskCompletedEvent
+io.brix.enterprise.app.intake.api.event.IntakeTaskCreatedEvent
+io.brix.enterprise.app.intake.api.request.CreateChecklistItemRequest
+io.brix.enterprise.app.intake.api.request.CreateIntakeTaskRequest
+io.brix.enterprise.app.intake.api.request.ReviewDocumentRequest
+io.brix.enterprise.app.intake.api.request.SubmitDocumentRequest
+io.brix.enterprise.app.intake.api.request.UpdateIntakeTaskRequest

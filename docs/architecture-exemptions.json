@@ -318,6 +318,43 @@
         "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189",
         "approvedAt": "2026-11-29T10:57:00+09:00"
       }
+    },
+    {
+      "id": "EX-2026-014",
+      "title": "企业仓插件 api 构件里契约类型之外的用法（Lombok、Bean Validation、Swagger、Jackson 的注解），在主线把契约改为由 Schema 生成之前保留",
+      "ruleIds": [
+        "BRX-RS-MANIFEST-006",
+        "BRX-RS-LAYER-004",
+        "architecture-guard PluginApiProfile.onlyContractTypes"
+      ],
+      "artifacts": [
+        "brix-enterprise carousel-api：BannerDTO、CarouselDTO（Lombok）",
+        "brix-enterprise case-api：CaseDTO、CreateCaseRequest、UpdateCaseRequest（Lombok；两个请求类另用 Bean Validation）",
+        "brix-enterprise compliance-api：ComplianceCheckRequest、ComplianceCheckResultDTO、ComplianceMatchDTO、CreateForbiddenWordRequest、CreateScriptTemplateRequest、ForbiddenWordDTO、ScriptTemplateDTO、ScriptVariableDTO、UpdateForbiddenWordRequest、UpdateScriptTemplateRequest（Swagger；5 个请求类另用 Bean Validation，5 个 DTO 另用 Jackson）",
+        "brix-enterprise contracts-api：ContractDTO、ContractPartyDTO、ContractTemplateDTO、SignRecordDTO、TemplateVariableDTO、TemplateVersionDTO、ContractQueryRequest、CreateContractRequest、CreateTemplateRequest、PublishVersionRequest、SignContractRequest（Lombok；4 个请求类另用 Bean Validation，4 个 DTO 另用 Jackson）",
+        "brix-enterprise intake-api：IntakeChecklistItemDTO、IntakeTaskDTO；枚举 IntakeDocumentCategory、IntakeItemStatus、IntakeReviewStatus、IntakeTaskPriority、IntakeTaskStatus；事件 IntakeDocumentSubmittedEvent、IntakeTaskCompletedEvent、IntakeTaskCreatedEvent；请求类 CreateChecklistItemRequest、CreateIntakeTaskRequest、ReviewDocumentRequest、SubmitDocumentRequest、UpdateIntakeTaskRequest（Swagger 12 个：DTO、枚举、请求类；Lombok 10 个：DTO、事件、请求类；Bean Validation 6 个：2 个 DTO、4 个请求类）",
+        "brix-enterprise messenger-api：MessageDTO、MessageTemplateDTO、SendMessageRequest（Lombok；SendMessageRequest 另用 Bean Validation）",
+        "brix-enterprise partners-api：CreatePartnerRequest、PartnerDTO、UpdatePartnerRequest（Lombok；两个请求类另用 Bean Validation，PartnerDTO 另用 Jackson）",
+        "brix-enterprise products-api：CreateProductRequest、ProductDTO、UpdateProductRequest（Lombok；两个请求类另用 Bean Validation，ProductDTO 另用 Jackson）",
+        "brix-enterprise storage-api：AvatarConfirmRequest、AvatarUploadRequest、UploadRequest、AvatarResponse、PresignedUploadResponse、UploadResponse、FileAccessLogDTO、FileMetadataDTO、AvatarUploadedEvent（Lombok；3 个请求类另用 Bean Validation，2 个 DTO 另用 Jackson）",
+        "brix-enterprise tenant-api：TenantDTO、TenantMemberDTO、CreateTenantRequest（Swagger；CreateTenantRequest 另用 Bean Validation）",
+        "上面 10 个模块测试资源里的 META-INF/brix/guard/api-non-contract-users.txt：按类列出这 62 个（Lombok 留在字节码里的 @lombok.Generated 44 个，Bean Validation 的注解 26 个，Swagger 的 @Schema 25 个，Jackson 的 @JsonFormat、@JsonInclude 13 个，一个类可在几项里）"
+      ],
+      "owner": "app-carousel / app-case / app-compliance / app-contracts / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
+      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类，也不许接触运行时一侧。企业仓 12 个 api 里 10 个是旧写法：DTO、请求类和事件用 Lombok 生成代码，请求类用 Bean Validation 的注解校验，Swagger 的 @Schema 写接口文档，Jackson 的 @JsonFormat、@JsonInclude 定日期格式和空值；compliance-api 两个服务接口用的 Spring Data 分页已在 24e 改用 L2A 的分页（D193）。现在去掉这些注解会改变已部署端点的输入校验、日期格式、空值和 API 文档（10 个模块里 7 个在主机里）；按 §9.1 契约应由 Schema 生成、请求按 Schema 校验，这是主线迁插件的工作，超出第 24 项。负责人 2026-12-01 按推荐批准按类冻结并登记豁免（D194）。",
+      "risk": "这些插件的契约不由 Schema 生成：字段、校验、日期格式和空值写在 Java 注解里，别的端（TypeScript、Kotlin）的 DTO 可能与它们走样（§9.1）；请求的校验写在 Bean Validation 的注解里，不由 Dispatcher 按 Schema 做（MANIFEST-024）；这些 api 的 pom 在 compile 范围声明 Bean Validation、Swagger、Jackson 注解，传给每个调用方，pom 的声明守卫查不到（待办里第 25 项施工时那一行）；清单上的类里新加的同类用法，守卫查不到。",
+      "compensatingControls": [
+        "每份清单只对 onlyContractTypes 一条规则有效，只减不增：清单之外的类、别的插件 api 模块的任何类用 JDK、L2A 契约和本模块之外的类型（框架、第三方库、别的插件的契约），都让构建失败（ApiContractRule，第 24 项 24b）",
+        "这些模块的其余规则照样生效：插件档案的全部规则，api 不接触运行时一侧（noRuntimeSide，24c，存量为 0）",
+        "主线迁一个插件，就删它的清单行；清单只减不增，由评审看"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "主线把这些插件的契约改为由 Schema 生成（§9.1、LAYER-004）：DTO、请求和事件是生成的记录，只用 JDK 和 L2A，请求按 Schema 由 Dispatcher 校验；api 的 pom 不再声明框架依赖；各模块的清单清空并删除，本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194",
+        "approvedAt": "2026-12-01T10:35:11+09:00"
+      }
     }
   ]
 }

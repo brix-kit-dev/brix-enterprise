@@ -1,0 +1,7 @@
+# Classes of case-api that already used more than the contract types (the JDK's java packages, the L2A contract
+# and the module's own classes) when ApiContractRule.onlyContractTypes reached them (standard-link plan queue item
+# 24, 24f, D194; exemption EX-2026-014). Each goes when the mainline moves the plugin's contract to records
+# generated from its schemas.
+io.brix.enterprise.app.casemanagement.api.dto.CaseDTO
+io.brix.enterprise.app.casemanagement.api.request.CreateCaseRequest
+io.brix.enterprise.app.casemanagement.api.request.UpdateCaseRequest

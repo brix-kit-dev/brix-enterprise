@@ -1,0 +1,13 @@
+# Classes of storage-api that already used more than the contract types (the JDK's java packages, the L2A contract
+# and the module's own classes) when ApiContractRule.onlyContractTypes reached them (standard-link plan queue item
+# 24, 24f, D194; exemption EX-2026-014). Each goes when the mainline moves the plugin's contract to records
+# generated from its schemas.
+io.brix.enterprise.app.storage.dto.AvatarConfirmRequest
+io.brix.enterprise.app.storage.dto.AvatarResponse
+io.brix.enterprise.app.storage.dto.AvatarUploadRequest
+io.brix.enterprise.app.storage.dto.FileAccessLogDTO
+io.brix.enterprise.app.storage.dto.FileMetadataDTO
+io.brix.enterprise.app.storage.dto.PresignedUploadResponse
+io.brix.enterprise.app.storage.dto.UploadRequest
+io.brix.enterprise.app.storage.dto.UploadResponse
+io.brix.enterprise.app.storage.event.AvatarUploadedEvent
