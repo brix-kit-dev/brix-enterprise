@@ -10,8 +10,8 @@ import io.brix.enterprise.app.compliance.dto.ForbiddenWordDTO;
 import io.brix.enterprise.app.compliance.dto.UpdateForbiddenWordRequest;
 import io.brix.enterprise.app.compliance.enums.ForbiddenWordCategory;
 import io.brix.enterprise.app.compliance.enums.ForbiddenWordSeverity;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import io.runtime.sdk.page.Page;
+import io.runtime.sdk.page.PageRequest;
 
 import java.util.List;
 
@@ -60,12 +60,12 @@ public interface ForbiddenWordService {
      * @param category category filter (exact match, nullable)
      * @param severity severity filter (exact match, nullable)
      * @param enabled  enabled filter (nullable)
-     * @param pageable pagination and sorting parameters
+     * @param page     which page, from 1, at most {@value PageRequest#MAX_SIZE} items, in which order
      * @return a page of matching rule DTOs
      */
     Page<ForbiddenWordDTO> query(String word, ForbiddenWordCategory category,
                                   ForbiddenWordSeverity severity,
-                                  Boolean enabled, Pageable pageable);
+                                  Boolean enabled, PageRequest page);
 
     /**
      * Returns all active (enabled) forbidden word rules, used internally

@@ -38,7 +38,7 @@
 
     <dependencies>
         <!--
-            Runtime SDK API — for IntegrationEvent base class
+            Runtime SDK API — for IntegrationEvent base class and the platform's Page/PageRequest
         -->
         <dependency>
             <groupId>io.brix</groupId>
@@ -61,12 +61,6 @@
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
             <artifactId>swagger-annotations</artifactId>
-        </dependency>
-
-        <!-- Spring Data Commons — for Page/Pageable in service interfaces -->
-        <dependency>
-            <groupId>org.springframework.data</groupId>
-            <artifactId>spring-data-commons</artifactId>
         </dependency>
     </dependencies>
 

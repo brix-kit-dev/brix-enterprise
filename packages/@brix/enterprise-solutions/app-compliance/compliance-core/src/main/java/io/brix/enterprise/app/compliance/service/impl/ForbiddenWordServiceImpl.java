@@ -15,8 +15,8 @@ import io.brix.enterprise.app.compliance.repository.ForbiddenWordRepository;
 import io.brix.enterprise.app.compliance.service.ForbiddenWordService;
 import io.runtime.sdk.context.RuntimeContext;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import io.runtime.sdk.page.Page;
+import io.runtime.sdk.page.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -94,9 +94,9 @@ public class ForbiddenWordServiceImpl implements ForbiddenWordService {
     @Transactional(readOnly = true)
     public Page<ForbiddenWordDTO> query(String word, ForbiddenWordCategory category,
                                          ForbiddenWordSeverity severity,
-                                         Boolean enabled, Pageable pageable) {
-        return repository.findByFilters(word, category, severity, enabled, pageable)
-                .map(this::toDTO);
+                                         Boolean enabled, PageRequest page) {
+        return SpringDataPages.page(page, repository.findByFilters(word, category, severity, enabled,
+                SpringDataPages.pageable(page)).map(this::toDTO));
     }
 
     @Override

@@ -14,11 +14,10 @@ import io.brix.enterprise.app.compliance.service.ForbiddenWordService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
+import io.runtime.sdk.page.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -81,8 +80,8 @@ public class ForbiddenWordController {
             @RequestParam(required = false) ForbiddenWordCategory category,
             @RequestParam(required = false) ForbiddenWordSeverity severity,
             @RequestParam(required = false) Boolean enabled,
-            @PageableDefault(size = 20) Pageable pageable) {
-        return ResponseEntity.ok(service.query(word, category, severity, enabled, pageable));
+            @RequestParam MultiValueMap<String, String> parameters) {
+        return ResponseEntity.ok(service.query(word, category, severity, enabled, PageRequests.of(parameters)));
     }
 
     @GetMapping("/enabled")

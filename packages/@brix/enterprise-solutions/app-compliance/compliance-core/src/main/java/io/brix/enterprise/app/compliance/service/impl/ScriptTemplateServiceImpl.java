@@ -19,8 +19,8 @@ import io.brix.enterprise.app.compliance.repository.ScriptTemplateRepository;
 import io.brix.enterprise.app.compliance.service.ScriptTemplateService;
 import io.runtime.sdk.context.RuntimeContext;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import io.runtime.sdk.page.Page;
+import io.runtime.sdk.page.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -131,9 +131,9 @@ public class ScriptTemplateServiceImpl implements ScriptTemplateService {
     public Page<ScriptTemplateDTO> query(String name, ScriptCategory category,
                                           ScriptScenario scenario,
                                           ScriptTemplateStatus status,
-                                          Pageable pageable) {
-        return repository.findByFilters(name, category, scenario, status, pageable)
-                .map(this::toDTO);
+                                          PageRequest page) {
+        return SpringDataPages.page(page, repository.findByFilters(name, category, scenario, status,
+                SpringDataPages.pageable(page)).map(this::toDTO));
     }
 
     @Override

@@ -11,8 +11,8 @@ import io.brix.enterprise.app.compliance.dto.UpdateScriptTemplateRequest;
 import io.brix.enterprise.app.compliance.enums.ScriptCategory;
 import io.brix.enterprise.app.compliance.enums.ScriptScenario;
 import io.brix.enterprise.app.compliance.enums.ScriptTemplateStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import io.runtime.sdk.page.Page;
+import io.runtime.sdk.page.PageRequest;
 
 /**
  * Service interface for managing script templates.
@@ -64,13 +64,13 @@ public interface ScriptTemplateService {
      * @param category category filter (exact match, nullable)
      * @param scenario scenario filter (exact match, nullable)
      * @param status   status filter (exact match, nullable)
-     * @param pageable pagination and sorting parameters
+     * @param page     which page, from 1, at most {@value PageRequest#MAX_SIZE} items, in which order
      * @return a page of matching template DTOs
      */
     Page<ScriptTemplateDTO> query(String name, ScriptCategory category,
                                    ScriptScenario scenario,
                                    ScriptTemplateStatus status,
-                                   Pageable pageable);
+                                   PageRequest page);
 
     /**
      * Deletes a script template. Only {@code DRAFT} templates can be deleted.
