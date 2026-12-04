@@ -48,12 +48,6 @@
             <artifactId>jakarta.validation-api</artifactId>
         </dependency>
 
-        <!-- Jackson Annotations for JSON serialization -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-annotations</artifactId>
-        </dependency>
-
         <!-- OpenAPI Schema annotations -->
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
