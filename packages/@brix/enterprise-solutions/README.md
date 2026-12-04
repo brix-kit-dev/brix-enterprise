@@ -164,11 +164,27 @@ mvn clean install -DskipTests
 
 ## 架构验证
 
-每个模块都包含 ArchUnit 测试，确保依赖约束：
+每个插件模块都有一个 ArchUnit 测试，只导入本模块的类，跑本模块 moduleKind 的守卫档案：
 
 ```java
-// 运行架构测试
+@AnalyzeClasses(locations = ModuleClasses.class)
+class ArchitectureTest {
+
+    @ArchTest
+    static final ArchTests PROFILE = BrixArchitectureRules.pluginProfile();
+}
+```
+
+api 模块跑 `pluginApiProfile()`，core 跑 `pluginProfile()` 或 `coreProfileV2()`，server 跑 `pluginProfile()`。模块的 kind 只看元数据，不看名字：插件的 `src/main/resources/META-INF/brix/plugin-manifest.yaml` 在 `modules[]` 里写每个模块的坐标和 moduleKind；还没有这份清单的 10 个旧插件，它们的 30 个模块由仓库根目录的 `scripts/guard-profiles-legacy.txt` 给出（豁免 EX-2026-015，只减不增，新模块写进 `plugin-manifest.yaml`，不进这份清单）。
+
+每次推送，Architecture Baseline 都用 `scripts/check_guard_profiles.py` 核对：插件根下有主代码的模块都有 kind，每个模块都有上面那样的测试，测试没有 `@Disabled`、`@ArchIgnore`，也不调别的 kind 的档案。
+
+```bash
+# 运行架构测试
 mvn test -Dtest=ArchitectureTest
+
+# 在仓库根目录核对每个模块都跑本 kind 的档案（要 PyYAML：pip install -r scripts/requirements-architecture.txt）
+python3 scripts/check_guard_profiles.py
 ```
 
 ## 迁移指南

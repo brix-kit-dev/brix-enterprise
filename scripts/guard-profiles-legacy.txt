@@ -1,0 +1,36 @@
+# The old plugins' modules, which have no plugin-manifest.yaml yet: one module per line, by Maven coordinates, with its
+# moduleKind (standard-link plan queue item 25, D198; exemption EX-2026-015, until 2027-02-28). check_guard_profiles.py
+# takes a listed module's kind from here, and the module runs the guard profile of that kind like any other.
+# The list only shrinks, which review checks: when the mainline moves a plugin to plugin-manifest.yaml, its lines go
+# (the check fails while a manifest and this list both name a module), and a new module is never listed. When the list
+# is empty, it and the exemption are deleted.
+io.brix.enterprise.solutions:carousel-api plugin-api
+io.brix.enterprise.solutions:carousel-core plugin-core
+io.brix.enterprise.solutions:carousel-server plugin-server
+io.brix.enterprise.solutions:case-api plugin-api
+io.brix.enterprise.solutions:case-core plugin-core
+io.brix.enterprise.solutions:case-server plugin-server
+io.brix.enterprise.solutions:compliance-api plugin-api
+io.brix.enterprise.solutions:compliance-core plugin-core
+io.brix.enterprise.solutions:compliance-server plugin-server
+io.brix.enterprise.solutions:contracts-api plugin-api
+io.brix.enterprise.solutions:contracts-core plugin-core
+io.brix.enterprise.solutions:contracts-server plugin-server
+io.brix.enterprise.solutions:identity-api plugin-api
+io.brix.enterprise.solutions:identity-core plugin-core
+io.brix.enterprise.solutions:identity-server plugin-server
+io.brix.enterprise.app:intake-api plugin-api
+io.brix.enterprise.app:intake-core plugin-core
+io.brix.enterprise.app:intake-server plugin-server
+io.brix.enterprise.solutions:messenger-api plugin-api
+io.brix.enterprise.solutions:messenger-core plugin-core
+io.brix.enterprise.solutions:messenger-server plugin-server
+io.brix.enterprise.solutions:partners-api plugin-api
+io.brix.enterprise.solutions:partners-core plugin-core
+io.brix.enterprise.solutions:partners-server plugin-server
+io.brix.enterprise.solutions:products-api plugin-api
+io.brix.enterprise.solutions:products-core plugin-core
+io.brix.enterprise.solutions:products-server plugin-server
+io.brix.enterprise.solutions:storage-api plugin-api
+io.brix.enterprise.solutions:storage-core plugin-core
+io.brix.enterprise.solutions:storage-server plugin-server

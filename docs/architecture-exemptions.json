@@ -355,6 +355,34 @@
         "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194",
         "approvedAt": "2026-12-01T10:35:11+09:00"
       }
+    },
+    {
+      "id": "EX-2026-015",
+      "title": "企业仓 10 个旧插件的 30 个模块没有 moduleKind 元数据，在主线把这些插件迁到 plugin-manifest.yaml 之前，由门禁脚本旁的清单给出它们的 kind",
+      "ruleIds": [
+        "BRX-RS-MANIFEST-001",
+        "A-14"
+      ],
+      "artifacts": [
+        "brix-enterprise 10 个旧插件的 30 个模块（各有 api、core、server）：app-carousel、app-case、app-compliance、app-contracts、app-identity、app-messenger、app-partners、app-products、app-storage 的 io.brix.enterprise.solutions:<插件名>-api、-core、-server，app-intake 的 io.brix.enterprise.app:intake-api、-core、-server；它们只有退役的 v3.0 格式 module-manifest.yaml，没有 plugin-manifest.yaml",
+        "brix-enterprise scripts/guard-profiles-legacy.txt：每行一个模块的 Maven 坐标和 moduleKind，共 30 行"
+      ],
+      "owner": "app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage",
+      "reason": "标准链路收尾第 25 项的门禁（D196、D200）只按元数据给模块定 kind：插件模块按 plugin-manifest.yaml 的 modules[]（MANIFEST-001），运维模块按 platform-operational.yaml，再要求每个模块跑本 kind 的守卫档案。企业仓 12 个插件里只有 booking、tenant 有 plugin-manifest.yaml；其余 10 个是 v3.0 写法的旧插件，只有一份退役格式的 module-manifest.yaml（不进 jar，构建和 CI 都不读），它们的 30 个模块没有 moduleKind（A-14）。给它们写 plugin-manifest.yaml 会让运行时按清单加载它们，是主线迁插件的工作，超出第 25 项。负责人 2026-12-04 按推荐批准在门禁脚本旁放一份只减不增的清单给出这 30 个模块的 kind，并登记豁免（D198）。",
+      "risk": "这 30 个模块的 kind 只写在企业仓门禁脚本旁的文本清单里，不在插件自己的元数据里，也不随构件发布：主机、运行时和治理工具按元数据判断时找不到它们；清单里新加的模块，门禁拦不住，只能靠评审。",
+      "compensatingControls": [
+        "清单里的模块照样要跑本 kind 的守卫档案：api 跑 pluginApiProfile()，core 跑 pluginProfile() 或 coreProfileV2()，server 跑 pluginProfile()，用 ModuleClasses 只导入本模块的类，不许 @Disabled、@ArchIgnore（scripts/check_guard_profiles.py，Architecture Baseline 每次推送都跑，第 25 项 25f）",
+        "清单每一行都要指向仓库里的一个模块；一个模块既被 plugin-manifest.yaml 列出、又在清单里，门禁失败：迁过去的插件要删掉它在清单里的行",
+        "插件根下有主代码、却没有 kind 的模块让门禁失败：新模块写进 plugin-manifest.yaml，不进清单",
+        "清单只减不增，由评审看"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "主线把这 10 个旧插件迁到 plugin-manifest.yaml，每个模块的 moduleKind 写在清单的 modules[] 里（MANIFEST-001）；scripts/guard-profiles-legacy.txt 清空并删除，旧的 module-manifest.yaml（连同 app-tenant 留下的那份）一并删除，本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-04:standard-link-queue-item-25-d198",
+        "approvedAt": "2026-12-04T10:27:45+09:00"
+      }
     }
   ]
 }
