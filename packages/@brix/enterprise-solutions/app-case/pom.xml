@@ -6,7 +6,6 @@
   - case-api:  API 模块（DTO、Event、Request）
   - case-core: 业务逻辑模块
   - case-ui:   前端界面模块（NPM 包）
-  - case-app:  可独立运行的启动模块
   
   遵循 v3.0 运行壳架构设计蓝图：
   - 仅依赖 io.runtime:runtime-sdk（能力契约）
@@ -41,7 +40,6 @@
         <module>case-api</module>
         <module>case-core</module>
         <module>case-server</module>
-        <module>case-app</module>
     </modules>
 
     <properties>
@@ -66,12 +64,6 @@
             <dependency>
                 <groupId>io.brix</groupId>
                 <artifactId>runtime-sdk-api</artifactId>
-                <version>${runtime-sdk.version}</version>
-            </dependency>
-            <!-- v3.1 Runtime Orchestrator (lifecycle, registry, event dispatcher, manifest loader) -->
-            <dependency>
-                <groupId>io.brix</groupId>
-                <artifactId>runtime-orchestrator</artifactId>
                 <version>${runtime-sdk.version}</version>
             </dependency>
             

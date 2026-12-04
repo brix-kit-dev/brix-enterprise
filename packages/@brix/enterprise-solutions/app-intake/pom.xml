@@ -55,7 +55,6 @@
         <module>intake-api</module>
         <module>intake-core</module>
         <module>intake-server</module>
-        <module>intake-app</module>
     </modules>
 
     <properties>
