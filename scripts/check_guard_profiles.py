@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every plugin and operational module of this repository runs the guard profile of its moduleKind
-(standard-link plan queue item 25, D196-D198, D200).
+"""Check this repository's plugin and operational modules against their moduleKind (standard-link plan queue item 25).
 
 A module's kind comes from metadata, never from its name (root BRX-RS-MANIFEST-009). The modules[] of a plugin's
 src/main/resources/META-INF/brix/plugin-manifest.yaml name its plugin-api, plugin-core and plugin-server modules by
@@ -10,15 +9,28 @@ kind, in guard-profiles-legacy.txt beside this script (exemption EX-2026-015): t
 moves those plugins to plugin-manifest.yaml. A manifest entry or a list line names a module of this repository, a
 module has one kind, and a module with main classes under a plugin root (io.brix.app, io.brix.enterprise.app,
 io.brix.samples) has a kind. The kinds shared-contract, ui-web and ui-mobile have no guard profile, so their entries
-name no module here.
+name no module here (D196, D198).
 
 Each module has a test under src/test/java that imports its own classes with
 @AnalyzeClasses(locations = ModuleClasses.class), is neither @Disabled nor @ArchIgnore'd and calls a profile of its
 kind: pluginApiProfile() for plugin-api, pluginProfile() or coreProfileV2() for plugin-core, pluginProfile() for
 plugin-server, operationalProfile() for platform-operational. No test of the module calls the profile of another kind;
 commonsProfile() may come on top. The check reads the sources without comments, strings and character literals; the
-tests themselves run in the build. Test resources, build output, hidden directories and templates hold no module. brix
-runs the same check as RepositoryGuardProfilesTest.
+tests themselves run in the build. Test resources, build output, hidden directories and templates hold no module (D197).
+
+An api module (plugin-api) declares no dependency but io.brix:runtime-sdk-api outside test scope, in its pom or a
+parent pom, their profiles included (MANIFEST-006): whatever it declares reaches every plugin that compiles against it.
+A parent pom that is no module of this repository fails, as what it passes on cannot be read. What the old api modules
+declared before the check is frozen, module by module, in
+src/test/resources/META-INF/brix/guard/api-non-contract-dependencies.txt (exemption EX-2026-014), one
+'<groupId>:<artifactId> <scope>' a line, optional after it for an optional dependency. A dependency its module's list
+does not name fails, and a changed scope or optional flag makes a new dependency; a line whose dependency the poms no
+longer declare fails too, so a list only shrinks. An api or core module (plugin-api, plugin-core) ships no ServiceLoader
+registration (META-INF/services) and no Spring auto-configuration or factories (META-INF/spring.factories,
+META-INF/spring) in src/main/resources (MANIFEST-006, MANIFEST-007, MANIFEST-011): the plugin's server module publishes
+its one provider (D202).
+
+brix runs the same checks, without the lists, as RepositoryGuardProfilesTest (D200).
 """
 
 from __future__ import annotations
@@ -30,6 +42,7 @@ import sys
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 import yaml
 
@@ -37,6 +50,7 @@ import yaml
 MANIFEST = "src/main/resources/META-INF/brix/plugin-manifest.yaml"
 DESCRIPTOR = "src/main/resources/META-INF/brix/platform-operational.yaml"
 LEGACY = "scripts/guard-profiles-legacy.txt"
+FROZEN = "src/test/resources/META-INF/brix/guard/api-non-contract-dependencies.txt"
 OPERATIONAL = "platform-operational"
 
 # The profiles a module of each kind may run, at least one of them (D197).
@@ -49,6 +63,11 @@ PROFILES = {
 PLUGIN_KINDS = ("plugin-api", "plugin-core", "plugin-server")
 PLUGIN_ROOTS = ("io.brix.app", "io.brix.enterprise.app", "io.brix.samples")
 
+# The only dependency an api module declares outside test scope (D202).
+CONTRACT = "io.brix:runtime-sdk-api"
+# Where a module registers with ServiceLoader or Spring, under src/main/resources (D202).
+REGISTRATIONS = ("META-INF/services", "META-INF/spring.factories", "META-INF/spring")
+
 # Build output, packages and a module's own sources hold no module; hidden directories neither.
 NOT_MODULES = frozenset({"target", "node_modules", "src"})
 
@@ -60,24 +79,80 @@ MODULE_CLASSES = re.compile(
 DISABLED = re.compile(r"@(?:[\w.]+\.)?(?:Disabled|ArchIgnore)\b")
 PACKAGE = re.compile(r"\bpackage\s+([\w.]+)\s*;")
 LEGACY_LINE = re.compile(r"([\w.-]+:[\w.-]+)\s+([\w-]+)")
+FROZEN_LINE = re.compile(r"([\w.-]+:[\w.-]+)\s+(compile|provided|runtime|system)(?:\s+(optional))?")
+
+PROFILE_GUIDANCE = (
+    "Every plugin and operational module runs the guard profile of its moduleKind, which its plugin's "
+    "plugin-manifest.yaml or its platform-operational.yaml names (standard-link plan queue item 25, D196, "
+    f"D197); the old plugins' modules are in {LEGACY} (exemption EX-2026-015), a new module is not. Give "
+    "each module a test under src/test/java like\n\n"
+    "    @AnalyzeClasses(locations = ModuleClasses.class)\n"
+    "    class ArchitectureTest {\n\n"
+    "        @ArchTest\n"
+    "        static final ArchTests PROFILE = BrixArchitectureRules.pluginProfile();\n"
+    "    }\n\n"
+    "with pluginApiProfile() for plugin-api, pluginProfile() or coreProfileV2() for plugin-core, "
+    "pluginProfile() for plugin-server and operationalProfile() for platform-operational (see the Testing "
+    "guide of brix):"
+)
+DEPENDENCY_GUIDANCE = (
+    f"An api module (moduleKind plugin-api) declares no dependency but {CONTRACT} outside test scope, in its pom "
+    "or a parent pom (root BRX-RS-MANIFEST-006, standard-link plan queue item 25, D202): whatever it declares reaches "
+    "every plugin that compiles against it. Move the dependency to the core or server module, or to test scope. What "
+    f"the old api modules declared before the check is frozen, module by module, in {FROZEN} (exemption "
+    "EX-2026-014): a list only shrinks, and its line goes with the dependency:"
+)
+REGISTRATION_GUIDANCE = (
+    "An api or core module ships no ServiceLoader registration (META-INF/services) and no Spring auto-configuration "
+    "or factories (META-INF/spring.factories, META-INF/spring) in src/main/resources (root BRX-RS-MANIFEST-006, "
+    "MANIFEST-007, MANIFEST-011, standard-link plan queue item 25, D202): the plugin's server module publishes its "
+    "one provider. Move the file to the server module:"
+)
+
+
+class Dependency(NamedTuple):
+    """A dependency that a pom declares outside test scope."""
+
+    coordinates: str
+    scope: str
+    optional: bool
+
+    def __str__(self) -> str:
+        return f"{self.coordinates} ({self.scope}{', optional' if self.optional else ''})"
+
+
+@dataclass
+class Module:
+    """A Maven module: its groupId:artifactId, its parent's (or None) and what it declares outside test scope."""
+
+    coordinates: str
+    parent: str | None
+    dependencies: list[Dependency]
 
 
 @dataclass
 class Scan:
-    """What the check found: each named module's kind by path, the paths the legacy list names, and the problems."""
+    """What the check found: each named module's kind by path, the paths the legacy list names, the number of
+    dependencies each api module's list freezes, and what is wrong with the guard profiles, with the api modules'
+    dependencies and with the api and core modules' registrations."""
 
     kinds: dict[str, str] = field(default_factory=dict)
     legacy: set[str] = field(default_factory=set)
+    frozen: dict[str, int] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
+    dependencies: list[str] = field(default_factory=list)
+    registrations: list[str] = field(default_factory=list)
 
 
 def scan(repository: Path) -> Scan:
-    """Name each module's kind from the metadata and check that each named module runs the profile of its kind."""
+    """Name each module's kind from the metadata and check that each named module runs the profile of its kind, that
+    each api module depends only on the contract and that no api or core module registers with ServiceLoader or
+    Spring."""
 
     modules = maven_modules(repository)
     by_coordinates: dict[str, list[str]] = {}
-    for path, coordinates in modules.items():
-        by_coordinates.setdefault(coordinates, []).append(path)
+    for path, module in modules.items():
+        by_coordinates.setdefault(module.coordinates, []).append(path)
     result = Scan()
     named: dict[str, dict[str, str]] = {}  # module -> kind -> the file that names it
 
@@ -135,8 +210,17 @@ def scan(repository: Path) -> Scan:
                 result.problems.append(unlisted(module, plugin_package))
     for module, kind in result.kinds.items():
         result.problems.extend(profile_problems(module, repository / module, kind))
+        if kind == "plugin-api":
+            problems, frozen = dependency_problems(repository, module, modules, by_coordinates)
+            result.dependencies.extend(problems)
+            if frozen:
+                result.frozen[module] = frozen
+        if kind in ("plugin-api", "plugin-core"):
+            result.registrations.extend(registration_problems(module, repository / module, kind))
     result.kinds = dict(sorted(result.kinds.items()))
     result.problems.sort()
+    result.dependencies.sort()
+    result.registrations.sort()
     return result
 
 
@@ -195,6 +279,97 @@ def profile_problems(path: str, module: Path, kind: str) -> list[str]:
                 )
     if not runs:
         problems.append(missing(path, kind))
+    return problems
+
+
+def dependency_problems(
+    repository: Path, path: str, modules: dict[str, Module], by_coordinates: dict[str, list[str]]
+) -> tuple[list[str], int]:
+    """Return what an api module's pom and its parent poms declare outside test scope beyond the contract and its
+    list does not freeze, each line of the list that is wrong or names nothing the poms declare, and the number of
+    dependencies the list freezes (D202, exemption EX-2026-014)."""
+
+    found, problems = declarations(path, modules, by_coordinates)
+    frozen = frozen_dependencies(repository, path, problems)
+    for dependency, declarer in found:
+        if dependency not in frozen:
+            problems.append(f"{path} (plugin-api): depends on {dependency}, declared by {declarer}")
+    declared = {dependency for dependency, _ in found}
+    for dependency, where in frozen.items():
+        if dependency not in declared:
+            problems.append(
+                f"{where}: {path} no longer depends on {dependency}, so the line goes (exemption EX-2026-014)"
+            )
+    return problems, len(frozen)
+
+
+def declarations(
+    path: str, modules: dict[str, Module], by_coordinates: dict[str, list[str]]
+) -> tuple[list[tuple[Dependency, str]], list[str]]:
+    """Return what an api module's pom and its parent poms declare outside test scope beyond the contract, each with
+    the pom that declares it, and the problem of a parent pom that is no module of this repository."""
+
+    found: list[tuple[Dependency, str]] = []
+    problems: list[str] = []
+    seen: set[str] = set()
+    declarer: str | None = path
+    while declarer is not None and declarer not in seen:
+        seen.add(declarer)
+        pom = modules[declarer]
+        by = "its pom" if declarer == path else f"the parent pom {declarer}"
+        found.extend((dependency, by) for dependency in pom.dependencies if dependency.coordinates != CONTRACT)
+        declarer = None
+        if pom.parent is not None:
+            parents = by_coordinates.get(pom.parent, [])
+            if parents:
+                declarer = parents[0]
+            else:
+                problems.append(
+                    f"{path} (plugin-api): inherits from {pom.parent}, which is no module of this repository, so "
+                    "what it inherits cannot be checked"
+                )
+    return found, problems
+
+
+def frozen_dependencies(repository: Path, path: str, problems: list[str]) -> dict[Dependency, str]:
+    """Return each dependency that the api module's list freezes with the line that names it, adding a problem for
+    each line that is wrong."""
+
+    file = repository / path / FROZEN
+    if not file.is_file():
+        return {}
+    source = relative(repository, file)
+    frozen: dict[Dependency, str] = {}
+    for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):
+        text = line.split("#", 1)[0].strip()
+        if not text:
+            continue
+        where = f"{source}:{number}"
+        match = FROZEN_LINE.fullmatch(text)
+        if match is None:
+            problems.append(
+                f"{where}: '{text}' is not '<groupId>:<artifactId> <scope>' with a scope other than test, optional "
+                "after it for an optional dependency"
+            )
+            continue
+        dependency = Dependency(match.group(1), match.group(2), match.group(3) is not None)
+        if dependency in frozen:
+            problems.append(f"{where}: lists {dependency} again")
+            continue
+        frozen[dependency] = where
+    return frozen
+
+
+def registration_problems(path: str, module: Path, kind: str) -> list[str]:
+    """Return the ServiceLoader registrations and Spring auto-configuration or factories an api or core module
+    ships."""
+
+    resources = module / "src" / "main" / "resources"
+    problems = []
+    for registration in REGISTRATIONS:
+        place = resources / registration
+        for file in [place] if place.is_file() else files(place):
+            problems.append(f"{path} ({kind}): ships {relative(module, file)}")
     return problems
 
 
@@ -285,8 +460,8 @@ def without_comments(source: str) -> str:
     return "".join(code)
 
 
-def maven_modules(repository: Path) -> dict[str, str]:
-    """Return every Maven module under the repository, by path, as groupId:artifactId."""
+def maven_modules(repository: Path) -> dict[str, Module]:
+    """Return every Maven module under the repository, by path."""
 
     modules = {}
     for directory, subdirectories, files in os.walk(repository):
@@ -294,25 +469,57 @@ def maven_modules(repository: Path) -> dict[str, str]:
             name for name in subdirectories if not name.startswith(".") and name not in NOT_MODULES
         )
         if "pom.xml" in files:
-            modules[relative(repository, Path(directory))] = coordinates(Path(directory) / "pom.xml")
+            modules[relative(repository, Path(directory))] = read_module(Path(directory) / "pom.xml")
     return dict(sorted(modules.items()))
 
 
-def coordinates(pom: Path) -> str:
-    """Return the pom's groupId:artifactId, the group inherited from the parent when the pom names none."""
+def read_module(pom: Path) -> Module:
+    """Return the pom's groupId:artifactId, the group inherited from the parent when the pom names none, its parent's
+    groupId:artifactId and the dependencies it declares outside test scope, its profiles' included."""
 
     project = ElementTree.parse(pom).getroot()
     parent = child(project, "parent")
     group = text(project, "groupId") or (text(parent, "groupId") if parent is not None else None)
-    return f"{group}:{text(project, 'artifactId')}"
+    dependencies = non_test_dependencies(child(project, "dependencies"))
+    for profile in children(child(project, "profiles"), "profile"):
+        dependencies.extend(non_test_dependencies(child(profile, "dependencies")))
+    return Module(
+        f"{group}:{text(project, 'artifactId')}",
+        None if parent is None else f"{text(parent, 'groupId')}:{text(parent, 'artifactId')}",
+        dependencies,
+    )
+
+
+def non_test_dependencies(dependencies: ElementTree.Element | None) -> list[Dependency]:
+    """Return the dependencies of a <dependencies> element outside test scope."""
+
+    found = []
+    for dependency in children(dependencies, "dependency"):
+        scope = text(dependency, "scope") or "compile"
+        if scope != "test":
+            found.append(
+                Dependency(
+                    f"{text(dependency, 'groupId')}:{text(dependency, 'artifactId')}",
+                    scope,
+                    text(dependency, "optional") == "true",
+                )
+            )
+    return found
+
+
+def children(element: ElementTree.Element | None, name: str) -> list[ElementTree.Element]:
+    """Return the element's children of the given name, whatever their namespace."""
+
+    if element is None:
+        return []
+    return [node for node in element if node.tag.rsplit("}", 1)[-1] == name]
 
 
 def child(element: ElementTree.Element | None, name: str) -> ElementTree.Element | None:
     """Return the element's first child of the given name, whatever its namespace."""
 
-    if element is None:
-        return None
-    return next((node for node in element if node.tag.rsplit("}", 1)[-1] == name), None)
+    found = children(element, name)
+    return found[0] if found else None
 
 
 def text(element: ElementTree.Element | None, name: str) -> str | None:
@@ -333,6 +540,12 @@ def java_files(root: Path) -> list[Path]:
     """Return the Java files under the directory, sorted."""
 
     return sorted(path for path in root.rglob("*.java") if path.is_file()) if root.is_dir() else []
+
+
+def files(root: Path) -> list[Path]:
+    """Return the files under the directory, sorted."""
+
+    return sorted(path for path in root.rglob("*") if path.is_file()) if root.is_dir() else []
 
 
 def relative(base: Path, path: Path) -> str:
@@ -362,35 +575,46 @@ def main(argv: list[str]) -> int:
     if not result.kinds and not result.problems:
         print(f"Guard profiles: no plugin or operational module found under {repository}", file=sys.stderr)
         return 1
-    if result.problems:
-        print(
-            "Every plugin and operational module runs the guard profile of its moduleKind, which its plugin's "
-            "plugin-manifest.yaml or its platform-operational.yaml names (standard-link plan queue item 25, D196, "
-            f"D197); the old plugins' modules are in {LEGACY} (exemption EX-2026-015), a new module is not. Give "
-            "each module a test under src/test/java like\n\n"
-            "    @AnalyzeClasses(locations = ModuleClasses.class)\n"
-            "    class ArchitectureTest {\n\n"
-            "        @ArchTest\n"
-            "        static final ArchTests PROFILE = BrixArchitectureRules.pluginProfile();\n"
-            "    }\n\n"
-            "with pluginApiProfile() for plugin-api, pluginProfile() or coreProfileV2() for plugin-core, "
-            "pluginProfile() for plugin-server and operationalProfile() for platform-operational (see the Testing "
-            "guide of brix):\n  "
-            + "\n  ".join(result.problems),
-            file=sys.stderr,
+    failures = [
+        guidance + "\n  " + "\n  ".join(problems)
+        for guidance, problems in (
+            (PROFILE_GUIDANCE, result.problems),
+            (DEPENDENCY_GUIDANCE, result.dependencies),
+            (REGISTRATION_GUIDANCE, result.registrations),
         )
+        if problems
+    ]
+    if failures:
+        print("\n\n".join(failures), file=sys.stderr)
         return 1
     counts = ", ".join(
         f"{kind} {sum(1 for found in result.kinds.values() if found == kind)}"
         for kind in PROFILES
         if kind in result.kinds.values()
     )
+    apis = sum(1 for kind in result.kinds.values() if kind == "plugin-api")
+    cores = sum(1 for kind in result.kinds.values() if kind == "plugin-core")
     print(
         f"Guard profiles: {len(result.kinds)} module(s) run the profile of their moduleKind ({counts}); "
         f"{len(result.legacy)} of them are old plugin modules of {LEGACY} (exemption EX-2026-015)."
     )
+    print(
+        f"Api dependencies: the {apis} api module(s) declare nothing but {CONTRACT} outside test scope beyond the "
+        f"{sum(result.frozen.values())} dependencies that the lists of {len(result.frozen)} of them freeze "
+        "(exemption EX-2026-014)."
+    )
+    print(
+        f"Registrations: none of the {apis} api and {cores} core module(s) ships a ServiceLoader registration or "
+        "Spring auto-configuration or factories."
+    )
     for module, kind in result.kinds.items():
-        print(f"  {module} ({kind}{', legacy list' if module in result.legacy else ''})")
+        notes = [kind]
+        if module in result.legacy:
+            notes.append("legacy list")
+        if module in result.frozen:
+            count = result.frozen[module]
+            notes.append(f"{count} frozen {'dependency' if count == 1 else 'dependencies'}")
+        print(f"  {module} ({', '.join(notes)})")
     return 0
 
 

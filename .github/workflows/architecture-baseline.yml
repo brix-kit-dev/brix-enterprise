@@ -3,10 +3,12 @@
 # ============================================================================
 #
 # The control plane checks: the baseline validator and its tests, the contract
-# lock check and its tests, the guard profile check and its tests (every plugin
-# module runs the guard profile of its moduleKind, standard-link plan queue item
-# 25, 25f, D200), and the baseline transition of a push or pull request. They
-# run on every push, docs included, and take about a minute. The
+# lock check and its tests, the plugin module check and its tests (every plugin
+# module runs the guard profile of its moduleKind, an api module depends on
+# nothing but the contract and an api or core module registers nothing with
+# ServiceLoader or Spring, standard-link plan queue item 25, 25f and 25h, D200,
+# D202), and the baseline transition of a push or pull request. They run on
+# every push, docs included, and take about a minute. The
 # build (Code Coverage) and the code checks (Architecture Guard) skip a push that
 # changes only docs/, so a docs push runs only these.
 #
@@ -58,10 +60,10 @@ jobs:
       - name: Every module that ships contracts is locked
         run: python scripts/check_contract_locks.py
 
-      - name: Test guard profile check
+      - name: Test plugin module check
         run: python -m unittest scripts/test_check_guard_profiles.py
 
-      - name: Every plugin module runs the guard profile of its kind
+      - name: Every plugin module runs its kind's guard profile; api modules depend only on the contract; api and core modules register nothing
         run: python scripts/check_guard_profiles.py
 
       - name: Validate active architecture context and AI instructions

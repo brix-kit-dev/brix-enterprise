@@ -1,0 +1,9 @@
+# What case-api's pom and its parent poms declared outside test scope beyond io.brix:runtime-sdk-api when
+# scripts/check_guard_profiles.py reached them (standard-link plan queue item 25, 25h, D202; exemption EX-2026-014):
+# '<groupId>:<artifactId> <scope>' a line, optional after it for an optional dependency. The list only shrinks: a line
+# goes with its dependency, and the check fails a line whose dependency the poms no longer declare. All go when the
+# mainline moves the plugin's contract to records generated from its schemas and the provided Lombok of the parent pom
+# brix-enterprise-solutions-parent to the modules that use it.
+jakarta.validation:jakarta.validation-api compile
+org.projectlombok:lombok compile optional
+org.projectlombok:lombok provided
