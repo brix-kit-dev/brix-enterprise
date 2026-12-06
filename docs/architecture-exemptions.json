@@ -304,7 +304,7 @@
         "上面 8 个模块测试资源里的 META-INF/brix/guard/persistence-outside-whitelist-users.txt：按类列出这 23 个（compliance-server 的 2 个控制器在第 24 项 24e 改用平台的分页，不再用 @PageableDefault，那份清单随之删除）"
       ],
       "owner": "app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
-      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。企业仓的插件是 Spring 写法的旧插件：服务类用 @Transactional，仓库由自动配置的 @EnableJpaRepositories 建、带 @Repository，实体由 @EntityScan 登记，组件由 @ComponentScan 扫；实体还用白名单之外的映射（@GeneratedValue 生成主键、@ElementCollection、@Lob、Hibernate 的时间戳和过滤器），服务按 JPA 的异常类型判断，持久化不经 PersistenceCapability。改写是主线迁插件的工作，超出第 23 项。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。",
+      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。企业仓的插件是 Spring 写法的旧插件：服务类用 @Transactional，仓库由自动配置的 @EnableJpaRepositories 建、带 @Repository，实体由 @EntityScan 登记，组件由 @ComponentScan 扫；实体还用白名单之外的映射（@GeneratedValue 生成主键、@ElementCollection、@Lob、Hibernate 的时间戳和过滤器），服务按 JPA 的异常类型判断，持久化不经 PersistenceCapability。改写是主线迁插件的工作，超出第 23 项。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。26i 起这条规则也拦映射里写给数据库的原文（根 3.5.0 DATA-024 第 5 项，D207）：白名单注解上的 columnDefinition、options、comment、foreignKeyDefinition；清单照旧按类放行，清单上的类写了也查不到，企业仓现在没有这样的存量（26e 已删去）。",
       "risk": "这些插件的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：没有它的截止时间、租户范围和 Owner 隔离，运行时创建仓库时的校验（DATA-026）和 Owner 只登记自己实体的检查（DATA-027）也查不到这些插件；主键由数据库生成，不经 IdGeneratorCapability，白名单之外的映射和 JPA 的异常类型把插件绑在 ORM 上；清单上的类里新加的同类用法，守卫查不到。",
       "compensatingControls": [
         "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence，persistence-outside-whitelist-users.txt 对 noPersistenceApiOutsideWhitelist），只减不增：清单之外的类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
@@ -315,8 +315,8 @@
       "exitCriteria": "主线把这些插件迁到 Runtime 入口和 PersistenceCapability：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得，实体由运行时按清单登记，不再由容器扫组件，实体只用白名单里的映射、主键经 IdGeneratorCapability；各模块的清单清空并删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189",
-        "approvedAt": "2026-11-29T10:57:00+09:00"
+        "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189; user-authorization:2026-12-06:standard-link-queue-item-26-d207",
+        "approvedAt": "2026-12-06T11:05:44+09:00"
       }
     },
     {
