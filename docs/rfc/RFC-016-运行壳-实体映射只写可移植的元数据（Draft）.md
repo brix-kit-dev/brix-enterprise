@@ -1,7 +1,7 @@
 # RFC-016：实体映射只写可移植的元数据（Draft）
 
 > **文档类型**：RFC（根蓝图 Minor 修订的提案）
-> **状态**：Draft。2026-12-06 负责人按推荐批准[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md) §10.160 的 D203～D209，本 RFC 按 D203、D204 起草。正式审批（architecture-committee、security、SRE）在单向门队列第 26 项的 26f。批准前**不指导施工**；施工依据仍是根 3.4.0（§3）
+> **状态**：已批准（2026-12-06，architecture-committee、security、SRE，决定记录 `user-authorization:2026-12-06:rfc-016`）。2026-12-06 负责人按推荐批准[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md) §10.160 的 D203～D209，本 RFC 按 D203、D204 起草。条款随根 3.5.0 那一批写进蓝图、生效（标准链路收尾方案 §10.160 第 5 项的 26f～26h），之后按 §3 收紧守卫（26i）；生效前本文是决策背景，**不指导施工**，施工依据仍是现行根蓝图 v3.4.0（§3）
 > **起草日期**：2026-12-06
 > **依据基线**：runtime-shell 3.4.0（ACTIVE 根蓝图）；identity-auth 1.1.0、frontend 1.2.2、multi-tenant 5.1.4、super-admin 5.0.0（ACTIVE）
 > **来源**：标准链路收尾方案 §10.137 第 4 项（D186）、第 6 项，§10.144 第 5 项，§10.160（D203～D209），§11.1 单向门队列第 26 项；[RFC-001](RFC-001-运行壳-持久化抽象与数据库可移植性（Draft）.md) §5.2
@@ -142,6 +142,8 @@
 | multi-tenant | 5.1.5 | Patch | 同上；`rebaseRequired=true` 不变 |
 | super-admin | 5.0.1 | Patch | 同上；`rebaseRequired=true` 不变；RFC-014 仍随 super-admin 下一个有内容改动的版本审批 |
 
+发布清单在 26f 写定（2026-12-06，D210）：RFC-017、RFC-018 都已获批，与本 RFC 一起并入根 3.5.0；候选稿每一处改动的依据见标准链路收尾方案 §10.165。
+
 为什么是 Minor：根 §12.2 把"新增向后兼容 Capability/Manifest/红线"算作 Minor，把"破坏兼容"算作 Major。本 RFC 收窄了白名单内注解的写法，但：
 
 1. 不改分层、生命周期、通信和数据所有权，A-13 的含义不变；
@@ -168,6 +170,8 @@
 
 | 角色 | 记录 | 批准时间 |
 |---|---|---|
-| architecture-committee | 待批准 | — |
-| security | 待批准 | — |
-| sre | 待批准 | — |
+| architecture-committee | `user-authorization:2026-12-06:rfc-016:architecture-committee` | `2026-12-06T15:01:10+09:00` |
+| security | `user-authorization:2026-12-06:rfc-016:security` | `2026-12-06T15:01:10+09:00` |
+| sre | `user-authorization:2026-12-06:rfc-016:sre` | `2026-12-06T15:01:10+09:00` |
+
+批准人：`jsq`。负责人 2026-12-06 答"三份都收"（标准链路收尾方案 §10.165，D210）。
