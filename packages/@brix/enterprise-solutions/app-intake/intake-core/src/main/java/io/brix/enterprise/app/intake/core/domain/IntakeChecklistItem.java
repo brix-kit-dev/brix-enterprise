@@ -71,7 +71,7 @@ public class IntakeChecklistItem {
     /**
      * Detailed description.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String description;
 
     /**
@@ -172,13 +172,13 @@ public class IntakeChecklistItem {
     /**
      * Review comment.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String reviewComment;
 
     /**
      * Rejection reason.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String rejectionReason;
 
     /**
@@ -203,13 +203,13 @@ public class IntakeChecklistItem {
     /**
      * Help text for customer.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String helpText;
 
     /**
      * Validation rules (JSON format).
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String validationRules;
 
     /**

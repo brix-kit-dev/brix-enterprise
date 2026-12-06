@@ -76,7 +76,7 @@ public class IntakeTask {
     /**
      * Task description.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String description;
 
     /**
@@ -169,13 +169,13 @@ public class IntakeTask {
     /**
      * Instructions for the customer.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String instructions;
 
     /**
      * Internal reviewer notes.
      */
-    @Column(columnDefinition = "TEXT")
+    @Column(length = Integer.MAX_VALUE)
     private String reviewerNotes;
 
     /**

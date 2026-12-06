@@ -125,7 +125,7 @@ public class Contract {
      * 变量值（JSON格式）
      * <p>存储合同渲染时使用的变量值
      */
-    @Column(name = "variable_values", columnDefinition = "TEXT")
+    @Column(name = "variable_values", length = Integer.MAX_VALUE)
     private String variableValues;
 
     /**

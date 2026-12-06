@@ -127,7 +127,7 @@ public class ContractSignRecord {
      * 扩展信息（JSON格式）
      * <p>用于存储电子签章证书信息等扩展数据
      */
-    @Column(name = "extra", columnDefinition = "TEXT")
+    @Column(name = "extra", length = Integer.MAX_VALUE)
     private String extra;
 
     /**

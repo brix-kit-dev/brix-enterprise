@@ -96,7 +96,7 @@ public class Product {
     /**
      * 产品描述
      */
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", length = Integer.MAX_VALUE)
     private String description;
 
     /**
@@ -166,7 +166,7 @@ public class Product {
     /**
      * 服务项目列表（JSON 格式存储）
      */
-    @Column(name = "service_items", columnDefinition = "TEXT")
+    @Column(name = "service_items", length = Integer.MAX_VALUE)
     private String serviceItemsJson;
 
     /**
@@ -190,7 +190,7 @@ public class Product {
     /**
      * 图片列表（JSON 格式存储）
      */
-    @Column(name = "images", columnDefinition = "TEXT")
+    @Column(name = "images", length = Integer.MAX_VALUE)
     private String imagesJson;
 
     /**

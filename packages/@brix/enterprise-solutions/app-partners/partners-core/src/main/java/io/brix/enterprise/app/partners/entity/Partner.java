@@ -128,7 +128,7 @@ public class Partner {
     /**
      * 地址
      */
-    @Column(name = "address", columnDefinition = "TEXT")
+    @Column(name = "address", length = Integer.MAX_VALUE)
     private String address;
 
     // =====================================================
@@ -138,7 +138,7 @@ public class Partner {
     /**
      * 合作伙伴简介
      */
-    @Column(name = "description", columnDefinition = "TEXT")
+    @Column(name = "description", length = Integer.MAX_VALUE)
     private String description;
 
     /**
@@ -153,7 +153,7 @@ public class Partner {
      * <p>不同类型合作伙伴有不同的资质字段</p>
      */
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "qualifications", columnDefinition = "jsonb")
+    @Column(name = "qualifications")
     @Builder.Default
     private Map<String, Object> qualifications = new HashMap<>();
 

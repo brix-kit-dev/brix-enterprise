@@ -114,7 +114,7 @@ public class EmployeeProfile {
     private Integer extInt1;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "ext_json_1", columnDefinition = "jsonb")
+    @Column(name = "ext_json_1")
     private String extJson1;
 
     @Column(name = "ext_timestamp_1")

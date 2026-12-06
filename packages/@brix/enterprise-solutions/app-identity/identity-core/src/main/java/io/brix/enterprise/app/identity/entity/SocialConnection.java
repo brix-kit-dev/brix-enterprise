@@ -71,15 +71,15 @@ public class SocialConnection {
     // ==================== Token 信息（加密存储）====================
 
     @Convert(converter = TokenEncryptionConverter.class)
-    @Column(name = "access_token", columnDefinition = "TEXT")
+    @Column(name = "access_token", length = Integer.MAX_VALUE)
     private String accessToken;
 
     @Convert(converter = TokenEncryptionConverter.class)
-    @Column(name = "refresh_token", columnDefinition = "TEXT")
+    @Column(name = "refresh_token", length = Integer.MAX_VALUE)
     private String refreshToken;
 
     @Convert(converter = TokenEncryptionConverter.class)
-    @Column(name = "id_token", columnDefinition = "TEXT")
+    @Column(name = "id_token", length = Integer.MAX_VALUE)
     private String idToken;
 
     @Column(name = "token_expires_at")
@@ -91,7 +91,7 @@ public class SocialConnection {
     // ==================== 附加数据 ====================
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "raw_data", columnDefinition = "jsonb")
+    @Column(name = "raw_data")
     private String rawData;
 
     // ==================== 状态 ====================
@@ -151,7 +151,7 @@ public class SocialConnection {
     private Integer extInt1;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "ext_json_1", columnDefinition = "jsonb")
+    @Column(name = "ext_json_1")
     private String extJson1;
 
     @Column(name = "ext_timestamp_1")

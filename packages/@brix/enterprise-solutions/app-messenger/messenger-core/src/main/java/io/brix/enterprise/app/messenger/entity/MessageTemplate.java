@@ -104,7 +104,7 @@ public class MessageTemplate {
      * 内容模板
      * 支持 ${variable} 格式的变量占位符
      */
-    @Column(name = "content_template", columnDefinition = "TEXT", nullable = false)
+    @Column(name = "content_template", length = Integer.MAX_VALUE, nullable = false)
     private String contentTemplate;
     
     /**

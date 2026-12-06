@@ -62,10 +62,10 @@ public class PatientProfile {
     @Column(name = "blood_type", length = 8)
     private String bloodType;
 
-    @Column(name = "allergies", columnDefinition = "TEXT")
+    @Column(name = "allergies", length = Integer.MAX_VALUE)
     private String allergies;
 
-    @Column(name = "medical_notes", columnDefinition = "TEXT")
+    @Column(name = "medical_notes", length = Integer.MAX_VALUE)
     private String medicalNotes;
 
     @Column(name = "emergency_contact_name", length = 100)
@@ -120,7 +120,7 @@ public class PatientProfile {
     private Integer extInt1;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "ext_json_1", columnDefinition = "jsonb")
+    @Column(name = "ext_json_1")
     private String extJson1;
 
     @Column(name = "ext_timestamp_1")

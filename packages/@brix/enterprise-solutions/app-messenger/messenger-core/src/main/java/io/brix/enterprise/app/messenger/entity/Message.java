@@ -120,7 +120,7 @@ public class Message {
      * 消息内容
      * 支持富文本，使用 TEXT 类型存储
      */
-    @Column(name = "content", columnDefinition = "TEXT", nullable = false)
+    @Column(name = "content", length = Integer.MAX_VALUE, nullable = false)
     private String content;
     
     /**

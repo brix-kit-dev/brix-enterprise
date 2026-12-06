@@ -92,7 +92,7 @@ public class TemplateVersion {
      * 变量定义（JSON格式）
      * <p>存储变量的键名、类型、是否必填等信息
      */
-    @Column(name = "variables", columnDefinition = "TEXT")
+    @Column(name = "variables", length = Integer.MAX_VALUE)
     private String variables;
 
     /**
