@@ -325,6 +325,8 @@
       "ruleIds": [
         "BRX-RS-MANIFEST-006",
         "BRX-RS-LAYER-004",
+        "BRX-RS-MANIFEST-032",
+        "A-28",
         "architecture-guard PluginApiProfile.onlyContractTypes",
         "scripts/check_guard_profiles.py api dependencies"
       ],
@@ -343,7 +345,7 @@
         "12 个 api 模块测试资源里的 META-INF/brix/guard/api-non-contract-dependencies.txt：按模块列出 pom 和父 pom 在 test 范围之外、runtime-sdk-api 以外声明的 35 项依赖（第 25 项 25h，D202）：父 pom brix-enterprise-solutions-parent 给每个模块的 provided Lombok 12 项（products-api 的父 pom app-products 和 storage-api 自己又各声明一遍）；6 个模块自己声明的 compile、optional 的 Lombok（carousel、case、contracts、intake、messenger、partners）；compile 范围的 Bean Validation 9 项（case、compliance、contracts、intake、messenger、partners、products、storage、tenant）、Jackson 注解 5 项（compliance、contracts、partners、products、storage）、Swagger 注解 3 项（compliance、intake、tenant）"
       ],
       "owner": "app-booking / app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
-      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类，也不许接触运行时一侧。企业仓 12 个 api 里 10 个是旧写法：DTO、请求类和事件用 Lombok 生成代码，请求类用 Bean Validation 的注解校验，Swagger 的 @Schema 写接口文档，Jackson 的 @JsonFormat、@JsonInclude 定日期格式和空值；compliance-api 两个服务接口用的 Spring Data 分页已在 24e 改用 L2A 的分页（D193）。现在去掉这些注解会改变已部署端点的输入校验、日期格式、空值和 API 文档（10 个模块里 7 个在主机里）；按 §9.1 契约应由 Schema 生成、请求按 Schema 校验，这是主线迁插件的工作，超出第 24 项。负责人 2026-12-01 按推荐批准按类冻结并登记豁免（D194）。第 25 项又给 api 的 pom 加了门禁（D202）：api 的 pom 和父 pom 在 test 范围之外只许依赖 runtime-sdk-api。25g 删去了没用到的 12 处；余下的是上面这些注解要用的库，和父 pom 给每个模块的 provided Lombok（booking-api、identity-api 只有这一项）。现在删掉，要先去掉这些注解，或者把父 pom 的 Lombok 挪进用到它的各个模块；负责人 2026-12-04 按推荐批准按模块冻结，补进本豁免（D202）。",
+      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类，也不许接触运行时一侧。企业仓 12 个 api 里 10 个是旧写法：DTO、请求类和事件用 Lombok 生成代码，请求类用 Bean Validation 的注解校验，Swagger 的 @Schema 写接口文档，Jackson 的 @JsonFormat、@JsonInclude 定日期格式和空值；compliance-api 两个服务接口用的 Spring Data 分页已在 24e 改用 L2A 的分页（D193）。现在去掉这些注解会改变已部署端点的输入校验、日期格式、空值和 API 文档（10 个模块里 7 个在主机里）；按 §9.1 契约应由 Schema 生成、请求按 Schema 校验，这是主线迁插件的工作，超出第 24 项。负责人 2026-12-01 按推荐批准按类冻结并登记豁免（D194）。第 25 项又给 api 的 pom 加了门禁（D202）：api 的 pom 和父 pom 在 test 范围之外只许依赖 runtime-sdk-api。25g 删去了没用到的 12 处；余下的是上面这些注解要用的库，和父 pom 给每个模块的 provided Lombok（booking-api、identity-api 只有这一项）。现在删掉，要先去掉这些注解，或者把父 pom 的 Lombok 挪进用到它的各个模块；负责人 2026-12-04 按推荐批准按模块冻结，补进本豁免（D202）。根 3.5.0 按 RFC-017 把这两项写成 MANIFEST-032（plugin-api 的依赖是闭合清单，只提供注解的库也算）和红线 A-28，这些用法和依赖随之也违反它们；本豁免随 3.5.0 生效补上这两条规则，范围和退出条件不变（RFC-017 §3，D211）。",
       "risk": "这些插件的契约不由 Schema 生成：字段、校验、日期格式和空值写在 Java 注解里，别的端（TypeScript、Kotlin）的 DTO 可能与它们走样（§9.1）；请求的校验写在 Bean Validation 的注解里，不由 Dispatcher 按 Schema 做（MANIFEST-024）；这些 api 的 pom 在 compile 范围声明 Bean Validation、Swagger、Jackson 注解，照样传给每个调用方，门禁只拦清单之外的依赖；ArchUnit 读不到只写在类型实参上的注解（List<@NotBlank String>），声明了 Bean Validation 的 9 个模块里新写这种用法，守卫和门禁都拦不住；清单上的类里新加的同类用法，守卫查不到。",
       "compensatingControls": [
         "每份清单只对 onlyContractTypes 一条规则有效，只减不增：清单之外的类、别的插件 api 模块的任何类用 JDK、L2A 契约和本模块之外的类型（框架、第三方库、别的插件的契约），都让构建失败（ApiContractRule，第 24 项 24b）",
@@ -355,8 +357,8 @@
       "exitCriteria": "主线把这些插件的契约改为由 Schema 生成（§9.1、LAYER-004）：DTO、请求和事件是生成的记录，只用 JDK 和 L2A，请求按 Schema 由 Dispatcher 校验；api 的 pom 和父 pom 在 test 范围之外只声明 runtime-sdk-api（父 pom 的 provided Lombok 改由用到它的模块自己声明）；各模块的两份清单清空并删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194; user-authorization:2026-12-04:standard-link-queue-item-25-d202",
-        "approvedAt": "2026-12-04T10:27:45+09:00"
+        "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194; user-authorization:2026-12-04:standard-link-queue-item-25-d202; user-authorization:2026-12-06:standard-link-queue-item-26-d211",
+        "approvedAt": "2026-12-06T16:44:09+09:00"
       }
     },
     {
@@ -385,6 +387,68 @@
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-12-04:standard-link-queue-item-25-d198",
         "approvedAt": "2026-12-04T10:27:45+09:00"
+      }
+    },
+    {
+      "id": "EX-2026-016",
+      "title": "L2A 还没有标出契约类型：plugin-api 的守卫照旧用自己列的运行时一侧，门禁的资源检查照旧只拦登记文件和自动装配，在 L2A 的标记施工完成之前保留",
+      "ruleIds": [
+        "BRX-RS-LAYER-005",
+        "BRX-RS-MANIFEST-032",
+        "A-28"
+      ],
+      "artifacts": [
+        "brix runtime-sdk-api（L2A）：17 个包、154 个顶层类型，没有一个标为契约类型；capability 包（73 个类型）和 annotation 包里契约类型与运行时类型混放",
+        "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 7 个包（plugin、internalcontract、capability.registry、context、support、host、tracing）、2 个注解（@Module、@EventHandler）和 capability 包里除 TenantTarget 以外的接口",
+        "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
+        "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 12 个"
+      ],
+      "owner": "runtime-sdk-api / architecture-guard / brix-enterprise scripts",
+      "reason": "根 3.5.0 按 RFC-017 写定 plugin-api 的依赖是闭合清单（MANIFEST-032）：L2A 的契约类型是 L2A 标为契约的类型，L2A MUST 以包或类型上的标记标出它们（LAYER-005），红线 A-28 的门禁按这个标记扫字节码，构件的资源只许 META-INF/brix 下的契约描述。L2A 现在没有标记：守卫只能按包名和类名列出运行时一侧（第 24 项 24c），门禁只拦登记文件和自动装配（第 25 项 25d、25h）。标出哪些类型要在施工时与 L2A 的作者逐个定，守卫的两条规则和两仓门禁随之收紧，排在待办\"RFC-017 有结论时\"（D206），不在第 26 项。负责人 2026-12-06 批准 RFC-017，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
+      "risk": "L2A 新加一个运行时的包或类型，守卫不跟着改，api 就能用它；L2A 里没有契约用途、守卫也没列为运行时一侧的类型（如 capability 包的值类型、annotation 包的 @Since、security 包），现在放行，施工后不再放行；api 构件带登记文件和自动装配以外、又不在 META-INF/brix 下的资源，门禁拦不住。",
+      "compensatingControls": [
+        "onlyContractTypes 照旧拦 JDK 的 java 包、L2A 和本模块之外的一切类型，包括框架、只提供注解的库和别的插件的类（第 24 项 24b；企业仓的存量按类冻结在 EX-2026-014）",
+        "noRuntimeSide 照旧拦守卫列出的运行时一侧（第 24 项 24c，两仓存量 0）",
+        "两仓 api 现在用到的 L2A 类型都在契约一侧：query 包的 ContractSchema、GeneratedContractConstants、QueryType，command 包的 CommandType，capability 包的 TenantTarget，event 包的 IntegrationEvent、DomainEvent、SchemaVersion，page 包的 Page、PageRequest（RFC-017 §1.1）",
+        "api 模块的 pom 和各级父 pom 在 test 以外只许依赖 runtime-sdk-api，api、core 模块带 ServiceLoader 登记或 Spring 自动装配让门禁失败（第 25 项 25d、25h）；两仓 api 模块的资源都在 META-INF/brix 的 schemas、queries、commands、events 下，或者没有资源（RFC-017 §3）"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "L2A 以包或类型上的标记标出契约类型（待办\"RFC-017 有结论时\"）：守卫的 onlyContractTypes、noRuntimeSide 改为 L2A 的类型只许标出的，删去自己列的运行时一侧；两仓门禁的资源检查改为只许 META-INF/brix 下的契约描述；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-06:standard-link-queue-item-26-d211",
+        "approvedAt": "2026-12-06T16:44:09+09:00"
+      }
+    },
+    {
+      "id": "EX-2026-017",
+      "title": "插件模块和运维模块之外的 35 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
+      "ruleIds": [
+        "A-14",
+        "BRX-RS-MANIFEST-033"
+      ],
+      "artifacts": [
+        "brix 16 个适配器（infra-adapter-*）：config、dataaccess、database、email-smtp、fallback、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、resilience、simple、webhook",
+        "brix platform-commons 的 8 个库：platform-auth-reactive、platform-auth-servlet、platform-common、platform-common-starter、platform-config、platform-gateway、platform-notification、platform-observability",
+        "brix runtime-sdk 的 4 个模块：runtime-sdk-api、runtime-orchestrator、runtime-manifest、runtime-contract-generator",
+        "brix 4 个工具：architecture-guard、architecture-governance、clean-baseline-scan、key-export-tool",
+        "brix-enterprise 2 个 Host：host-shell-embedded、host-shell-standalone",
+        "brix-enterprise shared-events"
+      ],
+      "owner": "infra-adapters / platform-commons / runtime-sdk / platform-devtools / enterprise-host / enterprise-solutions",
+      "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()、删去企业仓的 shared-events，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
+      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 6 个适配器什么档案都不跑（config、email-smtp、identity-provider、outbox、persistence-jpa、resilience，其中 email-smtp、identity-provider、outbox、persistence-jpa 在主机 jar 里），shared-events 也不跑；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
+      "compensatingControls": [
+        "这 35 个构件都在两仓之内，没有仓外的使用方",
+        "21 个跑与角色相符的守卫档案：10 个适配器跑 adapterProfile()，8 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
+        "插件模块和运维模块照旧由门禁按元数据核对 kind 和档案；插件根下有主代码却没有 kind 的模块让门禁失败（第 25 项 25c、25f）"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "两仓带主代码的构件按 MANIFEST-033 在 POM 写 brix.moduleKind（待办\"A-14 的 RFC 有结论时\"）：门禁核对每个带主代码的模块恰有一处 kind、kind 在根的表里、跑该 kind 的档案，插件模块和运维模块写了属性、Host 依赖 devtool 都让门禁失败；6 个适配器改跑 adapterProfile()；企业仓删去 shared-events；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-06:standard-link-queue-item-26-d211",
+        "approvedAt": "2026-12-06T16:44:09+09:00"
       }
     }
   ]

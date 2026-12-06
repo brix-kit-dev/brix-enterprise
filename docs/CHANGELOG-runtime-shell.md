@@ -4,6 +4,20 @@
 
 ---
 
+## v3.5.0（2026-12-06）— 实体映射只写可移植的元数据、`plugin-api` 只依赖契约、插件之外的构件也声明 moduleKind
+
+- 来源：`docs/rfc/RFC-016-运行壳-实体映射只写可移植的元数据（Draft）.md`、`docs/rfc/RFC-017-运行壳-插件api构件只依赖契约（Draft）.md`、`docs/rfc/RFC-018-运行壳-插件之外的构件也声明moduleKind（Draft）.md`，负责人 2026-12-06 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-06:rfc-016`、`rfc-017`、`rfc-018`；RFC-017、RFC-018 取方案 a）。
+- 替代 v3.4.0。Minor 修订，`compatibilityEpoch` 保持 1。
+- DATA-024 改写持久化白名单（§7.2）：映射里不写给数据库的原文，长内容用 `Column` 的 `length`，`Lob` 不在白名单内，关联注解是闭合清单，按类自己写出来的注解和属性值判定（RFC-016）。
+- MANIFEST-006 的约束改为依赖是闭合清单，新增 MANIFEST-032（`plugin-api` 只依赖 JDK 的 `java` 包、L2A 标出的契约类型和本模块）与红线 A-28，LAYER-004、LAYER-005 各补一句（RFC-017；§5.2、§11.1、§3）。
+- A-14 改写，新增 MANIFEST-033：带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（插件清单、descriptor 或 POM 属性 `brix.moduleKind`），插件之外有六种 kind（RFC-018；§11.1、§5.2）。
+- 附录 A 同步；`BRX-RS-GOVERNANCE-028` 记录裁决；按 RFC-016 §4 更新 §0.6、附录 A、附录 B 的专项版本。其余正文沿用 v3.4.0。
+- 四份专项同批发布，只改继承的根版本：identity-auth 1.1.1、frontend 1.2.3、super-admin 5.0.1、multi-tenant 5.1.5，见 `CHANGELOG-architecture-specialized.md`。
+- 生效时代码还没跟上的规则都进了豁免清单（D211）：EX-2026-014 补 MANIFEST-032 与 A-28；新登 EX-2026-016（L2A 还没有标出契约类型）、EX-2026-017（插件模块和运维模块之外的构件还没有声明 moduleKind）。
+- 状态：Architecture Frozen，自 2026-12-06 生效。Architecture Committee、Security、SRE 三个批准角色均由 `jsq` 明确批准（`user-authorization:2026-12-06:runtime-shell-3.5.0-freeze`）；冻结正文 commit 为 `babe9e886603d315049f6a0b551ffd5ad4530136`，raw bytes SHA-256 为 `0561c5c326a2e8de74403ff0132989d78c619f21285fb93dee9aa17fff4d1b83`，Git blob 为 `c058b8e3c4ba7c228d4da2e5b247b927bb56957b`。v3.4.0 转为 SUPERSEDED，原字节移进 `docs/archived/`。
+
+---
+
 ## v3.4.0（2026-11-14）— 命令幂等的请求指纹与结果、先做访问检查再校验请求、通知的送达语义
 
 - 来源：`docs/rfc/RFC-009-运行壳-命令幂等的请求指纹、结果与状态（Draft）.md`、`docs/rfc/RFC-010-运行壳-先做访问检查再校验请求（Draft）.md`、`docs/rfc/RFC-012-运行壳-通知的送达语义（Draft）.md`，负责人 2026-11-13 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-11-13:rfc-009`、`rfc-010`、`rfc-012`）。

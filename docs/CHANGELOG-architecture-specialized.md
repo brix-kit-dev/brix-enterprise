@@ -1,5 +1,49 @@
 # Specialized Architecture Changelog
 
+## 2026-12-06
+
+### Identity Auth 1.1.1 Architecture Frozen
+
+- Supersession target: `identity-auth-1.1.0`.
+- Patch revision (runtime-shell §12.2): the inherited root moves from 3.4.0 to 3.5.0 (RFC-016 §4), because the validator requires every ACTIVE specialized blueprint to inherit the ACTIVE root. Compatibility epoch remains `1`.
+- Rules and red lines are unchanged; appendix D records the change. `rebaseRequired` stays `false`.
+- Decision background: RFC-016, whose §4 is the release list of this batch, approved under `user-authorization:2026-12-06:rfc-016`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-06:identity-auth-1.1.1-freeze`.
+- Locked at commit `babe9e886603d315049f6a0b551ffd5ad4530136`, SHA-256 `bc339aab1c9ce25a9abb9323818b0620fd41fde9bc0e2495992724b1ff26ab7c`, Git blob `eef2efe1b57781b7de2698546484938114b653c2`, effective 2026-12-06.
+- Registered as the unique ACTIVE identity-auth blueprint; identity-auth 1.1.0 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Frontend 1.2.3 Architecture Frozen
+
+- Supersession target: `frontend-1.2.2`.
+- Patch revision (runtime-shell §12.2): the inherited root moves from 3.4.0 to 3.5.0 (RFC-016 §4), for the same reason; the identity-auth link of the head points at 1.1.1 (RFC-009 §3). Compatibility epoch remains `1`.
+- Rules and red lines are unchanged; §9 records the change. `rebaseRequired` stays `false`.
+- Decision background: RFC-016, approved under `user-authorization:2026-12-06:rfc-016`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-06:frontend-1.2.3-freeze`.
+- Locked at commit `babe9e886603d315049f6a0b551ffd5ad4530136`, SHA-256 `7225bcb1e1abb852c8b344d0c326dc359b80967d8116564d7e27c6b921253237`, Git blob `7dd74bea5bcfb23e31170f9666ec8ff9925f4a5e`, effective 2026-12-06.
+- Registered as the unique ACTIVE frontend blueprint; frontend 1.2.2 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Super Admin 5.0.1 Architecture Frozen
+
+- Supersession target: `super-admin-5.0.0`.
+- Patch revision (runtime-shell §12.2): the inherited root moves from 3.4.0 to 3.5.0 (RFC-016 §4), for the same reason; the identity-auth links of the head and the §18 table point at 1.1.1 and the §18 frontend link at 1.2.3 (RFC-009 §3). Compatibility epoch remains `4`.
+- Rules and red lines are unchanged; §18.0c records the change. RFC-014 still waits for the next super-admin version with a content change (D205).
+- Keeps `rebaseRequired=true` because the persistence review required since runtime-shell 3.1.0 is not complete.
+- Decision background: RFC-016, approved under `user-authorization:2026-12-06:rfc-016`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-06:super-admin-5.0.1-freeze`.
+- Locked at commit `babe9e886603d315049f6a0b551ffd5ad4530136`, SHA-256 `1bfcdf0738e05b5515a6b7b02e738c60b7a25930c36a6bea4057bd409765f43b`, Git blob `267ae34559c6bfe6166514fa7a4e4cf5215c04a4`, effective 2026-12-06.
+- Registered as the unique ACTIVE super-admin blueprint; super-admin 5.0.0 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Multi Tenant 5.1.5 Architecture Frozen
+
+- Supersession target: `multi-tenant-5.1.4`.
+- Patch revision (runtime-shell §12.2): the inherited root moves from 3.4.0 to 3.5.0 (RFC-016 §4), for the same reason; the identity-auth link of the head points at 1.1.1 (RFC-009 §3). Compatibility epoch remains `3`.
+- DDL, red lines T-1 to T-30, token structure, the permission catalog and default grants, and the §6.4 cross-tenant register are unchanged; appendix J records the change.
+- Keeps `rebaseRequired=true` because the §7 review required since runtime-shell 3.1.0 is not complete.
+- Decision background: RFC-016, approved under `user-authorization:2026-12-06:rfc-016`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-06:multi-tenant-5.1.5-freeze`.
+- Locked at commit `babe9e886603d315049f6a0b551ffd5ad4530136`, SHA-256 `65bd9dbbc75f9343a0c23f4028b5b780b8018c975f609f73d439cd0363291c5e`, Git blob `ae9feab02e3fd87be225156db05e42d1f2abd521`, effective 2026-12-06.
+- Registered as the unique ACTIVE multi-tenant blueprint; multi-tenant 5.1.4 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
 ## 2026-11-14
 
 ### Identity Auth 1.1.0 Architecture Frozen

@@ -845,14 +845,14 @@
       "id": "runtime-shell-3.4.0",
       "domain": "runtime-shell",
       "kind": "ROOT",
-      "status": "ACTIVE",
-      "path": "docs/v3.4.0-运行壳架构设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v3.4.0-运行壳架构设计蓝图.md",
       "version": "3.4.0",
       "compatibilityEpoch": 1,
       "architectureState": "architecture-frozen",
       "implementationStatus": "non-conformant",
       "rebaseRequired": false,
-      "effective": true,
+      "effective": false,
       "inherits": null,
       "sha256": "0f7d7b7bad58354dc5228d91c7ac42772e0199e072d3935111a5cc9df17a96d8",
       "gitBlob": "cfba349a55f73fab04b70b8f4531b18c83ac3d90",
@@ -884,14 +884,14 @@
       "id": "identity-auth-1.1.0",
       "domain": "identity-auth",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v1.1.0-身份认证功能最小实现-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v1.1.0-身份认证功能最小实现-设计蓝图.md",
       "version": "1.1.0",
       "compatibilityEpoch": 1,
       "architectureState": "architecture-frozen",
       "implementationStatus": "pending",
       "rebaseRequired": false,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.4.0",
         "version": "3.4.0"
@@ -926,14 +926,14 @@
       "id": "frontend-1.2.2",
       "domain": "frontend",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v1.2.2-前端架构-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v1.2.2-前端架构-设计蓝图.md",
       "version": "1.2.2",
       "compatibilityEpoch": 1,
       "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": false,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.4.0",
         "version": "3.4.0"
@@ -968,14 +968,14 @@
       "id": "multi-tenant-5.1.4",
       "domain": "multi-tenant",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v5.1.4-多租户功能最小实现-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v5.1.4-多租户功能最小实现-设计蓝图.md",
       "version": "5.1.4",
       "compatibilityEpoch": 3,
       "architectureState": "architecture-frozen",
       "implementationStatus": "pending",
       "rebaseRequired": true,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.4.0",
         "version": "3.4.0"
@@ -1010,14 +1010,14 @@
       "id": "super-admin-5.0.0",
       "domain": "super-admin",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v5.0.0-平台超管功能最小实现-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v5.0.0-平台超管功能最小实现-设计蓝图.md",
       "version": "5.0.0",
       "compatibilityEpoch": 4,
       "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": true,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.4.0",
         "version": "3.4.0"
@@ -1052,113 +1052,208 @@
       "id": "runtime-shell-3.5.0",
       "domain": "runtime-shell",
       "kind": "ROOT",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "path": "docs/v3.5.0-运行壳架构设计蓝图.md",
       "version": "3.5.0",
       "compatibilityEpoch": 1,
-      "architectureState": "freeze-candidate",
+      "architectureState": "architecture-frozen",
       "implementationStatus": "non-conformant",
       "rebaseRequired": false,
-      "effective": false,
+      "effective": true,
       "inherits": null,
-      "sha256": "224e2861437e9f463cf8a935aec33d11d3b3c4c6be6974be4770939058127dbe",
-      "gitBlob": "d0f51f9e8d01a487a52c26d0ea3094a8fa6871fe",
-      "gitCommit": "f45c5be24ee73d0e04292d1814db3e49e056d2ec",
-      "decisionRef": "user-authorization:2026-12-06:rfc-016",
-      "approvals": [],
-      "effectiveDate": null
+      "sha256": "0561c5c326a2e8de74403ff0132989d78c619f21285fb93dee9aa17fff4d1b83",
+      "gitBlob": "c058b8e3c4ba7c228d4da2e5b247b927bb56957b",
+      "gitCommit": "babe9e886603d315049f6a0b551ffd5ad4530136",
+      "decisionRef": "user-authorization:2026-12-06:runtime-shell-3.5.0-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:runtime-shell-3.5.0:architecture-committee",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:runtime-shell-3.5.0:security",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:runtime-shell-3.5.0:sre",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        }
+      ],
+      "effectiveDate": "2026-12-06"
     },
     {
       "id": "identity-auth-1.1.1",
       "domain": "identity-auth",
       "kind": "SPECIALIZED",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "path": "docs/v1.1.1-身份认证功能最小实现-设计蓝图.md",
       "version": "1.1.1",
       "compatibilityEpoch": 1,
-      "architectureState": "freeze-candidate",
+      "architectureState": "architecture-frozen",
       "implementationStatus": "pending",
       "rebaseRequired": false,
-      "effective": false,
+      "effective": true,
       "inherits": {
         "id": "runtime-shell-3.5.0",
         "version": "3.5.0"
       },
-      "sha256": "c726215340ba371a6a608dc75c53d9166174e247177ce47d95674aae8764403b",
-      "gitBlob": "3b2fd91b8ded9b52bccdbf8fa6c70068af2ba216",
-      "gitCommit": "1c412de2545960e29d26a645483bd4dc47b09d9e",
-      "decisionRef": "user-authorization:2026-12-06:rfc-016",
-      "approvals": [],
-      "effectiveDate": null
+      "sha256": "bc339aab1c9ce25a9abb9323818b0620fd41fde9bc0e2495992724b1ff26ab7c",
+      "gitBlob": "eef2efe1b57781b7de2698546484938114b653c2",
+      "gitCommit": "babe9e886603d315049f6a0b551ffd5ad4530136",
+      "decisionRef": "user-authorization:2026-12-06:identity-auth-1.1.1-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:identity-auth-1.1.1:architecture-committee",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:identity-auth-1.1.1:security",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:identity-auth-1.1.1:sre",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        }
+      ],
+      "effectiveDate": "2026-12-06"
     },
     {
       "id": "frontend-1.2.3",
       "domain": "frontend",
       "kind": "SPECIALIZED",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "path": "docs/v1.2.3-前端架构-设计蓝图.md",
       "version": "1.2.3",
       "compatibilityEpoch": 1,
-      "architectureState": "freeze-candidate",
+      "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": false,
-      "effective": false,
+      "effective": true,
       "inherits": {
         "id": "runtime-shell-3.5.0",
         "version": "3.5.0"
       },
-      "sha256": "af5c24c58c43d55118046c2781b57299ac0eac6de53bff72e98222a739893fc4",
-      "gitBlob": "943c4fd6b6ff96504506d0cd843b428e100b6b52",
-      "gitCommit": "1c412de2545960e29d26a645483bd4dc47b09d9e",
-      "decisionRef": "user-authorization:2026-12-06:rfc-016",
-      "approvals": [],
-      "effectiveDate": null
+      "sha256": "7225bcb1e1abb852c8b344d0c326dc359b80967d8116564d7e27c6b921253237",
+      "gitBlob": "7dd74bea5bcfb23e31170f9666ec8ff9925f4a5e",
+      "gitCommit": "babe9e886603d315049f6a0b551ffd5ad4530136",
+      "decisionRef": "user-authorization:2026-12-06:frontend-1.2.3-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:frontend-1.2.3:architecture-committee",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:frontend-1.2.3:security",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:frontend-1.2.3:sre",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        }
+      ],
+      "effectiveDate": "2026-12-06"
     },
     {
       "id": "multi-tenant-5.1.5",
       "domain": "multi-tenant",
       "kind": "SPECIALIZED",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "path": "docs/v5.1.5-多租户功能最小实现-设计蓝图.md",
       "version": "5.1.5",
       "compatibilityEpoch": 3,
-      "architectureState": "freeze-candidate",
+      "architectureState": "architecture-frozen",
       "implementationStatus": "pending",
       "rebaseRequired": true,
-      "effective": false,
+      "effective": true,
       "inherits": {
         "id": "runtime-shell-3.5.0",
         "version": "3.5.0"
       },
-      "sha256": "38f8f60e65b4b2083a8ccd18b17f6670570ef40284c19a5b141a1296ec721fb4",
-      "gitBlob": "1de202b6bc43d68178a75f3e80dd26f523da8340",
-      "gitCommit": "1c412de2545960e29d26a645483bd4dc47b09d9e",
-      "decisionRef": "user-authorization:2026-12-06:rfc-016",
-      "approvals": [],
-      "effectiveDate": null
+      "sha256": "65bd9dbbc75f9343a0c23f4028b5b780b8018c975f609f73d439cd0363291c5e",
+      "gitBlob": "ae9feab02e3fd87be225156db05e42d1f2abd521",
+      "gitCommit": "babe9e886603d315049f6a0b551ffd5ad4530136",
+      "decisionRef": "user-authorization:2026-12-06:multi-tenant-5.1.5-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:multi-tenant-5.1.5:architecture-committee",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:multi-tenant-5.1.5:security",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:multi-tenant-5.1.5:sre",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        }
+      ],
+      "effectiveDate": "2026-12-06"
     },
     {
       "id": "super-admin-5.0.1",
       "domain": "super-admin",
       "kind": "SPECIALIZED",
-      "status": "CANDIDATE",
+      "status": "ACTIVE",
       "path": "docs/v5.0.1-平台超管功能最小实现-设计蓝图.md",
       "version": "5.0.1",
       "compatibilityEpoch": 4,
-      "architectureState": "freeze-candidate",
+      "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": true,
-      "effective": false,
+      "effective": true,
       "inherits": {
         "id": "runtime-shell-3.5.0",
         "version": "3.5.0"
       },
-      "sha256": "2642f29fb3f627df134cad52052b989570d7ab45ce57cf8cdbff2eb41fb2d5e7",
-      "gitBlob": "85be92ef0dea2fc4fc8ce4917169d06ee7145f96",
-      "gitCommit": "1c412de2545960e29d26a645483bd4dc47b09d9e",
-      "decisionRef": "user-authorization:2026-12-06:rfc-016",
-      "approvals": [],
-      "effectiveDate": null
+      "sha256": "1bfcdf0738e05b5515a6b7b02e738c60b7a25930c36a6bea4057bd409765f43b",
+      "gitBlob": "267ae34559c6bfe6166514fa7a4e4cf5215c04a4",
+      "gitCommit": "babe9e886603d315049f6a0b551ffd5ad4530136",
+      "decisionRef": "user-authorization:2026-12-06:super-admin-5.0.1-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:super-admin-5.0.1:architecture-committee",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:super-admin-5.0.1:security",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2026-12-06:super-admin-5.0.1:sre",
+          "approvedAt": "2026-12-06T17:20:26+09:00"
+        }
+      ],
+      "effectiveDate": "2026-12-06"
     }
   ]
 }
