@@ -127,15 +127,6 @@ public class ContractsModule implements LifecycleCapability {
         // 记录启动时间
         this.startTime = Instant.now();
         
-        // 使用可选能力时必须判空（架构约束）
-        context.getScheduling().ifPresent(scheduling -> {
-            // 注册定时任务：合同到期提醒（每天上午 9 点）
-            scheduling.scheduleWithCron("contract-expiry-reminder", "0 0 9 * * ?", () -> {
-                context.getObservability().info("执行定时任务：合同到期提醒检查");
-            });
-            log.info("定时任务注册完成");
-        });
-        
         // 标记模块运行中
         running.set(true);
         
@@ -157,11 +148,6 @@ public class ContractsModule implements LifecycleCapability {
         
         RuntimeContext context = contextRef.get();
         if (context != null) {
-            // 取消定时任务
-            context.getScheduling().ifPresent(scheduling -> {
-                log.info("取消定时任务...");
-            });
-            
             context.getObservability().info("ContractsModule 正在停止...");
         }
         
@@ -253,9 +239,6 @@ public class ContractsModule implements LifecycleCapability {
         log.info("必需能力验证通过");
         
         // 可选能力检查（仅记录日志）
-        if (context.getScheduling().isEmpty()) {
-            log.warn("可选能力 SchedulingCapability 不可用，合同到期提醒功能将不可用");
-        }
         if (context.getLock().isEmpty()) {
             log.warn("可选能力 LockCapability 不可用，并发签署保护将降级");
         }

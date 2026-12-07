@@ -84,16 +84,6 @@ public class IdentityModule extends AbstractModule {
         // 记录启动时间
         this.startTime = Instant.now();
         
-        // 使用可选能力时必须判空（架构约束）
-        getScheduling().ifPresent(scheduling -> {
-            // 注册定时任务：清理过期会话（每 5 分钟）
-            scheduling.scheduleWithCron("session-cleanup", "0 */5 * * * ?", () -> {
-                getObservability().debug("执行定时任务：清理过期会话");
-                // cleanExpiredSessions();
-            });
-            getLogger().info("会话清理定时任务注册完成");
-        });
-        
         getObservability().info("IdentityModule 启动完成，版本: {}", getMetadata().getVersion());
     }
 
@@ -104,11 +94,6 @@ public class IdentityModule extends AbstractModule {
      */
     @Override
     protected void doStop() {
-        // 取消定时任务
-        getScheduling().ifPresent(scheduling -> {
-            getLogger().info("取消定时任务...");
-        });
-        
         getObservability().info("IdentityModule 正在停止...");
     }
 

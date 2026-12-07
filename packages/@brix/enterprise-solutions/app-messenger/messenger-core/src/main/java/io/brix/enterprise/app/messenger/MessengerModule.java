@@ -127,15 +127,6 @@ public class MessengerModule implements LifecycleCapability {
         // 记录启动时间
         this.startTime = Instant.now();
         
-        // 使用可选能力时必须判空（架构约束）
-        context.getScheduling().ifPresent(scheduling -> {
-            // 注册定时任务：清理过期消息（每天凌晨 3 点）
-            scheduling.scheduleWithCron("messenger-cleanup", "0 0 3 * * ?", () -> {
-                context.getObservability().info("执行定时任务：清理过期消息");
-            });
-            log.info("定时任务注册完成");
-        });
-        
         // 标记模块运行中
         running.set(true);
         
@@ -157,11 +148,6 @@ public class MessengerModule implements LifecycleCapability {
         
         RuntimeContext context = contextRef.get();
         if (context != null) {
-            // 取消定时任务
-            context.getScheduling().ifPresent(scheduling -> {
-                log.info("取消定时任务...");
-            });
-            
             context.getObservability().info("MessengerModule 正在停止...");
         }
         
@@ -253,9 +239,6 @@ public class MessengerModule implements LifecycleCapability {
         log.info("必需能力验证通过");
         
         // 可选能力检查（仅记录日志）
-        if (context.getScheduling().isEmpty()) {
-            log.warn("可选能力 SchedulingCapability 不可用，定时消息发送功能将不可用");
-        }
     }
 
     /**
