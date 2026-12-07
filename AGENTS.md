@@ -37,3 +37,21 @@ Do not rely on chat history, summaries, cached context, or internal memory as ar
 Never silently modify an active frozen blueprint. An architecture change requires a new versioned document, a new hash-locked registry record, an explicit state transition for the old record, and the required review evidence. Plans, prompts, source comments, tests, and AI responses cannot override the registry.
 
 When a version retires, the same change moves its blueprint into `docs/archived/` under the same file name, sets `path` in its record, updates `docs/README.md` and `docs/archived/README.md`, and states the new version's locked SHA-256 in its changelog. The validator fails if a retired blueprint is outside `docs/archived/`, if `docs/README.md` disagrees with the lock or links a retired document, if `docs/archived/README.md` does not list every file in its folder, or if an ACTIVE blueprint has no such changelog entry. `.gitattributes` keeps Git from converting the line endings of locked files under any `core.autocrlf`, and the validator fails if a registered blueprint loses that protection.
+
+## 开发规则：点、线、面与插线板
+
+负责人 2026-12-07 定。原话："先以点再连线从线连成面"；"这个不就是插线板而业务插件是接在接线板的电器"。
+
+- **点、线、面。** 点是一个插件或功能，即电器。线是消息标准链路，即命令、事件、查询和端点，也就是插线板。面是多租户和平台（身份、租户、超管），每个点都在面上运行。
+- **一个点做完，再做下一个。** 做完是指代码、测试、端到端验证、文档和合并都完成，需要时还要部署。做完的点只经契约对外：它的命令、事件、查询和端点的 Schema 已发布并锁定。这就是留给下一个点接的接口。
+- **单向门只认插孔规格。** 插孔规格是插件和调用方照着写的东西，以后一改，已经接上的插件或调用方就得跟着改。它包括：契约（Schema、插件清单的写法）；向插件作者和调用方承诺的语义（投递、顺序、幂等、截止时间、失败时答什么）；线上格式和数据结构。门禁只有在保护插孔的承诺时才算插孔规格。例如插件只能经平台的持久化能力写库，事件才能和业务在同一个事务里提交。
+- **插线板自身的安全是双向门。** 认证、限流、大小上限、告警、吞吐和故障恢复以后都能改，插件不用动。这类问题进加固清单或待办，并写明什么时候做。
+- **电器内部，挂到用得上它的那个点上。** 管插件内部写法的门禁（线程、反射、Spring 容器、平台内部库等）在主线写第一个业务插件之前做完。故意绕过守卫的通道（按名字调代码等）等到第一个第三方插件仓库接入时再做。
+- **范围。** 现阶段的单向门队列只收消息标准链路和多租户上的插孔规格。别的线（身份认证、前端 UI 壳）的插孔规格记进那条线，开工做那条线时先做。
+- **新发现只问一句：以后改它，已经接上的插件或调用方要不要跟着改？**
+  - 要改，而且在消息标准链路或多租户上：排到单向门队列最后。
+  - 要改，但在别的线上：记进那条线。
+  - 不用改：进待办，写明什么时候做；负责人也可以把它挑进加固清单。
+  - 调查中顺带发现的绕过守卫的新路径，不进单向门队列。
+
+当前的单向门队列、加固清单、待办和各项的去处，都在 `docs/v3.3.0-运行壳-标准链路收尾-设计方案.md` §11.1。
