@@ -66,7 +66,7 @@
 | `LockCapability` | 分布式锁 | 后端并发控制 |
 | `ObservabilityCapability` | 可观测性（metrics/tracing） | 后端 APM |
 | `ResilienceCapability` | 弹性（熔断/限流） | 后端 Resilience4j |
-| `SchedulingCapability` | 定时任务调度 | 后端 cron |
+| `SchedulingCapability` | 已弃用（3.3.0 起，4.0.0 删除）：任务只来自清单的 `tasks.provides`，实现 `ManagedTask`，由 Runtime 调度；插件档案的 `noUnmanagedThreads` 拦它 | 后端 cron |
 
 ### 3.2 TypeScript 前端专属
 
