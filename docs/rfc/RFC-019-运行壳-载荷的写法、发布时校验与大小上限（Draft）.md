@@ -210,9 +210,9 @@ RFC-020 获批时，它的几行写进同一条，决策背景改为"见 RFC-019
 | 点 | 内容 | 要等 3.6.0 吗 |
 |---|---|---|
 | 37a | 本 RFC 草案 | 不用 |
-| 37b | `EventPublishException` 改成 `BrixException` 的稳定子类，带码表：`event.invalid`、`event.undeclared`、`event.no_active_transaction`、`event.tenant_unreached`、`event.payload_invalid`、`event.payload_too_large`，旧直连总线另有 `event.send_failed`；原来三个只收文字的公开构造器弃用、留到 4.0，码是 `event.publish_failed`；总线把拒绝记一行 WARN `event=event.publish_refused` | 不用：ERROR-007 在 3.5.0 就要求 |
+| 37b | `EventPublishException` 改成 `BrixException` 的稳定子类，带码表：`event.invalid`、`event.undeclared`、`event.no_active_transaction`、`event.tenant_unreached`、`event.payload_invalid`，旧直连总线另有 `event.send_failed`；原来三个只收文字的公开构造器弃用、留到 4.0，码是 `event.publish_failed`；总线把拒绝记一行 WARN `event=event.publish_refused` | 不用：ERROR-007 在 3.5.0 就要求 |
 | 37c | 发布时校验（MESSAGE-033）；构建期的 `EventSchemaContract` 用同一个校验器，`Duration`、`Period` 按 string 核对；编解码省略 Map 里值为空 `Optional` 的成员（MESSAGE-032 第 2 项的"Map 里的也一样"由这一点做到） | 不用：3.5.0 不禁止 |
-| 37d | 大小上限（MESSAGE-034）；传输一致性套件两种传输都跑上限大小的事件和命令、停放后的重放 | 不用 |
+| 37d | 大小上限（MESSAGE-034），码 `event.payload_too_large`、`command.payload_too_large` 随检查一起加；传输一致性套件两种传输都跑上限大小的事件和命令、停放后的重放 | 不用 |
 | 37e | RFC-020 草案 | 不用 |
 | 37f～37h | 审批；根 3.6.0 和四份专项的候选稿；一批生效 | — |
 | 37i | 生效后的文档同步，第 37 项收尾 | 要 |
