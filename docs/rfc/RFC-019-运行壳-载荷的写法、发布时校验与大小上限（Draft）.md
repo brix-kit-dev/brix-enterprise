@@ -23,7 +23,7 @@
    - MESSAGE-034：事件和命令的载荷最多 262,144 字节（256 KiB，按写出的和传输带的 JSON 的 UTF-8 量），每台主机、每种传输一样，不能配置；超过的以 `event.payload_too_large`、`command.payload_too_large` 拒绝；每种传输和停放区都要能带、能重放上限大小的消息；大的内容经 `StorageCapability` 存放，载荷里放引用（D242）。
 3. 只加约束，插件面的方法签名不变。两仓现在发布的事件都合规，按 Schema 算最坏也只有几 KB（§1.2）。拒绝的回答由 500 `platform.unknown` 变成 500 和事件自己的码。
 4. 施工不等本 RFC：代码按 3.5.0 和本 RFC 都满足的写法做（3.5.0 不禁止校验和上限），37b～37d 各自部署（§4）。
-5. 建议与 RFC-020（错误类别、各自答的状态和命令里的处置写进根 §4.6，第 35 项的建议，37e 起草）一起发布根 3.6.0（Minor，`compatibilityEpoch` 保持 1）；四份专项只改继承的根版本，各出一个补丁版：identity-auth 1.1.2、frontend 1.2.4、multi-tenant 5.1.6、super-admin 5.0.2（§3）。
+5. 建议与 [RFC-020](RFC-020-运行壳-错误类别、各自答的状态和命令里的处置（Draft）.md)（错误类别、各自答的状态和命令里的处置写进根 §4.6，第 35 项的建议，37e 起草）一起发布根 3.6.0（Minor，`compatibilityEpoch` 保持 1）；四份专项只改继承的根版本，各出一个补丁版：identity-auth 1.1.2、frontend 1.2.4、multi-tenant 5.1.6、super-admin 5.0.2（§3）。
 
 ---
 
