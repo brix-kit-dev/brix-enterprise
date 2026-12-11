@@ -130,9 +130,9 @@ Kafka（共享环境，只读查看）：`brix.event.*`、`brix.parked.*` 主题
 > - [BRX-RS-MESSAGE-033] 发布事件时按 Schema 校验载荷：
 >   1. Runtime MUST 在接受一条 Integration Event 之前，按发布方 Manifest 为该事件类型声明的那个版本的 Schema，用 JSON Schema 2020-12 校验 MESSAGE-032 写出的载荷：CRITICAL、STANDARD 在写进 Outbox 之前，BEST_EFFORT 在交给发送方之前；
 >   2. `format` MUST 断言：`date-time` 是带时区偏移的 RFC 3339 date-time，`date` 是 RFC 3339 的 full-date。`integer` 的 `format` 为 `int32` 的值 MUST 在 32 位有符号整数的范围内，为 `int64` 或不写的 MUST 在 64 位有符号整数的范围内。契约 Schema 不写别的 `format`，契约生成器在构建时拒绝。以 `x-brix-` 开头的关键字是注释，不影响结果。其余关键字按 JSON Schema 的原义，例如 `pattern` 不锚定、`maxLength` 数码点；
->   3. 不合 Schema、没有载荷或写不出载荷的事件 MUST 在发布调用里以稳定错误 `event.payload_invalid` 拒绝。抛出的异常让所在的 Unit of Work 回滚（ERROR-011），业务写入和事件都不提交。这个码表示发布方自己的缺陷，不属于 MESSAGE-030 第 2 项的四个类别：在命令的 Handler 里遇到时，命令按第 3 项重试、停放；
->   4. 违规 MUST 只以 JSON 路径和规则表达（例如 `/targetId maxLength`），MUST NOT 带载荷里的值。违规写进拒绝时的结构化日志，不进错误的安全参数和回答（ERROR-013）；
->   5. 每个发布 MUST 声明 Schema。Runtime MUST 在插件启动时编译它，找不到或编不过时，按 BOOT-005 使该模块 Resolve Failed；
+>   3. 不合 Schema、没有载荷或写不出载荷的事件 MUST 在发布调用里以稳定错误 `event.payload_invalid` 拒绝。抛出的异常让所在的 Unit of Work 回滚（ERROR-011），业务写入和事件都不提交；发布方自己接住异常时，业务写入照常提交，事件既没有写进 Outbox，也不发送。这个码表示发布方自己的缺陷，不属于 MESSAGE-030 第 2 项的四个类别：在命令的 Handler 里遇到时，命令按第 3 项重试、停放；
+>   4. 违规 MUST 只以 JSON 路径和规则表达（例如 `/targetId maxLength`），MUST NOT 带载荷里的值；路径里 Schema 没有声明的成员名（例如 Map 的键）也是载荷的数据，MUST 写成 `*`。违规写进拒绝时的结构化日志，不进错误的安全参数和回答（ERROR-013）；
+>   5. 每个发布 MUST 声明 Schema。Runtime MUST 在插件启动时编译它，连同它经 `$ref` 引用的每个 Schema（`$ref` 只能指向类路径上的 brix Schema 或本文档里的位置），找不到或编不过时，按 BOOT-005 使该模块 Resolve Failed；
 >   6. 校验 MUST NOT 能被主机或插件关掉，每台主机一样（CAP-005）；
 >   7. 订阅方照旧宽松地读（MESSAGE-032 第 4 项），不再按 Schema 校验；
 >   8. 命令的载荷不另做这一步校验：类型化客户端只收由已声明 Schema 生成的类型（A-22），这些类型构造时按 Schema 校验。
@@ -150,7 +150,7 @@ MESSAGE 组的 `gate` 加三个，`enforcementStatus` 照旧是 `missing-blockin
 | gate | 覆盖 | brix 里的证据 |
 |---|---|---|
 | `payload-vector-test` | MESSAGE-032：样例载荷冻结每种类型写出的 JSON；主机的 Jackson 设置不改变它；两种传输原样交付，停放后重放也一样 | 金样例 `PayloadVectors` 和"主机设置不影响"测试（36a）；传输一致性套件的小数场景（36b） |
-| `publish-validation-test` | MESSAGE-033：每条规则（format、整数范围、null、多余成员、缺必填、`x-brix-*` 不影响结果）；拒绝时业务一起回滚；违规不带值；启动时编不过就 Resolve Failed | 37c 加 |
+| `publish-validation-test` | MESSAGE-033：每条规则（format、整数范围、null、多余成员、缺必填、`x-brix-*` 不影响结果）；拒绝时业务一起回滚；违规不带值；启动时编不过就 Resolve Failed | `PayloadSchemasTest`（每条规则；违规只有路径和规则，Schema 没声明的成员名写成 `*`；指错的 `$ref` 编不过）、`OwnerOutboxEventBusTest`（不合的事件不写 Outbox、BEST_EFFORT 的不发，业务一起回滚，WARN 行不带值）、`PluginRuntimeManagerTest`（没写或编不过的 Schema 让插件起不来）、`EventSchemaContractTest` 和样例的 `SampleOrdersEventSchemasTest`（构建期与主机核得一样）（37c） |
 | `payload-limit-conformance-test` | MESSAGE-034：超过上限的事件和命令被拒；两种传输都送得到上限大小的事件和命令，停放后重放得出去 | 37d 加 |
 
 ### 2.3 新的裁决记录
