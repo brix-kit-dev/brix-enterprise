@@ -1254,6 +1254,26 @@
         }
       ],
       "effectiveDate": "2026-12-06"
+    },
+    {
+      "id": "runtime-shell-3.6.0",
+      "domain": "runtime-shell",
+      "kind": "ROOT",
+      "status": "CANDIDATE",
+      "path": "docs/v3.6.0-运行壳架构设计蓝图.md",
+      "version": "3.6.0",
+      "compatibilityEpoch": 1,
+      "architectureState": "freeze-candidate",
+      "implementationStatus": "non-conformant",
+      "rebaseRequired": false,
+      "effective": false,
+      "inherits": null,
+      "sha256": "10986b4fa3d729f92b9224e71776d653cbd57043d7a7bc73b29bf0b8746718f1",
+      "gitBlob": "487c79bc87ed9576de5413386a5d67b5d64c1ff8",
+      "gitCommit": "563b8f15a88d10bf37eb241bb61d9f09cf757f7b",
+      "decisionRef": "user-authorization:2026-12-11:rfc-019",
+      "approvals": [],
+      "effectiveDate": null
     }
   ]
 }
