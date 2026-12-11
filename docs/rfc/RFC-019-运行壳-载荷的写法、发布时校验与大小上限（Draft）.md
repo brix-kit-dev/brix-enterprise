@@ -20,7 +20,7 @@
 2. 负责人 2026-12-10 批准了 D239～D245。按 D244，本 RFC 在根 §6 加一节"载荷"，写三条新条款：
    - MESSAGE-032：载荷由 Runtime 按固定规则写成 JSON、按同一规则读回，主机和插件的 JSON 配置改变不了它；每种传输原样交付，停放后重放也一样；改规则要经根级 RFC（D237，D231～D236）；
    - MESSAGE-033：发布事件时，按发布方 Manifest 声明的那个版本的 Schema 校验载荷，日期格式和整数范围也核；不合的在发布调用里以稳定错误 `event.payload_invalid` 拒绝，业务和事件一起回滚；违规只报路径和规则，不报值；校验关不掉，订阅方照旧宽松地读（D239～D241、D243）；
-   - MESSAGE-034：事件和命令的载荷最多 262,144 字节（256 KiB，按写出的 JSON 的 UTF-8 量），每台主机、每种传输一样，不能配置；超过的以 `event.payload_too_large`、`command.payload_too_large` 拒绝；每种传输和停放区都要能带、能重放上限大小的消息；大的内容经 `StorageCapability` 存放，载荷里放引用（D242）。
+   - MESSAGE-034：事件和命令的载荷最多 262,144 字节（256 KiB，按写出的和传输带的 JSON 的 UTF-8 量），每台主机、每种传输一样，不能配置；超过的以 `event.payload_too_large`、`command.payload_too_large` 拒绝；每种传输和停放区都要能带、能重放上限大小的消息；大的内容经 `StorageCapability` 存放，载荷里放引用（D242）。
 3. 只加约束，插件面的方法签名不变。两仓现在发布的事件都合规，按 Schema 算最坏也只有几 KB（§1.2）。拒绝的回答由 500 `platform.unknown` 变成 500 和事件自己的码。
 4. 施工不等本 RFC：代码按 3.5.0 和本 RFC 都满足的写法做（3.5.0 不禁止校验和上限），37b～37d 各自部署（§4）。
 5. 建议与 RFC-020（错误类别、各自答的状态和命令里的处置写进根 §4.6，第 35 项的建议，37e 起草）一起发布根 3.6.0（Minor，`compatibilityEpoch` 保持 1）；四份专项只改继承的根版本，各出一个补丁版：identity-auth 1.1.2、frontend 1.2.4、multi-tenant 5.1.6、super-admin 5.0.2（§3）。
@@ -137,8 +137,8 @@ Kafka（共享环境，只读查看）：`brix.event.*`、`brix.parked.*` 主题
 >   7. 订阅方照旧宽松地读（MESSAGE-032 第 4 项），不再按 Schema 校验；
 >   8. 命令的载荷不另做这一步校验：类型化客户端只收由已声明 Schema 生成的类型（A-22），这些类型构造时按 Schema 校验。
 > - [BRX-RS-MESSAGE-034] 载荷的大小上限：
->   1. 事件和命令的载荷，按 MESSAGE-032 写出的 JSON 的 UTF-8 字节数，MUST NOT 超过 262,144 字节（256 KiB）；
->   2. Runtime MUST 在接受之前量大小，先量大小、再校验 Schema。超过的 MUST 以稳定错误拒绝：事件是 `event.payload_too_large`，命令是 `command.payload_too_large`，安全参数只带类型、大小和上限。拒绝的方式和码的性质同 MESSAGE-033 第 3 项；
+>   1. 事件和命令的载荷，按 MESSAGE-032 写出的 JSON 的 UTF-8 字节数，MUST NOT 超过 262,144 字节（256 KiB）；传输带的是同一个 JSON 值的另一种写法时（第 3 项：例如数都写成普通写法，`double` 的 `1.0E300` 写出 7 字节，带的是 301 位），按传输带的写法量也 MUST NOT 超过；
+>   2. Runtime MUST 在接受之前量大小，先量大小、再校验 Schema。超过的 MUST 以稳定错误拒绝：事件是 `event.payload_too_large`，命令是 `command.payload_too_large`，安全参数只带类型、大小和上限。拒绝的方式和码的性质同 MESSAGE-033 第 3 项。写得出、读不回的载荷（例如位数超过 Runtime 能读的数）量不了传输带的大小，也送不到，MUST 同样拒绝：事件以 `event.payload_invalid`，命令以 `command.invalid`；
 >   3. 上限对三种可靠性、每种传输、每台主机都一样，MUST NOT 可配置（CAP-005），只能经根级 RFC 调高；
 >   4. 每种传输和停放区 MUST 能带、能重放载荷恰为上限的事件和命令，连同信封和头；主机建主题、配生产者和消费者时 MUST 容得下；
 >   5. 大的内容（文件、影像、报告原文）SHOULD 经 `StorageCapability` 存放，载荷里只放引用（DATA-024 第 6 项）。
@@ -151,7 +151,7 @@ MESSAGE 组的 `gate` 加三个，`enforcementStatus` 照旧是 `missing-blockin
 |---|---|---|
 | `payload-vector-test` | MESSAGE-032：样例载荷冻结每种类型写出的 JSON；主机的 Jackson 设置不改变它；两种传输原样交付，停放后重放也一样 | 金样例 `PayloadVectors` 和"主机设置不影响"测试（36a）；传输一致性套件的小数场景（36b） |
 | `publish-validation-test` | MESSAGE-033：每条规则（format、整数范围、null、多余成员、缺必填、`x-brix-*` 不影响结果）；拒绝时业务一起回滚；违规不带值；启动时编不过就 Resolve Failed | `PayloadSchemasTest`（每条规则；违规只有路径和规则，Schema 没声明的成员名写成 `*`；指错的 `$ref` 编不过）、`OwnerOutboxEventBusTest`（不合的事件不写 Outbox、BEST_EFFORT 的不发，业务一起回滚，WARN 行不带值）、`PluginRuntimeManagerTest`（没写或编不过的 Schema 让插件起不来）、`EventSchemaContractTest` 和样例的 `SampleOrdersEventSchemasTest`（构建期与主机核得一样）（37c） |
-| `payload-limit-conformance-test` | MESSAGE-034：超过上限的事件和命令被拒；两种传输都送得到上限大小的事件和命令，停放后重放得出去 | 37d 加 |
+| `payload-limit-conformance-test` | MESSAGE-034：超过上限的事件和命令被拒；两种传输都送得到上限大小的事件和命令，停放后重放得出去 | `PayloadLimitTest`（按 UTF-8 字节量；恰为上限不超、多一个字节超；按传输带的写法量，数都是普通写法；读不回的量不了）、`OwnerOutboxEventBusTest`、`OwnerCommandBusTest`、`KafkaEventBusCapabilityTest`（三条总线把超过的拒绝在写 Outbox 或发送之前，带大小和上限，事件总线的 WARN 行；恰为上限的写得进、发得出；先量大小、再校验；业务一起回滚；读不回的按无效拒绝）、传输一致性套件的四个场景（两种传输都送得到恰为上限的事件和命令，停放后重放得出去）（37d） |
 
 ### 2.3 新的裁决记录
 
