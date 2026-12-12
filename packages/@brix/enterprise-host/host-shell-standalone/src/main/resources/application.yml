@@ -163,10 +163,10 @@ brix:
     relay:
       enabled: ${BRIX_OUTBOX_RELAY_ENABLED:true}
       owner: ${BRIX_OUTBOX_RELAY_OWNER:enterprise-shell}
-      # in-process：进程内投递到订阅方 Owner 的 Inbox（P4 D11）；每个启用插件清单的 data.outbox 各一个 Relay。
-      # kafka：Relay 发到 Kafka 主题 brix.event.<eventType>，Runtime 为每个订阅建一个消费组接收（Kafka 设计方案 D17，
-      # 第一阶段验收后才切换）。发送端与消费端由这同一个开关打开。
-      transport: ${BRIX_OUTBOX_RELAY_TRANSPORT:in-process}
+      # 只有 kafka（标准链路收尾方案 D250、D253）：Relay 发到 Kafka 主题 brix.event.<eventType>，Runtime 为每个订阅建一个
+      # 消费组接收；每个启用插件清单的 data.outbox 各一个 Relay。本地跑主机也用 Kafka。进程内传输只作自动化测试的替身，
+      # 在 runtime-orchestrator 的测试包里，主机里没有：设成 in-process 主机启动就失败，日志写明原因。
+      transport: ${BRIX_OUTBOX_RELAY_TRANSPORT:kafka}
       batch-size: ${BRIX_OUTBOX_RELAY_BATCH_SIZE:25}
       max-attempts: ${BRIX_OUTBOX_RELAY_MAX_ATTEMPTS:6}
       lease-duration: ${BRIX_OUTBOX_RELAY_LEASE_DURATION:30s}

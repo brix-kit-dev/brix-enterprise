@@ -63,7 +63,7 @@ jobs:
       - name: Test plugin module check
         run: python -m unittest scripts/test_check_guard_profiles.py
 
-      - name: Every plugin module runs its kind's guard profile; api modules depend only on the contract; api and core modules register nothing
+      - name: Every plugin module runs its kind's guard profile; api modules depend only on the contract; api and core modules register nothing; test jars stay in test scope
         run: python scripts/check_guard_profiles.py
 
       - name: Validate active architecture context and AI instructions

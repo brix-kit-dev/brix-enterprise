@@ -30,7 +30,12 @@ registration (META-INF/services) and no Spring auto-configuration or factories (
 META-INF/spring) in src/main/resources (MANIFEST-006, MANIFEST-007, MANIFEST-011): the plugin's server module publishes
 its one provider (D202).
 
-brix runs the same checks, without the lists, as RepositoryGuardProfilesTest (D200).
+Every module of this repository declares a test jar (<type>test-jar</type> or <classifier>tests</classifier>) with
+<scope>test</scope> itself, in <dependencies> and <dependencyManagement>, its profiles' included (standard-link plan
+D250, D253): a test jar holds test code, such as the in-process transport of runtime-orchestrator's, a test double that
+no host may run, so it never reaches a module's jar or a host's.
+
+brix runs the same checks, without the lists, as RepositoryGuardProfilesTest (D200), all but the test jars'.
 """
 
 from __future__ import annotations
@@ -102,6 +107,12 @@ DEPENDENCY_GUIDANCE = (
     f"the old api modules declared before the check is frozen, module by module, in {FROZEN} (exemption "
     "EX-2026-014): a list only shrinks, and its line goes with the dependency:"
 )
+TEST_JAR_GUIDANCE = (
+    "A test jar (<type>test-jar</type> or <classifier>tests</classifier>) holds test code, such as runtime-orchestrator's "
+    "in-process transport, a test double that no host may run (standard-link plan D250, D253). Declare it with "
+    "<scope>test</scope> itself, in <dependencies> and <dependencyManagement> alike, so it never reaches a module's "
+    "jar or a host's:"
+)
 REGISTRATION_GUIDANCE = (
     "An api or core module ships no ServiceLoader registration (META-INF/services) and no Spring auto-configuration "
     "or factories (META-INF/spring.factories, META-INF/spring) in src/main/resources (root BRX-RS-MANIFEST-006, "
@@ -123,18 +134,21 @@ class Dependency(NamedTuple):
 
 @dataclass
 class Module:
-    """A Maven module: its groupId:artifactId, its parent's (or None) and what it declares outside test scope."""
+    """A Maven module: its groupId:artifactId, its parent's (or None), what it declares outside test scope and each
+    test jar it declares without test scope."""
 
     coordinates: str
     parent: str | None
     dependencies: list[Dependency]
+    test_jars: list[str] = field(default_factory=list)
 
 
 @dataclass
 class Scan:
     """What the check found: each named module's kind by path, the paths the legacy list names, the number of
     dependencies each api module's list freezes, and what is wrong with the guard profiles, with the api modules'
-    dependencies and with the api and core modules' registrations."""
+    dependencies, with the api and core modules' registrations and with the test jars, and how many modules the
+    test jars' check read."""
 
     kinds: dict[str, str] = field(default_factory=dict)
     legacy: set[str] = field(default_factory=set)
@@ -142,12 +156,14 @@ class Scan:
     problems: list[str] = field(default_factory=list)
     dependencies: list[str] = field(default_factory=list)
     registrations: list[str] = field(default_factory=list)
+    test_jars: list[str] = field(default_factory=list)
+    modules: int = 0
 
 
 def scan(repository: Path) -> Scan:
     """Name each module's kind from the metadata and check that each named module runs the profile of its kind, that
-    each api module depends only on the contract and that no api or core module registers with ServiceLoader or
-    Spring."""
+    each api module depends only on the contract, that no api or core module registers with ServiceLoader or
+    Spring and that every module declares each test jar in test scope."""
 
     modules = maven_modules(repository)
     by_coordinates: dict[str, list[str]] = {}
@@ -217,10 +233,14 @@ def scan(repository: Path) -> Scan:
                 result.frozen[module] = frozen
         if kind in ("plugin-api", "plugin-core"):
             result.registrations.extend(registration_problems(module, repository / module, kind))
+    for path, module in modules.items():
+        result.test_jars.extend(f"{path}: {declared}" for declared in module.test_jars)
+    result.modules = len(modules)
     result.kinds = dict(sorted(result.kinds.items()))
     result.problems.sort()
     result.dependencies.sort()
     result.registrations.sort()
+    result.test_jars.sort()
     return result
 
 
@@ -475,19 +495,44 @@ def maven_modules(repository: Path) -> dict[str, Module]:
 
 def read_module(pom: Path) -> Module:
     """Return the pom's groupId:artifactId, the group inherited from the parent when the pom names none, its parent's
-    groupId:artifactId and the dependencies it declares outside test scope, its profiles' included."""
+    groupId:artifactId, the dependencies it declares outside test scope and the test jars it declares without test
+    scope, its profiles' included."""
 
     project = ElementTree.parse(pom).getroot()
     parent = child(project, "parent")
     group = text(project, "groupId") or (text(parent, "groupId") if parent is not None else None)
     dependencies = non_test_dependencies(child(project, "dependencies"))
+    test_jars = test_jars_outside_test_scope(project, "")
     for profile in children(child(project, "profiles"), "profile"):
         dependencies.extend(non_test_dependencies(child(profile, "dependencies")))
+        test_jars.extend(test_jars_outside_test_scope(profile, f" of the profile {text(profile, 'id')}"))
     return Module(
         f"{group}:{text(project, 'artifactId')}",
         None if parent is None else f"{text(parent, 'groupId')}:{text(parent, 'artifactId')}",
         dependencies,
+        test_jars,
     )
+
+
+def test_jars_outside_test_scope(container: ElementTree.Element, where: str) -> list[str]:
+    """Return each test jar that the <dependencies> and <dependencyManagement> of a project or profile declare
+    without <scope>test</scope> (D253)."""
+
+    found = []
+    for section, dependencies in (
+        ("dependencies", child(container, "dependencies")),
+        ("dependencyManagement", child(child(container, "dependencyManagement"), "dependencies")),
+    ):
+        for dependency in children(dependencies, "dependency"):
+            if text(dependency, "type") != "test-jar" and text(dependency, "classifier") != "tests":
+                continue
+            scope = text(dependency, "scope")
+            if scope != "test":
+                found.append(
+                    f"declares the test jar of {text(dependency, 'groupId')}:{text(dependency, 'artifactId')} in "
+                    f"<{section}>{where} with {'no scope' if scope is None else f'scope {scope}'}"
+                )
+    return found
 
 
 def non_test_dependencies(dependencies: ElementTree.Element | None) -> list[Dependency]:
@@ -581,6 +626,7 @@ def main(argv: list[str]) -> int:
             (PROFILE_GUIDANCE, result.problems),
             (DEPENDENCY_GUIDANCE, result.dependencies),
             (REGISTRATION_GUIDANCE, result.registrations),
+            (TEST_JAR_GUIDANCE, result.test_jars),
         )
         if problems
     ]
@@ -606,6 +652,9 @@ def main(argv: list[str]) -> int:
     print(
         f"Registrations: none of the {apis} api and {cores} core module(s) ships a ServiceLoader registration or "
         "Spring auto-configuration or factories."
+    )
+    print(
+        f"Test jars: none of the {result.modules} module(s) declares a test jar outside test scope (D253)."
     )
     for module, kind in result.kinds.items():
         notes = [kind]

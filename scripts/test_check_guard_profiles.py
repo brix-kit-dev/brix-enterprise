@@ -1,5 +1,5 @@
 """Tests for the plugin module check (standard-link plan queue item 25, D196-D198, D200, D202), after brix's
-RepositoryGuardProfilesTest."""
+RepositoryGuardProfilesTest, and for the test jars' check (standard-link plan D253)."""
 
 from __future__ import annotations
 
@@ -159,6 +159,53 @@ class CheckGuardProfilesTest(unittest.TestCase):
 
     def test_no_api_or_core_module_of_this_repository_registers_with_service_loader_or_spring(self) -> None:
         self.assertEqual([], GUARD.scan(REPOSITORY).registrations)
+
+    def test_every_module_of_this_repository_declares_each_test_jar_in_test_scope(self) -> None:
+        result = GUARD.scan(REPOSITORY)
+        self.assertEqual([], result.test_jars)
+        self.assertGreater(result.modules, 50, "the check reads every module of this repository, the host's too")
+
+    def test_a_test_jar_is_declared_in_test_scope_wherever_a_pom_declares_it(self) -> None:
+        orchestrator = "<groupId>io.brix</groupId><artifactId>runtime-orchestrator</artifactId><version>3.2.0</version>"
+        with TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            pom(
+                repository,
+                "host/host-test-scope",
+                None,
+                f"<dependencies><dependency>{orchestrator}<type>test-jar</type><scope>test</scope></dependency>"
+                f"<dependency>{orchestrator}<classifier>tests</classifier><scope>test</scope></dependency>"
+                f"<dependency>{orchestrator}</dependency></dependencies>",
+            )
+            self.assertEqual([], GUARD.scan(repository).test_jars, "test scope, and the main jar in any scope")
+
+            pom(
+                repository,
+                "host/host-shell",
+                None,
+                f"<dependencies><dependency>{orchestrator}<type>test-jar</type></dependency>"
+                f"<dependency>{orchestrator}<classifier>tests</classifier><scope>runtime</scope></dependency>"
+                "</dependencies>"
+                "<dependencyManagement><dependencies>"
+                f"<dependency>{orchestrator}<type>test-jar</type><scope>compile</scope></dependency>"
+                "</dependencies></dependencyManagement>"
+                "<profiles><profile><id>local</id><dependencies>"
+                f"<dependency>{orchestrator}<type>test-jar</type><scope>provided</scope></dependency>"
+                "</dependencies></profile></profiles>",
+            )
+            self.assertEqual(
+                [
+                    "host/host-shell: declares the test jar of io.brix:runtime-orchestrator in <dependencies> of the "
+                    "profile local with scope provided",
+                    "host/host-shell: declares the test jar of io.brix:runtime-orchestrator in <dependencies> with "
+                    "no scope",
+                    "host/host-shell: declares the test jar of io.brix:runtime-orchestrator in <dependencies> with "
+                    "scope runtime",
+                    "host/host-shell: declares the test jar of io.brix:runtime-orchestrator in "
+                    "<dependencyManagement> with scope compile",
+                ],
+                GUARD.scan(repository).test_jars,
+            )
 
     def test_a_plugin_module_runs_the_profile_of_its_kind(self) -> None:
         with TemporaryDirectory() as temporary:
@@ -642,6 +689,25 @@ class CheckGuardProfilesTest(unittest.TestCase):
                 output.getvalue(),
             )
             self.assertIn("Registrations: none of the 1 api and 0 core module(s) ships", output.getvalue())
+            self.assertIn(
+                "Test jars: none of the 2 module(s) declares a test jar outside test scope (D253).", output.getvalue()
+            )
+
+            pom(
+                repository,
+                "host/host-shell",
+                None,
+                "<dependencies><dependency><groupId>io.brix</groupId><artifactId>runtime-orchestrator</artifactId>"
+                "<version>3.2.0</version><type>test-jar</type></dependency></dependencies>",
+            )
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(1, GUARD.main(["--repo-root", str(repository)]))
+            self.assertIn(
+                "host/host-shell: declares the test jar of io.brix:runtime-orchestrator in <dependencies> with no scope",
+                errors.getvalue(),
+            )
+            self.assertIn("a test double that no host may run (standard-link plan D250, D253)", errors.getvalue())
 
 
 if __name__ == "__main__":

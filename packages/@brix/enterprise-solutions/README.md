@@ -179,13 +179,13 @@ api 模块跑 `pluginApiProfile()`，core 跑 `pluginProfile()` 或 `coreProfile
 
 api 模块的 pom 和它的父 pom（profiles 里的也算）在 test 范围之外只许依赖 `io.brix:runtime-sdk-api`：api 声明的依赖会传给每个用它编译的插件，框架依赖放进 core 或 server，或者改成 test 范围。门禁接上之前旧 api 模块已有的依赖，按模块冻结在各自的 `src/test/resources/META-INF/brix/guard/api-non-contract-dependencies.txt` 里（豁免 EX-2026-014）：一行一个 `<groupId>:<artifactId> <scope>`，可选依赖在后面加 `optional`。清单只减不增：清单之外的依赖让门禁失败，范围或 optional 改了也算新的依赖；pom 删掉一个依赖，清单里那一行要一起删，不删门禁也失败。api 和 core 模块的 `src/main/resources` 里不放 ServiceLoader 登记（`META-INF/services`）和 Spring 自动配置（`META-INF/spring.factories`、`META-INF/spring/`），插件的 provider 只由 server 模块发布。
 
-每次推送，Architecture Baseline 都用 `scripts/check_guard_profiles.py` 核对：插件根下有主代码的模块都有 kind，每个模块都有上面那样的测试，测试没有 `@Disabled`、`@ArchIgnore`，也不调别的 kind 的档案；api 模块的依赖和 api、core 模块的登记文件也按上一段核对。
+每次推送，Architecture Baseline 都用 `scripts/check_guard_profiles.py` 核对：插件根下有主代码的模块都有 kind，每个模块都有上面那样的测试，测试没有 `@Disabled`、`@ArchIgnore`，也不调别的 kind 的档案；api 模块的依赖和 api、core 模块的登记文件也按上一段核对。仓库里每个模块（主机的也算）声明测试包（`<type>test-jar</type>` 或 `<classifier>tests</classifier>`）都要自己写上 `<scope>test</scope>`，`<dependencies>`、`<dependencyManagement>` 和 profiles 里的都一样：测试包里是测试代码，比如 runtime-orchestrator 的进程内传输，只给自动化测试当替身，不能进任何模块的 jar，更不能进主机（标准链路收尾方案 D250、D253）。
 
 ```bash
 # 运行架构测试
 mvn test -Dtest=ArchitectureTest
 
-# 在仓库根目录核对档案、api 的依赖和登记文件（要 PyYAML：pip install -r scripts/requirements-architecture.txt）
+# 在仓库根目录核对档案、api 的依赖、登记文件和测试包的范围（要 PyYAML：pip install -r scripts/requirements-architecture.txt）
 python3 scripts/check_guard_profiles.py
 ```
 
