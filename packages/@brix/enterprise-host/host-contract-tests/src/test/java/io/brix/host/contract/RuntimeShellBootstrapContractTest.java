@@ -356,9 +356,7 @@ class RuntimeShellBootstrapContractTest {
         DefaultCapabilityRegistry registry = new DefaultCapabilityRegistry();
         registry.register(AuthCapability.class, new ContractAuthCapability());
         registry.register(AuthFlowCapability.class, throwingProxy(AuthFlowCapability.class));
-        registry.register(EventBusCapability.class, EventBusTestFactory.allImplementations()
-            .findFirst()
-            .orElseThrow());
+        registry.register(EventBusCapability.class, throwingProxy(EventBusCapability.class));
         // platform-audit's identity audit fact handler takes the Host's id generator when it is created (P4c).
         registry.register(IdGeneratorCapability.class, throwingProxy(IdGeneratorCapability.class));
         registry.register(TenantAdministration.class, throwingProxy(TenantAdministration.class));

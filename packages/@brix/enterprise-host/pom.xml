@@ -143,11 +143,6 @@
             </dependency>
             <dependency>
                 <groupId>io.brix</groupId>
-                <artifactId>infra-adapter-webhook</artifactId>
-                <version>${infra-adapters.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix</groupId>
                 <artifactId>infra-adapter-otel</artifactId>
                 <version>${infra-adapters.version}</version>
             </dependency>

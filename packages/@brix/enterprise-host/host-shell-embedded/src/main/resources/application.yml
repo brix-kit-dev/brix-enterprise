@@ -10,6 +10,10 @@
 #   - 无 Kafka/Redis 依赖环境
 #   - 单插件或插件组合独立售卖
 #
+# 不带事件总线：插件发事件只经它的 Owner 总线，每台主机都走 Kafka
+# （D249、D250）；内存总线和 Webhook 总线已删。嵌入式主机里要装发事件
+# 或订阅事件的插件之前，先给它配 Owner 总线和 Kafka（D256，待办）。
+#
 # ============================================================
 
 spring:
@@ -51,21 +55,6 @@ brix:
       
       # 租户标识
       tenant-id: ${BRIX_TENANT_ID:default}
-      
-      # ========== Webhook 配置 ==========
-      webhook:
-        enabled: true
-        max-retries: 3
-        connect-timeout: PT5S
-        read-timeout: PT30S
-        endpoints: []
-        # 示例：
-        # endpoints:
-        #   - url: https://customer.com/webhook
-        #     secret: my-secret
-        #     event-types:
-        #       - order.created
-        #       - order.completed
       
       # ========== 状态存储配置 ==========
       state-store:

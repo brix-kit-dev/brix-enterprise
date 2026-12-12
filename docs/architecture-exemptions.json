@@ -453,7 +453,7 @@
     },
     {
       "id": "EX-2026-018",
-      "title": "事件的旧发布路径收下集成事件时不按 Schema 校验：主机的直连总线和两条开发用事件总线，在企业仓旧插件迁到清单之前保留",
+      "title": "事件的旧发布路径收下集成事件时不按 Schema 校验：主机的直连总线，在企业仓旧插件迁到清单之前保留",
       "ruleIds": [
         "BRX-RS-MESSAGE-032",
         "BRX-RS-MESSAGE-033",
@@ -462,25 +462,23 @@
       "artifacts": [
         "brix infra-adapter-kafka-core 的 KafkaEventBusCapability：主机的直连总线，独立主机里不带限定注入的 EventBusCapability 就是它（插件的 Owner 总线 ownerOutboxEventBus 不作缺省候选）。它拒收插件清单声明过的类型和领域事件，别的集成事件不核 Schema，照 BEST_EFFORT 写进事件类型的主题；载荷由平台编解码写出并量大小（第 36 项 36b，第 37 项 37d）",
         "经直连总线发布的企业仓旧插件（没有 plugin-manifest.yaml，EX-2026-015）：case-core 的 CaseCreated，compliance-core 的 ComplianceCheckCompleted、ScriptTemplatePublished，messenger-core 的 MessageSent、MessageRead，storage-core 的 AvatarUploaded。事件类在各自的 api 模块，都是旧式事件（没有 payload()，事件本身就是载荷），MessageSent、MessageRead 带 LocalDateTime；compliance 不在主机 jar 里",
-        "brix platform-tenant 的 PrincipalAdmissionServiceImpl：注入不带限定的 EventBusCapability（即直连总线）发 PrincipalJoined，platform-tenant 的清单没有声明这个类型；两仓主代码里没有调用 admit() 的地方，现在不发",
-        "两条开发用事件总线：brix infra-adapter-simple 的 InMemoryEventBusCapability 把事件对象直接交给进程内的订阅方，还不拒插件声明过的类型；infra-adapter-webhook 的 HttpWebhookEventBus 用主机的 ObjectMapper 把事件写进 Webhook 请求。两条收集成事件时都不核 Schema、不量大小，分别在 brix.infra.simple.enabled、brix.infra.webhook.enabled 为 true 时才建，两仓主机的配置都没开；企业仓嵌入式主机 host-shell-embedded 的 jar 带着这两个适配器，共享环境的独立主机 jar 里没有"
+        "brix platform-tenant 的 PrincipalAdmissionServiceImpl：注入不带限定的 EventBusCapability（即直连总线）发 PrincipalJoined，platform-tenant 的清单没有声明这个类型；两仓主代码里没有调用 admit() 的地方，现在不发"
       ],
-      "owner": "infra-adapter-kafka-core / infra-adapter-simple / infra-adapter-webhook / platform-tenant / app-case / app-compliance / app-messenger / app-storage",
-      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。两条开发用总线的拒绝和大小登记在待办\"主机第一次启用开发用的事件总线之前\"（37b、37d），启用前照直连总线改。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。",
-      "risk": "这 6 种事件不按 Schema 核：字段缺了、写错或类型不对照样发出，到订阅方才发现（两仓没有清单订阅它们），MessageSent、MessageRead 的 LocalDateTime 写成没有时区偏移的日期时间；直连总线也照收别的未声明的集成事件，例如有人调了 PrincipalAdmissionService。两条开发用总线一旦开了，经它们发的事件不核 Schema、不量大小，webhook 的载荷随主机的 Jackson 设置变，同一个事件在不同主机上的结局不同（CAP-005）。",
+      "owner": "infra-adapter-kafka-core / platform-tenant / app-case / app-compliance / app-messenger / app-storage",
+      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。2026-12-12 两条开发用总线随第 40 项 40c 删除（D249、D256），本条只剩直连总线；文字的改动由 D256 批准。",
+      "risk": "这 6 种事件不按 Schema 核：字段缺了、写错或类型不对照样发出，到订阅方才发现（两仓没有清单订阅它们），MessageSent、MessageRead 的 LocalDateTime 写成没有时区偏移的日期时间；直连总线也照收别的未声明的集成事件，例如有人调了 PrincipalAdmissionService。",
       "compensatingControls": [
         "直连总线拒收插件清单声明过的类型（event.undeclared）和领域事件（event.invalid）：插件声明的事件只能经它的 Owner 总线发，在那里按 Schema 校验（第 37 项 37b、37c）",
         "直连总线用平台编解码 MessagePayloads 写载荷，超过 262,144 字节的以 event.payload_too_large 拒绝，写不出或读不回的以 event.payload_invalid 拒绝（第 36 项 36b，第 37 项 37b、37d）",
         "旧插件不会变多：scripts/guard-profiles-legacy.txt 只减不增，插件根下有主代码的新模块要写进 plugin-manifest.yaml，否则门禁失败（EX-2026-015 的补偿控制）",
-        "两条开发用总线要开属性才建，两仓主机的配置都没开；启用之前照直连总线改（待办\"主机第一次启用开发用的事件总线之前\"）",
         "PrincipalAdmissionService 没有调用方"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "主线把 case、compliance、messenger、storage 迁到 plugin-manifest.yaml（同 EX-2026-015），这 6 种事件在清单的 events.publishes 里声明 Schema，经插件的 Owner 总线发布；platform-tenant 删去 PrincipalAdmissionService，或改经它的 Owner 总线并在清单里声明 PrincipalJoined；之后直连总线和两条开发用总线删除，或者改为按 MESSAGE-032～MESSAGE-034 写、核、量之后才收事件；本豁免移除。",
+      "exitCriteria": "主线把 case、compliance、messenger、storage 迁到 plugin-manifest.yaml（同 EX-2026-015），这 6 种事件在清单的 events.publishes 里声明 Schema，经插件的 Owner 总线发布；platform-tenant 删去 PrincipalAdmissionService，或改经它的 Owner 总线并在清单里声明 PrincipalJoined；之后直连总线删除，或者改为按 MESSAGE-032～MESSAGE-034 写、核、量之后才收事件；本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247",
-        "approvedAt": "2026-12-11T23:14:08+09:00"
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247; user-authorization:2026-12-12:standard-link-queue-item-40-d256",
+        "approvedAt": "2026-12-12T17:10:48+09:00"
       }
     },
     {

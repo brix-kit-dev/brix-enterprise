@@ -29,9 +29,11 @@
     <artifactId>host-contract-tests</artifactId>
     <name>Brix Host - Contract Tests</name>
     <description>
-        Contract tests verifying behavioral consistency between Standalone and Embedded host modes.
-        Ensures that plugins observe identical EventBus, StateStore, and Auth capability behavior
-        regardless of the underlying adapter implementation (Kafka vs Webhook, Redis vs InMemory).
+        Contract tests of the host composition: the runtime shell bootstrap of the platform modules
+        and a template plugin, the schema check of every plugin descriptor they ship, their Owner
+        persistence under tenant isolation and the host's deployment descriptors. There is no event
+        bus contract test: a plugin publishes only through its Owner bus, over Kafka on every host
+        (standard-link plan D249, D250), and the in-memory and webhook buses were removed (D256).
 
         Architecture Layer: Test-only module (R4.2 compliance)
     </description>
@@ -54,20 +56,6 @@
         <dependency>
             <groupId>io.brix</groupId>
             <artifactId>infra-adapter-kafka-core</artifactId>
-            <version>${infra-adapters.version}</version>
-            <scope>test</scope>
-        </dependency>
-
-        <!-- Embedded adapters (InMemory, Webhook) -->
-        <dependency>
-            <groupId>io.brix</groupId>
-            <artifactId>infra-adapter-simple</artifactId>
-            <version>${infra-adapters.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.brix</groupId>
-            <artifactId>infra-adapter-webhook</artifactId>
             <version>${infra-adapters.version}</version>
             <scope>test</scope>
         </dependency>

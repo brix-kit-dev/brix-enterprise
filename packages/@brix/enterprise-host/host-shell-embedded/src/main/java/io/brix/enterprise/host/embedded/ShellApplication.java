@@ -24,7 +24,7 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
  * <p>This is the unified entry point for embedded mode (Embedded Mode),
  * assembling the following components:</p>
  * <ul>
- *   <li><b>Lightweight Runtime Capabilities</b> - Webhook EventBus, In-Memory StateStore</li>
+ *   <li><b>Lightweight Runtime Capabilities</b> - In-Memory StateStore; no event bus (standard-link plan D256)</li>
  *   <li><b>Business Modules</b> - On-demand loaded plugin combinations</li>
  * </ul>
  *

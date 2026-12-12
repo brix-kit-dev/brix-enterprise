@@ -66,7 +66,7 @@ enterprise-host/
 | 模式 | 仓库模块 | 能力组装 | 适用场景 |
 |------|----------|----------|----------|
 | **Standalone** | host-shell-standalone | Kafka + Redis + OTel | 完整产品部署 |
-| **Embedded** | host-shell-embedded | Webhook + InMemory | 嵌入客户系统 |
+| **Embedded** | host-shell-embedded | InMemory；没有事件总线（D256） | 嵌入客户系统 |
 | **Web** | host-shell-standalone-web | 路由 + Auth + EventBus | 浏览器端 Host |
 
 ---

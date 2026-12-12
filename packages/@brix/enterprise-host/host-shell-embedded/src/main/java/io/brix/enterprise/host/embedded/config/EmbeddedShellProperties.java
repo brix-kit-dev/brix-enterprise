@@ -16,8 +16,6 @@
 package io.brix.enterprise.host.embedded.config;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -27,7 +25,11 @@ import io.brix.platform.starter.shell.AbstractShellProperties;
  * Embedded mode Runtime Shell configuration properties.
  *
  * <p>Extends {@link AbstractShellProperties} common fields (moduleId, tenantId, scheduling, lock)
- * and adds embedded-mode-specific Webhook / in-memory storage / lightweight configuration.</p>
+ * and adds embedded-mode-specific in-memory storage / lightweight configuration.</p>
+ *
+ * <p>There is no webhook or other event bus configuration: a plugin publishes only through its Owner bus, over
+ * Kafka on every host (standard-link plan D249, D250), and this host has no event bus until it carries plugins that
+ * publish or subscribe to events (D256).</p>
  *
  * <h2>Runtime Shell v3.0.10</h2>
  * <p>These properties describe Host configuration only. Runtime bootstrap,
@@ -39,10 +41,6 @@ import io.brix.platform.starter.shell.AbstractShellProperties;
  *   shell:
  *     embedded:
  *       module-id: my-plugin
- *       webhook:
- *         endpoints:
- *           - url: https://customer.com/webhook
- *             secret: my-secret
  *       state-store:
  *         max-entries: 10000
  *         default-ttl: PT1H
@@ -54,11 +52,6 @@ import io.brix.platform.starter.shell.AbstractShellProperties;
  */
 @ConfigurationProperties(prefix = "brix.shell.embedded")
 public class EmbeddedShellProperties extends AbstractShellProperties {
-
-    /**
-     * Webhook configuration.
-     */
-    private WebhookConfig webhook = new WebhookConfig();
 
     /**
      * State store configuration.
@@ -80,14 +73,6 @@ public class EmbeddedShellProperties extends AbstractShellProperties {
 
     // ==================== Getters & Setters ====================
 
-    public WebhookConfig getWebhook() {
-        return webhook;
-    }
-
-    public void setWebhook(WebhookConfig webhook) {
-        this.webhook = webhook;
-    }
-
     public StateStoreConfig getStateStore() {
         return stateStore;
     }
@@ -105,90 +90,6 @@ public class EmbeddedShellProperties extends AbstractShellProperties {
     }
 
     // ==================== Nested Configuration Classes ====================
-
-    /**
-     * Webhook configuration.
-     */
-    public static class WebhookConfig {
-        private boolean enabled = true;
-        private List<WebhookEndpoint> endpoints = new ArrayList<>();
-        private int maxRetries = 3;
-        private Duration connectTimeout = Duration.ofSeconds(5);
-        private Duration readTimeout = Duration.ofSeconds(30);
-
-        public boolean isEnabled() {
-            return enabled;
-        }
-
-        public void setEnabled(boolean enabled) {
-            this.enabled = enabled;
-        }
-
-        public List<WebhookEndpoint> getEndpoints() {
-            return endpoints;
-        }
-
-        public void setEndpoints(List<WebhookEndpoint> endpoints) {
-            this.endpoints = endpoints;
-        }
-
-        public int getMaxRetries() {
-            return maxRetries;
-        }
-
-        public void setMaxRetries(int maxRetries) {
-            this.maxRetries = maxRetries;
-        }
-
-        public Duration getConnectTimeout() {
-            return connectTimeout;
-        }
-
-        public void setConnectTimeout(Duration connectTimeout) {
-            this.connectTimeout = connectTimeout;
-        }
-
-        public Duration getReadTimeout() {
-            return readTimeout;
-        }
-
-        public void setReadTimeout(Duration readTimeout) {
-            this.readTimeout = readTimeout;
-        }
-    }
-
-    /**
-     * Webhook endpoint configuration.
-     */
-    public static class WebhookEndpoint {
-        private String url;
-        private String secret;
-        private List<String> eventTypes = new ArrayList<>();
-
-        public String getUrl() {
-            return url;
-        }
-
-        public void setUrl(String url) {
-            this.url = url;
-        }
-
-        public String getSecret() {
-            return secret;
-        }
-
-        public void setSecret(String secret) {
-            this.secret = secret;
-        }
-
-        public List<String> getEventTypes() {
-            return eventTypes;
-        }
-
-        public void setEventTypes(List<String> eventTypes) {
-            this.eventTypes = eventTypes;
-        }
-    }
 
     /**
      * State store configuration.

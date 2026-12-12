@@ -4,7 +4,7 @@
   host-shell-embedded - 嵌入模式运行壳
   
   职责：
-  - 组装轻量级运行时能力（Webhook EventBus, In-Memory StateStore）
+  - 组装轻量级运行时能力（In-Memory StateStore；没有事件总线，D256）
   - 提供 Spring Boot 可执行入口
   - 支持嵌入到客户系统
   
@@ -35,7 +35,7 @@
         ═══════════════════════════════════════════════════════════════════════
         
         提供轻量级能力组装：
-        - Webhook EventBus（HTTP 回调）
+        - 没有事件总线：插件发事件只经它的 Owner 总线，走 Kafka（D249、D250、D256）
         - In-Memory StateStore（本地内存）
         - In-Memory Lock（本地锁）
         - Logging Observability（日志可观测性）
@@ -80,10 +80,6 @@
         <dependency>
             <groupId>io.brix</groupId>
             <artifactId>infra-adapter-simple</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.brix</groupId>
-            <artifactId>infra-adapter-webhook</artifactId>
         </dependency>
 
         <!-- ========== Spring Boot Starter ========== -->

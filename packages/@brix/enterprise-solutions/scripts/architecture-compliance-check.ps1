@@ -242,14 +242,6 @@ $Script:ViolationPatterns = @{
         Suggestion  = "Business modules can only depend on runtime-sdk-api"
         FileType    = "Java"
     }
-    "Infra_WebhookAdapter" = @{
-        Pattern     = "import\s+io\.brix\.infra\.adapter\.webhook\."
-        RedLine     = 1
-        Severity    = "Critical"
-        Description = "Webhook adapter package import forbidden"
-        Suggestion  = "Business modules can only depend on runtime-sdk-api"
-        FileType    = "Java"
-    }
     "Infra_OtelAdapter" = @{
         Pattern     = "import\s+io\.brix\.infra\.adapter\.otel\."
         RedLine     = 1
