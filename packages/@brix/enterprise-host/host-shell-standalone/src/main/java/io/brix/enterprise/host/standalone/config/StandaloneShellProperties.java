@@ -41,8 +41,8 @@ import io.brix.platform.starter.shell.AbstractShellProperties;
  *       tenant-id: default
  *       capabilities:
  *         required:
- *           - io.runtime.sdk.capability.EventBusCapability
  *           - io.runtime.sdk.capability.StateStoreCapability
+ *           - io.runtime.sdk.capability.AuthCapability
  *         optional:
  *           - io.runtime.sdk.capability.SchedulingCapability
  *         disabled:

@@ -111,7 +111,6 @@ brix:
     auto-discovery: true
     validate-on-startup: true
     required:
-      - io.runtime.sdk.capability.EventBusCapability
       - io.runtime.sdk.capability.StateStoreCapability
       - io.runtime.sdk.capability.AuthCapability
       - io.runtime.sdk.capability.ObservabilityCapability
@@ -208,8 +207,8 @@ brix:
       outbox:
         publish-timeout-ms: ${BRIX_INFRA_KAFKA_OUTBOX_PUBLISH_TIMEOUT_MS:30000}
       # 统一信封的事件主题由适配器创建（Kafka 设计方案 §4.4、D18、§13 K2）：每种事件一个主题，每个订阅一个
-      # 压缩的停放主题。Relay 走 Kafka 时按启用插件的清单创建；直连总线发 BEST_EFFORT 事件前也按这些设置创建
-      # 该事件类型的主题，所以不依赖 broker 自动建主题。
+      # 压缩的停放主题。Relay 走 Kafka 时按启用插件的清单创建；插件的 Owner 总线发 BEST_EFFORT 事件时，传输也先
+      # 按这些设置创建该事件类型的主题，所以不依赖 broker 自动建主题。
       # 生产 Profile（prod、production）要求每个事件、命令主题至少 12 个分区、副本数 ≥ 3、min-insync-replicas ≥ 2，
       # 并要求客户端用 TLS 加客户端证书：在 brix.infra.kafka.client.* 下给出 security.protocol: SSL 和
       # ssl.keystore.*、ssl.truststore.*，否则启动失败（Kafka 设计方案 D35、§14 K24；标准链路收尾方案第 5 点）。
@@ -324,7 +323,6 @@ brix:
       capabilities:
         # 必需能力（启动时验证必须存在）
         required:
-          - io.runtime.sdk.capability.EventBusCapability
           - io.runtime.sdk.capability.StateStoreCapability
           - io.runtime.sdk.capability.AuthCapability
           - io.runtime.sdk.capability.ObservabilityCapability

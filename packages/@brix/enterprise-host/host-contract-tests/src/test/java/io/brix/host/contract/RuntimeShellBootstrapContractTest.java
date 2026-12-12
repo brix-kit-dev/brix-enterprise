@@ -97,10 +97,18 @@ class RuntimeShellBootstrapContractTest {
     private static final String PLATFORM_IDENTITY_PLUGIN_ID = "platform-identity";
     private static final String PLATFORM_TENANT_PLUGIN_ID = "platform-tenant";
     private static final String APP_BOOKING_PLUGIN_ID = "app-booking";
-    private static final OwnerPersistenceProvider OWNER_PERSISTENCE = ownerId ->
-        Set.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID).contains(ownerId)
-            ? Optional.of(ContractOwnerPersistence.INSTANCE)
-            : Optional.empty();
+    private static final OwnerPersistenceProvider OWNER_PERSISTENCE = new OwnerPersistenceProvider() {
+        @Override
+        public Optional<PersistenceCapability> forOwner(String ownerId) {
+            return ownsData(ownerId) ? Optional.of(ContractOwnerPersistence.INSTANCE) : Optional.empty();
+        }
+
+        /** Each owner's own event bus, as the Host's persistence adapter gives it; the Host has none (D249, D259). */
+        @Override
+        public Optional<EventBusCapability> eventBusFor(String ownerId) {
+            return ownsData(ownerId) ? Optional.of(throwingProxy(EventBusCapability.class)) : Optional.empty();
+        }
+    };
 
     @Test
     void phase1RuntimeHostBootstrapDiscoversAndStartsRequiredComposition() {
@@ -356,7 +364,6 @@ class RuntimeShellBootstrapContractTest {
         DefaultCapabilityRegistry registry = new DefaultCapabilityRegistry();
         registry.register(AuthCapability.class, new ContractAuthCapability());
         registry.register(AuthFlowCapability.class, throwingProxy(AuthFlowCapability.class));
-        registry.register(EventBusCapability.class, throwingProxy(EventBusCapability.class));
         // platform-audit's identity audit fact handler takes the Host's id generator when it is created (P4c).
         registry.register(IdGeneratorCapability.class, throwingProxy(IdGeneratorCapability.class));
         registry.register(TenantAdministration.class, throwingProxy(TenantAdministration.class));
@@ -380,6 +387,10 @@ class RuntimeShellBootstrapContractTest {
         required.addAll(requiredPlugins);
         required.addAll(requiredOperationalModules);
         return List.copyOf(required);
+    }
+
+    private static boolean ownsData(String ownerId) {
+        return Set.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID).contains(ownerId);
     }
 
     private static <T> T throwingProxy(Class<T> contractType) {

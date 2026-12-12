@@ -63,7 +63,9 @@ class Phase8HostCompositionContractTest {
         assertThat(yaml)
             .contains("capability:")
             .contains("validate-on-startup: true")
-            .contains("- io.runtime.sdk.capability.EventBusCapability")
+            .contains("- io.runtime.sdk.capability.StateStoreCapability")
+            // The Host has no event bus of its own; naming it in brix.capability.required stops the Host (D249, D259).
+            .doesNotContain("io.runtime.sdk.capability.EventBusCapability")
             .contains("host-mode: STANDALONE")
             .contains("required-operational-modules:")
             .contains("- platform-admin")

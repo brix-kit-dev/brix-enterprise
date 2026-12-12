@@ -81,8 +81,7 @@ brix:
   shell:
     standalone:
       capabilities:
-        required:
-          - io.runtime.sdk.capability.EventBusCapability
+        required:   # 不写 EventBusCapability：主机没有自己的事件总线，插件只用自己的 Owner 总线（D249、D259）
           - io.runtime.sdk.capability.StateStoreCapability
           - io.runtime.sdk.capability.AuthCapability
         auto-discovery: true

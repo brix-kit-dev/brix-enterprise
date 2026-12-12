@@ -65,7 +65,7 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellFatalAction;
  *     auto-discovery: true
  *     validate-on-startup: true
  *     required:
- *       - io.runtime.sdk.capability.EventBusCapability
+ *       - io.runtime.sdk.capability.StateStoreCapability
  * }</pre>
  *
  * @author Host Assembly Team
