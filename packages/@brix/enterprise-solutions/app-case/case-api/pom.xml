@@ -4,7 +4,6 @@
   
   API 模块包含：
   - DTO（数据传输对象）
-  - Event（领域事件定义）
   - Request（请求对象）
   
   【v3.0 架构约束】
@@ -30,10 +29,10 @@
     <packaging>jar</packaging>
 
     <name>Case 模块 - API</name>
-    <description>Case 模块 API 模块（DTO、Event、Request）</description>
+    <description>Case 模块 API 模块（DTO、Request）</description>
 
     <dependencies>
-        <!-- v3.1 Runtime SDK API (event base classes, schema-version annotation) -->
+        <!-- v3.1 Runtime SDK API (the plugin contract) -->
         <dependency>
             <groupId>io.brix</groupId>
             <artifactId>runtime-sdk-api</artifactId>

@@ -48,7 +48,7 @@ public class ScriptTemplateServiceImpl implements ScriptTemplateService {
      * Constructs the service with required dependencies.
      *
      * @param repository     the script template JPA repository
-     * @param runtimeContext the runtime context for EventBus and AuthContext access
+     * @param runtimeContext the runtime context for AuthContext and tenant access
      */
     public ScriptTemplateServiceImpl(ScriptTemplateRepository repository,
                                       RuntimeContext runtimeContext) {

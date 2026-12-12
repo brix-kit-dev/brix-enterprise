@@ -10,9 +10,9 @@
   - Event handlers for cross-plugin integration events
   
   Architecture constraints:
-  - Depends on compliance-api for DTOs and event definitions
+  - Depends on compliance-api for DTOs
   - Depends on runtime-sdk-api for capability contracts
-  - Uses RuntimeContext for EventBus, StateStore, etc.
+  - Uses RuntimeContext for StateStore, etc.
   - Retains spring-data-jpa for persistence (explicitly allowed)
   - [FORBIDDEN] No direct Kafka, Redis, or infra-adapter dependencies
   

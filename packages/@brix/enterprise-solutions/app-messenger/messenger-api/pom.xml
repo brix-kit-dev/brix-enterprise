@@ -3,7 +3,7 @@
   消息通知模块 - API 层
   
   v3.0 Runtime Shell 架构
-  定义对外暴露的 DTO、事件、服务接口
+  定义对外暴露的 DTO、服务接口
   
   @author Brix Team
   @since 3.0.0
@@ -23,7 +23,7 @@
     <artifactId>messenger-api</artifactId>
     <packaging>jar</packaging>
     <name>Messenger Module - API</name>
-    <description>消息通知模块 API 层 - DTO、事件、服务接口定义</description>
+    <description>消息通知模块 API 层 - DTO、服务接口定义</description>
 
     <dependencies>
         <!-- Runtime SDK API - 仅依赖接口层 -->

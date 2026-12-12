@@ -6,12 +6,11 @@
   Responsibilities:
   - DTO (Data Transfer Objects) for script templates, forbidden words, compliance checks
   - Request/Response objects for REST endpoints  
-  - Integration event definitions
   - Service interface declarations
   
   Design principles:
   - Pure API definitions; no business logic
-  - Only depends on runtime-sdk-api (for IntegrationEvent base class)
+  - Only depends on runtime-sdk-api (for Page and PageRequest)
   - Shared across core / server layers
   
   @version 3.2.0-SNAPSHOT

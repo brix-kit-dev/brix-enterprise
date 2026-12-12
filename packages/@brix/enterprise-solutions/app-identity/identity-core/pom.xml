@@ -12,7 +12,7 @@
     Architecture constraints:
     - Depend on identity-api for DTO and event contracts
     - Depend on runtime-sdk-api for capability contracts
-    - Use RuntimeContext for capabilities such as EventBus and StateStore
+    - Use RuntimeContext for capabilities such as StateStore
     - JPA is allowed as a persistence contract by v3.0.9 R1.1
     - Direct Kafka, Redis, MinIO, HTTP client, and non-JPA data-store dependencies are forbidden
   
@@ -50,7 +50,6 @@
         <!--
             【核心依赖】运行壳能力契约
             通过 RuntimeContext 获取：
-            - EventBusCapability: 事件发布
             - StateStoreCapability: 状态存储
             - AuthContextCapability: 认证上下文
             - ObservabilityCapability: 日志/指标/追踪

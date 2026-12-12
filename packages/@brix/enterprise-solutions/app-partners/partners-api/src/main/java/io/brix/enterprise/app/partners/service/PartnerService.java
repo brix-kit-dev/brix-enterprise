@@ -18,7 +18,7 @@ import java.util.Optional;
  * 合作伙伴服务接口
  *
  * <p>定义合作伙伴管理的核心业务操作契约。实现类需要注入 RuntimeContext
- * 以获取各类运行时能力（状态存储、事件总线、认证上下文等）。</p>
+ * 以获取各类运行时能力（状态存储、认证上下文等）。</p>
  *
  * <h3>服务契约说明</h3>
  * <ul>
@@ -32,7 +32,6 @@ import java.util.Optional;
  * <p>实现类通过 RuntimeContext 获取以下能力：</p>
  * <ul>
  *   <li>StateStoreCapability - 状态缓存</li>
- *   <li>EventBusCapability - 事件发布</li>
  *   <li>AuthCapability - 认证上下文</li>
  *   <li>ObservabilityCapability - 可观测性</li>
  * </ul>

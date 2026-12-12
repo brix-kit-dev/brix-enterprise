@@ -4,7 +4,6 @@
   
   API module contains:
   - DTO (Data Transfer Objects)
-  - Event (Domain Event definitions)
   - Request (Request objects)
   
   【v3.0 Architecture Constraints】
@@ -30,10 +29,10 @@
     <packaging>jar</packaging>
 
     <name>Intake Module - API</name>
-    <description>Intake Module API (DTO, Event, Request)</description>
+    <description>Intake Module API (DTO, Request)</description>
 
     <dependencies>
-        <!-- v3.1 Runtime SDK API (event base classes, schema-version annotation) -->
+        <!-- v3.1 Runtime SDK API (the plugin contract) -->
         <dependency>
             <groupId>io.brix</groupId>
             <artifactId>runtime-sdk-api</artifactId>
