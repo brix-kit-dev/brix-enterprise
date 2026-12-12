@@ -4,6 +4,19 @@
 
 ---
 
+## v3.6.0（2026-12-12）— 载荷的写法、发布时校验与大小上限，错误类别与按类别回答
+
+- 来源：`docs/rfc/RFC-019-运行壳-载荷的写法、发布时校验与大小上限（Draft）.md`、`docs/rfc/RFC-020-运行壳-错误类别、各自答的状态和命令里的处置（Draft）.md`，负责人 2026-12-11 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-11:rfc-019`、`rfc-020`；RFC-020 起草时定的四处写法照草稿）。
+- 替代 v3.5.0。Minor 修订，`compatibilityEpoch` 保持 1。
+- 新增 §6.7 载荷（RFC-019）：MESSAGE-032 载荷由 Runtime 按固定规则写和读，主机和插件的 JSON 配置改变不了它，每种传输原样交付；MESSAGE-033 发布集成事件时按发布方清单声明的 Schema 校验，不合的以 `event.payload_invalid` 拒绝，每个发布都要声明 Schema，命令靠生成的类型构造时校验；MESSAGE-034 事件和命令的载荷不超过 262,144 字节，每台主机、每种传输一样，不能配置。
+- 新增 §4.6 的 ERROR-018（八个错误类别，各有含义、HTTP 状态和命令的处置；L2A 的码都声明类别）和 ERROR-019（Capability 和 Handler 的预期失败按类别答状态，Dispatcher 自己的拒绝照 MANIFEST-022）（RFC-020）。
+- 附录 A 的 ERROR 组加 gate `error-category-test`，MESSAGE 组加 `payload-vector-test`、`publish-validation-test`、`payload-limit-conformance-test`；`BRX-RS-GOVERNANCE-029` 记录裁决；按 RFC-019 §3 更新 §0.6、附录 A、附录 B 的专项版本。其余正文沿用 v3.5.0。
+- 四份专项同批发布，只改继承的根版本：identity-auth 1.1.2、frontend 1.2.4、super-admin 5.0.2、multi-tenant 5.1.6，见 `CHANGELOG-architecture-specialized.md`。
+- 生效时代码还没做到的规则都进了豁免清单（D247）：新登 EX-2026-018（主机的直连总线和两条开发用事件总线收集成事件时不核 Schema）、EX-2026-019（契约生成器写出的检查按 Java 的规则数长度、整串匹配 pattern）、EX-2026-020（平台的 Handler 经 `EndpointHandlingException` 自己写状态和大写的码，Dispatcher 的访问拒绝码也是大写的）。
+- 状态：Architecture Frozen，自 2026-12-12 生效。Architecture Committee、Security、SRE 三个批准角色均由 `jsq` 明确批准（`user-authorization:2026-12-12:runtime-shell-3.6.0-freeze`）；冻结正文 commit 为 `5e6468e6e339b6ed94dd101644fcbba8593dcba5`，raw bytes SHA-256 为 `024fbaf3cca9cf86ac46ed5a4d8e8382c60983aef3c8afc07b7b6a328a19699e`，Git blob 为 `e749653bede6b0098be2c9387018fe7bb36a1a89`。v3.5.0 转为 SUPERSEDED，原字节移进 `docs/archived/`。
+
+---
+
 ## v3.5.0（2026-12-06）— 实体映射只写可移植的元数据、`plugin-api` 只依赖契约、插件之外的构件也声明 moduleKind
 
 - 来源：`docs/rfc/RFC-016-运行壳-实体映射只写可移植的元数据（Draft）.md`、`docs/rfc/RFC-017-运行壳-插件api构件只依赖契约（Draft）.md`、`docs/rfc/RFC-018-运行壳-插件之外的构件也声明moduleKind（Draft）.md`，负责人 2026-12-06 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-06:rfc-016`、`rfc-017`、`rfc-018`；RFC-017、RFC-018 取方案 a）。

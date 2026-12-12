@@ -450,6 +450,97 @@
         "recordRef": "user-authorization:2026-12-06:standard-link-queue-item-26-d211",
         "approvedAt": "2026-12-06T16:44:09+09:00"
       }
+    },
+    {
+      "id": "EX-2026-018",
+      "title": "事件的旧发布路径收下集成事件时不按 Schema 校验：主机的直连总线和两条开发用事件总线，在企业仓旧插件迁到清单之前保留",
+      "ruleIds": [
+        "BRX-RS-MESSAGE-032",
+        "BRX-RS-MESSAGE-033",
+        "BRX-RS-MESSAGE-034"
+      ],
+      "artifacts": [
+        "brix infra-adapter-kafka-core 的 KafkaEventBusCapability：主机的直连总线，独立主机里不带限定注入的 EventBusCapability 就是它（插件的 Owner 总线 ownerOutboxEventBus 不作缺省候选）。它拒收插件清单声明过的类型和领域事件，别的集成事件不核 Schema，照 BEST_EFFORT 写进事件类型的主题；载荷由平台编解码写出并量大小（第 36 项 36b，第 37 项 37d）",
+        "经直连总线发布的企业仓旧插件（没有 plugin-manifest.yaml，EX-2026-015）：case-core 的 CaseCreated，compliance-core 的 ComplianceCheckCompleted、ScriptTemplatePublished，messenger-core 的 MessageSent、MessageRead，storage-core 的 AvatarUploaded。事件类在各自的 api 模块，都是旧式事件（没有 payload()，事件本身就是载荷），MessageSent、MessageRead 带 LocalDateTime；compliance 不在主机 jar 里",
+        "brix platform-tenant 的 PrincipalAdmissionServiceImpl：注入不带限定的 EventBusCapability（即直连总线）发 PrincipalJoined，platform-tenant 的清单没有声明这个类型；两仓主代码里没有调用 admit() 的地方，现在不发",
+        "两条开发用事件总线：brix infra-adapter-simple 的 InMemoryEventBusCapability 把事件对象直接交给进程内的订阅方，还不拒插件声明过的类型；infra-adapter-webhook 的 HttpWebhookEventBus 用主机的 ObjectMapper 把事件写进 Webhook 请求。两条收集成事件时都不核 Schema、不量大小，分别在 brix.infra.simple.enabled、brix.infra.webhook.enabled 为 true 时才建，两仓主机的配置都没开；企业仓嵌入式主机 host-shell-embedded 的 jar 带着这两个适配器，共享环境的独立主机 jar 里没有"
+      ],
+      "owner": "infra-adapter-kafka-core / infra-adapter-simple / infra-adapter-webhook / platform-tenant / app-case / app-compliance / app-messenger / app-storage",
+      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。两条开发用总线的拒绝和大小登记在待办\"主机第一次启用开发用的事件总线之前\"（37b、37d），启用前照直连总线改。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。",
+      "risk": "这 6 种事件不按 Schema 核：字段缺了、写错或类型不对照样发出，到订阅方才发现（两仓没有清单订阅它们），MessageSent、MessageRead 的 LocalDateTime 写成没有时区偏移的日期时间；直连总线也照收别的未声明的集成事件，例如有人调了 PrincipalAdmissionService。两条开发用总线一旦开了，经它们发的事件不核 Schema、不量大小，webhook 的载荷随主机的 Jackson 设置变，同一个事件在不同主机上的结局不同（CAP-005）。",
+      "compensatingControls": [
+        "直连总线拒收插件清单声明过的类型（event.undeclared）和领域事件（event.invalid）：插件声明的事件只能经它的 Owner 总线发，在那里按 Schema 校验（第 37 项 37b、37c）",
+        "直连总线用平台编解码 MessagePayloads 写载荷，超过 262,144 字节的以 event.payload_too_large 拒绝，写不出或读不回的以 event.payload_invalid 拒绝（第 36 项 36b，第 37 项 37b、37d）",
+        "旧插件不会变多：scripts/guard-profiles-legacy.txt 只减不增，插件根下有主代码的新模块要写进 plugin-manifest.yaml，否则门禁失败（EX-2026-015 的补偿控制）",
+        "两条开发用总线要开属性才建，两仓主机的配置都没开；启用之前照直连总线改（待办\"主机第一次启用开发用的事件总线之前\"）",
+        "PrincipalAdmissionService 没有调用方"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "主线把 case、compliance、messenger、storage 迁到 plugin-manifest.yaml（同 EX-2026-015），这 6 种事件在清单的 events.publishes 里声明 Schema，经插件的 Owner 总线发布；platform-tenant 删去 PrincipalAdmissionService，或改经它的 Owner 总线并在清单里声明 PrincipalJoined；之后直连总线和两条开发用总线删除，或者改为按 MESSAGE-032～MESSAGE-034 写、核、量之后才收事件；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247",
+        "approvedAt": "2026-12-11T23:14:08+09:00"
+      }
+    },
+    {
+      "id": "EX-2026-019",
+      "title": "契约生成器写出的检查按 Java 的规则数长度、整串匹配 pattern，生成的命令类型构造时的校验与 Schema 不一致，在改契约生成器之前保留",
+      "ruleIds": [
+        "BRX-RS-MESSAGE-033"
+      ],
+      "artifacts": [
+        "brix runtime-contract-generator 的 QueryContractGenerator：生成的类型对 minLength、maxLength 用 String.length() 数 UTF-16 码元（扩展平面的字符，如扩展 B 区汉字和表情，算 2），对 pattern 用 matcher(...).matches() 整串匹配；JSON Schema 数码点，pattern 不锚定（MESSAGE-033 第 2 项）。所以 maxLength 和 pattern 比 Schema 严，minLength 比 Schema 松",
+        "受它约束的命令：两仓只有 brix sample-orders 的 sample-orders.cancel-order（1.0.0、1.1.0），载荷的 orderId 是 minLength 1、maxLength 32，没有 pattern；sample-orders 不在主机 jar 里"
+      ],
+      "owner": "runtime-contract-generator / sample-orders",
+      "reason": "根 3.6.0 按 RFC-019 写定：命令的载荷不在发布时另做校验，类型化客户端只收由已声明 Schema 生成的类型，这些类型构造时按 Schema 校验（MESSAGE-033 第 8 项）；Schema 的关键字按 JSON Schema 的原义，pattern 不锚定、maxLength 数码点（第 2 项）。契约生成器写出的检查用的是 Java 的规则：第 37 项调查时登记在待办\"下次改契约生成器时\"（§10.181 第 6 项），那时 3.5.0 没有这一条；37h-1 盘点时又发现 minLength 也数 UTF-16，比 Schema 松。改生成器要改 brix、重新生成并部署，不在第 37 项；负责人 2026-12-11 选登记本豁免，到那一行待办做完（第 37 项 37h-1）；条目文字由 D247 批准。",
+      "risk": "按码点合 Schema 的命令可能构造不出来：maxLength 边上的扩展平面字符，只有一段匹配 pattern 的值；按码点不合 Schema 的命令也可能构造出来、送到提供方：minLength 不小于 2、值里有扩展平面字符时。现在唯一的命令只有前一种情况：orderId 按码点不超过 32、按 UTF-16 超过时被拒。",
+      "compensatingControls": [
+        "现在的命令 Schema 没有 pattern，minLength 是 1：长度为 1 的下限按码点和按 UTF-16 结论相同，构造得出的命令载荷都合 Schema",
+        "事件不受影响：发布时由 Owner 总线按 JSON Schema 的原义校验（第 37 项 37c）",
+        "新写的命令 Schema 要用 pattern 或不小于 2 的 minLength 之前，先改生成器（待办\"下次改契约生成器时\"写明），由评审看"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "契约生成器写出的检查按 JSON Schema 的原义：minLength、maxLength 数码点，pattern 不锚定（待办\"下次改契约生成器时\"）；测试用扩展平面的字符和只有一段匹配的值核对生成的类型与 Schema 校验器结论相同；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247",
+        "approvedAt": "2026-12-11T23:14:08+09:00"
+      }
+    },
+    {
+      "id": "EX-2026-020",
+      "title": "平台的 Handler 经 EndpointHandlingException 自己写 HTTP 状态和大写的码，Dispatcher 的访问拒绝码也是大写的，在单向门队列第 39 项做完之前保留",
+      "ruleIds": [
+        "BRX-RS-MANIFEST-021",
+        "BRX-RS-ERROR-012",
+        "BRX-RS-ERROR-018",
+        "BRX-RS-ERROR-019"
+      ],
+      "artifacts": [
+        "brix runtime-sdk-api（L2A）的 io.runtime.sdk.plugin.EndpointHandlingException（3.0.10 起公开）：普通的 RuntimeException，不是 BrixException，抛出的一方自己给 4xx 或 5xx 的状态和码；Dispatcher 照它给的状态、码和消息回答，不经类别",
+        "brix platform-admin 13 个类（10 个 Handler，辅助类 PlatformEndpointErrors、PlatformOperationAudit、PlatformOperationalInvocationSupport）经它答 400、401、403、404、409、422、423、503；platform-tenant 3 个类（2 个 Handler，辅助类 PlatformTenantEndpointErrors）答 400、401、403、404、409、503。码是大写的，如 TENANT_NOT_FOUND、FIRST_OWNER_INVITATION_EXISTS；PlatformEndpointErrors、PlatformTenantEndpointErrors 里写着自己的\"码 → 状态\"表；422、423 不在 ERROR-018 的表里",
+        "brix-enterprise app-tenant 的 TenantPlugin（tenant-server）经它答 400、404、409，码是 TENANT_REQUEST_REQUIRED 等 6 个大写的码；app-tenant 不在主机 jar 里",
+        "brix runtime-orchestrator（L2B）的 EndpointAccessDeniedException 继承它，Dispatcher 的访问拒绝用 5 个大写的码：ENDPOINT_AUTHENTICATION_REQUIRED、ENDPOINT_TOKEN_NOT_ACCEPTED、ENDPOINT_TENANT_CONTEXT_REQUIRED、ENDPOINT_TENANT_CONTEXT_FORBIDDEN、ENDPOINT_PERMISSION_DENIED（Dispatcher 自己的拒绝不经类别，ERROR-019 第 3 项；码的写法不合 ERROR-012）",
+        "按这些码分支或断言的调用方：brix infra-adapter-identity-provider 的 DispatcherInvitationAcceptance 按 TENANT_NOT_PENDING_ACTIVATION、FIRST_OWNER_ALREADY_EXISTS、FIRST_OWNER_INVITATION_EMAIL_MISMATCH 分支；一次性回归的 e2e_platform_ops_audit.cjs、e2e_bootstrap.cjs 断言这些码"
+      ],
+      "owner": "runtime-sdk-api / runtime-orchestrator / platform-admin / platform-tenant / infra-adapter-identity-provider / app-tenant",
+      "reason": "根 §5.4（MANIFEST-021）要求 Handler 的预期失败抛稳定的 BrixException，不自行写 HTTP 状态；ERROR-012 要求码写成 {capability}.{reason}。根 3.6.0 按 RFC-020 又写定每个码属于八个类别之一，调用方能引起的码要声明类别（ERROR-018 第 1 项），Handler 的 BrixException 按类别答状态（ERROR-019）。这几处在这之前就这样写：第 37 项 37e 起草 RFC-020 时发现平台两个模块和 Dispatcher 的码（§10.185 第 5 项），37h-1 盘点时又发现企业仓 app-tenant 也这样写。改码和状态，身份提供方的邀请接受流程和一次性回归都要跟着改，按插线板规则排为单向门队列第 39 项，开工时先调查各码的名字和类别，401、422、423 要不要经根级 RFC 加类别。RFC-020 写明它不改这一处，当时也没有登记豁免；根 GOVERNANCE-015 要求未关闭的偏差都在有期限的豁免清单里，负责人 2026-12-11 选随 3.6.0 生效登记本豁免，到第 39 项做完（第 37 项 37h-1）；条目文字由 D247 批准。",
+      "risk": "调用方从这些端点拿到的状态不由类别决定：同一种失败在这里和别的端点答的状态可能不同，401、422、423 没有对应的类别；回答带抛出方写的消息；大写的码不合错误目录的写法，改名时按码分支的调用方要跟着改，越晚改，按它们写判断的调用方越多；守卫不拦 EndpointHandlingException，新写的 Handler 也能照这样写。",
+      "compensatingControls": [
+        "插件的 BrixException 照样按类别答状态（EndpointFailures，RFC-020 §1.2）；两仓插件自己的码只有两个样例插件的 3 个，都声明了类别",
+        "EndpointHandlingException 构造时只收 4xx、5xx 的状态，码不能为空",
+        "企业仓在主机里的插件不用 EndpointHandlingException：用它的 app-tenant 不在主机 jar 里",
+        "第 39 项做完之前，新写的 Handler 用 BrixException 和声明了类别的码，由评审看"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "单向门队列第 39 项做完：平台两个模块的 Handler 以声明了类别的码抛 BrixException，按类别答状态（401、422、423 归入现有类别，或经根级 RFC 加类别）；Dispatcher 自己的码按 ERROR-012 写；app-tenant 的 TenantPlugin 照同样改，或随主线迁插件删去；EndpointHandlingException 按第 39 项的结论弃用或改写；身份提供方和一次性回归跟着改；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247",
+        "approvedAt": "2026-12-11T23:14:08+09:00"
+      }
     }
   ]
 }
