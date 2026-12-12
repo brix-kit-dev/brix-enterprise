@@ -8,7 +8,7 @@
  * Compliance Management Module — API Layer.
  *
  * <p>This package defines the public contract of the compliance plugin:
- * enums, DTOs, integration events, and service interfaces. Other modules
+ * enums, DTOs and service interfaces. Other modules
  * (including the compliance-core and compliance-server) depend on this
  * layer, but this layer has <strong>no</strong> dependency on Spring,
  * JPA, or any infrastructure technology.</p>

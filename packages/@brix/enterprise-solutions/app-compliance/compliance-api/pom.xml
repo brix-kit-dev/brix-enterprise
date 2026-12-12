@@ -33,11 +33,11 @@
     <packaging>jar</packaging>
 
     <name>Compliance API</name>
-    <description>Compliance module API layer — DTOs, events, and service interfaces</description>
+    <description>Compliance module API layer — DTOs and service interfaces</description>
 
     <dependencies>
         <!--
-            Runtime SDK API — for IntegrationEvent base class and the platform's Page/PageRequest
+            Runtime SDK API — for the platform's Page/PageRequest
         -->
         <dependency>
             <groupId>io.brix</groupId>
