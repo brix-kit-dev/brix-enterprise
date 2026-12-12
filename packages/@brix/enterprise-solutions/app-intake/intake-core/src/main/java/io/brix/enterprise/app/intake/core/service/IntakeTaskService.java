@@ -27,13 +27,12 @@ import java.util.UUID;
  * Intake Task Application Service.
  * <p>
  * Provides business operations for managing intake tasks.
- * Orchestrates domain logic and publishes domain events.
+ * Orchestrates domain logic.
  * </p>
  *
  * <p><b>v3.0.4 Architecture Compliance:</b></p>
  * <ul>
  *   <li>Service layer orchestrates domain operations</li>
- *   <li>Uses EventBusCapability for event publishing (Runtime Shell abstraction)</li>
  *   <li>No direct infrastructure dependencies</li>
  *   <li>Transaction boundary at service method level</li>
  * </ul>
@@ -50,7 +49,6 @@ public class IntakeTaskService {
     private final IntakeTaskRepository taskRepository;
     private final IntakeChecklistItemRepository itemRepository;
     private final IntakeMapper mapper;
-    private final IntakeEventPublisher eventPublisher;
 
     // ========================================================================
     // Task CRUD Operations
@@ -99,9 +97,6 @@ public class IntakeTaskService {
         // Save
         IntakeTask saved = taskRepository.save(task);
         log.info("Created intake task: {} with {} items", saved.getTaskNo(), saved.getTotalItems());
-
-        // Publish event
-        publishTaskCreatedEvent(saved);
 
         return mapper.toDTO(saved);
     }
@@ -345,9 +340,6 @@ public class IntakeTaskService {
         task.setUpdatedBy(userId);
         taskRepository.save(task);
 
-        // Publish event
-        publishDocumentSubmittedEvent(task, savedItem);
-
         return mapper.toItemDTO(savedItem);
     }
 
@@ -398,12 +390,7 @@ public class IntakeTaskService {
         // Update task status
         task.updateStatusBasedOnItems();
         task.setUpdatedBy(userId);
-        IntakeTask savedTask = taskRepository.save(task);
-
-        // Check if task is now complete
-        if (savedTask.isComplete()) {
-            publishTaskCompletedEvent(savedTask, userId);
-        }
+        taskRepository.save(task);
 
         return mapper.toItemDTO(savedItem);
     }
@@ -468,17 +455,5 @@ public class IntakeTaskService {
             .helpText(request.getHelpText())
             .validationRules(request.getValidationRules())
             .build();
-    }
-
-    private void publishTaskCreatedEvent(IntakeTask task) {
-        eventPublisher.publishTaskCreatedEvent(task);
-    }
-
-    private void publishDocumentSubmittedEvent(IntakeTask task, IntakeChecklistItem item) {
-        eventPublisher.publishDocumentSubmittedEvent(task, item);
-    }
-
-    private void publishTaskCompletedEvent(IntakeTask task, String reviewerId) {
-        eventPublisher.publishTaskCompletedEvent(task, reviewerId);
     }
 }

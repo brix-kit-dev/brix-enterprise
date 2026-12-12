@@ -220,9 +220,6 @@ public class MessengerModule implements LifecycleCapability {
      */
     private void validateRequiredCapabilities(RuntimeContext context) {
         // 验证核心能力（必须）
-        if (context.getEventBus() == null) {
-            throw new IllegalStateException("必需能力 EventBusCapability 不可用");
-        }
         if (context.getStateStore() == null) {
             throw new IllegalStateException("必需能力 StateStoreCapability 不可用");
         }

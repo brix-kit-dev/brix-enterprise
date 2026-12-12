@@ -53,7 +53,6 @@ import java.util.UUID;
  *
  * <p>Capability dependencies:
  * <ul>
- *   <li>{@code EventBusCapability} &ndash; via {@link MessageEventPublisher}</li>
  *   <li>{@code StateStoreCapability} &ndash; via {@link MessageTemplateRenderer}</li>
  *   <li>{@code AuthCapability} &ndash; user info (optional)</li>
  * </ul>
@@ -65,7 +64,6 @@ public class MessageServiceImpl implements MessageService {
     private final RuntimeContext context;
     private final MessageRepository messageRepository;
     private final MessageTemplateRenderer templateRenderer;
-    private final MessageEventPublisher eventPublisher;
 
     private ObservabilityCapability getLog() {
         return context.getObservability();
@@ -74,19 +72,15 @@ public class MessageServiceImpl implements MessageService {
     public MessageServiceImpl(
             RuntimeContext context,
             MessageRepository messageRepository,
-            MessageTemplateRenderer templateRenderer,
-            MessageEventPublisher eventPublisher) {
+            MessageTemplateRenderer templateRenderer) {
         this.context = context;
         this.messageRepository = messageRepository;
         this.templateRenderer = templateRenderer;
-        this.eventPublisher = eventPublisher;
         getLog().info("MessageService initialized with RuntimeContext capability contracts");
     }
     
     /**
      * Sends a message with direct content or via a template.
-     *
-     * <p>Publishes a {@code MessageSentEvent} on success via {@link MessageEventPublisher}.
      */
     @Override
     @Transactional
@@ -126,8 +120,6 @@ public class MessageServiceImpl implements MessageService {
         message = messageRepository.save(message);
         getLog().info("Message saved: messageId={}", message.getMessageId());
 
-        eventPublisher.publishMessageSentEvent(message);
-
         return MessageMapper.toDTO(message);
     }
     
@@ -163,7 +155,6 @@ public class MessageServiceImpl implements MessageService {
             .build();
 
         message = messageRepository.save(message);
-        eventPublisher.publishMessageSentEvent(message);
 
         return MessageMapper.toDTO(message);
     }
@@ -218,7 +209,6 @@ public class MessageServiceImpl implements MessageService {
             message.setStatus(MessageStatus.READ);
             message.setReadAt(LocalDateTime.now());
             messageRepository.save(message);
-            eventPublisher.publishMessageReadEvent(message);
         }
     }
     

@@ -92,7 +92,7 @@
   },
   
   "capabilities": {
-    "required": ["EventBusCapability", "StateStoreCapability", "HttpCapability"],
+    "required": ["StateStoreCapability", "HttpCapability"],
     "optional": ["NotificationService", "AuditLog"]
   },
   

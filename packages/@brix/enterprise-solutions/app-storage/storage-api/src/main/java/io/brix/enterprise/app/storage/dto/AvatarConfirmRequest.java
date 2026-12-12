@@ -28,7 +28,6 @@ import lombok.NoArgsConstructor;
  *   <li>验证文件是否已上传到对象存储</li>
  *   <li>生成多尺寸缩略图（48x48, 128x128, 256x256）</li>
  *   <li>更新用户头像URL</li>
- *   <li>发布AvatarUploadedEvent事件</li>
  * </ol>
  * 
  * @author Brix Platform Team

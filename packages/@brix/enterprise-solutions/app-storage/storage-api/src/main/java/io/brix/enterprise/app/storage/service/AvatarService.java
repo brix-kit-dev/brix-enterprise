@@ -30,7 +30,7 @@ import io.brix.enterprise.app.storage.dto.PresignedUploadResponse;
  * 
  * <h3>v3.0 架构合规</h3>
  * <p>本接口定义在 storage-api 模块，实现在 storage-core/server 模块。
- * 通过 RuntimeContext 获取能力契约，发布 AvatarUploadedEvent 事件。
+ * 通过 RuntimeContext 获取能力契约。
  * 
  * <h3>最新技术栈</h3>
  * <ul>
@@ -64,7 +64,6 @@ public interface AvatarService {
      *   <li>验证文件已上传到对象存储</li>
      *   <li>生成多尺寸缩略图</li>
      *   <li>更新用户头像URL</li>
-     *   <li>发布AvatarUploadedEvent事件</li>
      * </ol>
      * 
      * @param tenantId 租户ID

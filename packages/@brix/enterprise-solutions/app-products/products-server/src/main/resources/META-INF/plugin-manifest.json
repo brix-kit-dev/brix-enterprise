@@ -18,7 +18,7 @@
   },
   
   "capabilities": {
-    "required": ["EventBusCapability", "StateStoreCapability", "HttpCapability"],
+    "required": ["StateStoreCapability", "HttpCapability"],
     "optional": ["FileStorageCapability", "NotificationService"]
   },
   

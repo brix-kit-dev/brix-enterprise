@@ -13,7 +13,6 @@ import io.brix.enterprise.app.compliance.entity.ComplianceMatchEmbeddable;
 import io.brix.enterprise.app.compliance.entity.ForbiddenWordEntity;
 import io.brix.enterprise.app.compliance.enums.ComplianceCheckStatus;
 import io.brix.enterprise.app.compliance.enums.ForbiddenWordSeverity;
-import io.brix.enterprise.app.compliance.event.ComplianceCheckCompletedEvent;
 import io.brix.enterprise.app.compliance.repository.ComplianceCheckResultRepository;
 import io.brix.enterprise.app.compliance.repository.ForbiddenWordRepository;
 import io.brix.enterprise.app.compliance.service.ComplianceCheckService;
@@ -40,7 +39,7 @@ import java.util.regex.Pattern;
  *   <li>For each rule, scans content using word-boundary or regex matching</li>
  *   <li>Collects all matches and computes severity breakdown counts</li>
  *   <li>Determines the overall status based on the highest severity found</li>
- *   <li>Persists the result and publishes a {@code ComplianceCheckCompletedEvent}</li>
+ *   <li>Persists the result</li>
  * </ol>
  *
  * @author Brix Architecture Team
@@ -131,11 +130,6 @@ public class ComplianceCheckServiceImpl implements ComplianceCheckService {
         entity.setEntityId(request.entityId());
 
         ComplianceCheckResultEntity saved = resultRepository.save(entity);
-
-        // 6. Publish integration event
-        runtimeContext.getEventBus().publishIntegration(new ComplianceCheckCompletedEvent(
-                saved.getId(), status, issueCount,
-            request.entityType(), request.entityId(), saved.getTenantId()));
 
         return toDTO(saved);
     }

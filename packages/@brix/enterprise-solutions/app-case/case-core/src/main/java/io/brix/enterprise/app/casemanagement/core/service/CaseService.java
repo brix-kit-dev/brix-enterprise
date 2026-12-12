@@ -14,7 +14,6 @@
 package io.brix.enterprise.app.casemanagement.core.service;
 
 import io.brix.enterprise.app.casemanagement.api.dto.CaseDTO;
-import io.brix.enterprise.app.casemanagement.api.event.CaseCreatedEvent;
 import io.brix.enterprise.app.casemanagement.api.request.CreateCaseRequest;
 import io.brix.enterprise.app.casemanagement.api.request.UpdateCaseRequest;
 import io.brix.enterprise.app.casemanagement.core.entity.CaseEntity;
@@ -51,9 +50,6 @@ import java.util.Optional;
  * // Get current user
  * String userId = context.getAuthContext().getCurrentUserId();
  * 
- * // Publish event
- * context.getEventBus().publish(event);
- * 
  * // Log message
  * context.getObservability().log(LogLevel.INFO, "Operation completed");
  * }</pre>
@@ -86,7 +82,7 @@ public class CaseService {
     /**
      * Creates a new Case.
      * 
-     * <p>Creates a new record and publishes domain event to notify other modules.</p>
+     * <p>Creates a new record.</p>
      * 
      * @param request create request
      * @return created DTO
@@ -116,16 +112,6 @@ public class CaseService {
 
         // Save entity
         entity = repository.save(entity);
-
-        // [v3.0 Core] Publish integration event (via EventBusCapability, not KafkaTemplate)
-        // Note: CaseCreatedEvent uses constructor instead of builder pattern for immutability
-        CaseCreatedEvent event = new CaseCreatedEvent(
-            entity.getId(),
-            entity.getName(),
-            userId,
-            tenantId
-        );
-        runtimeContext.getEventBus().publishIntegration(event);
 
         // [v3.0] Record audit log
         runtimeContext.getObservability().log(

@@ -77,7 +77,7 @@
   },
   
   "capabilities": {
-    "required": ["EventBusCapability", "StateStoreCapability", "HttpCapability"],
+    "required": ["StateStoreCapability", "HttpCapability"],
     "optional": ["FileStorageCapability", "DigitalSignature", "PDFGeneration"]
   },
   

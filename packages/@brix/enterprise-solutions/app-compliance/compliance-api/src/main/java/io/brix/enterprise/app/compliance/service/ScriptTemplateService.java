@@ -92,8 +92,6 @@ public interface ScriptTemplateService {
     /**
      * Approves and publishes a template after compliance review.
      *
-     * <p>Fires a {@code ScriptTemplatePublishedEvent} on the EventBus.</p>
-     *
      * @param id             the template UUID
      * @param reviewComments optional reviewer comments
      * @return the published template DTO

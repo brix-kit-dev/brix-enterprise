@@ -15,11 +15,9 @@ package io.brix.enterprise.app.storage.impl;
 
 import io.brix.enterprise.app.storage.adapter.StorageAdapter;
 import io.brix.enterprise.app.storage.dto.*;
-import io.brix.enterprise.app.storage.event.AvatarUploadedEvent;
 import io.brix.enterprise.app.storage.service.AvatarService;
 import io.runtime.sdk.context.RuntimeContext;
 import io.runtime.sdk.capability.ObservabilityCapability;
-import io.runtime.sdk.capability.EventBusCapability;
 import io.runtime.sdk.capability.StateStoreCapability;
 import io.runtime.sdk.capability.ConfigStoreCapability;
 import org.springframework.stereotype.Service;
@@ -36,7 +34,6 @@ import java.util.UUID;
  * <h3>架构合规</h3>
  * <ul>
  *   <li>通过 RuntimeContext 获取 ObservabilityCapability（替代 @Slf4j）</li>
- *   <li>通过 RuntimeContext 获取 EventBusCapability 发布事件</li>
  *   <li>通过 RuntimeContext 获取 StateStoreCapability 缓存头像信息</li>
  *   <li>通过 RuntimeContext 获取 ConfigStoreCapability 读取配置</li>
  * </ul>
@@ -87,10 +84,6 @@ public class AvatarServiceImpl implements AvatarService {
 
     private ObservabilityCapability getLog() {
         return context.getObservability();
-    }
-
-    private EventBusCapability getEventBus() {
-        return context.getEventBus();
     }
 
     private StateStoreCapability getStateStore() {
@@ -169,9 +162,6 @@ public class AvatarServiceImpl implements AvatarService {
         // 缓存头像信息
         String cacheKey = AVATAR_CACHE_PREFIX + tenantId + ":" + request.getUserId();
         getStateStore().put(cacheKey, response, AVATAR_CACHE_TTL);
-
-        // 发布头像上传事件
-        publishAvatarUploadedEvent(tenantId, request.getUserId(), response);
 
         getLog().info("头像上传确认成功: userId={}, fileSize={}", request.getUserId(), fileSize);
 
@@ -295,24 +285,5 @@ public class AvatarServiceImpl implements AvatarService {
             return "image/webp";
         }
         return "image/jpeg";
-    }
-
-    /**
-     * 发布头像上传事件
-     */
-    private void publishAvatarUploadedEvent(String tenantId, String userId, AvatarResponse avatar) {
-        AvatarUploadedEvent event = AvatarUploadedEvent.builder()
-                .tenantId(tenantId)
-                .userId(userId)
-                .originalUrl(avatar.getOriginalUrl())
-                .largeUrl(avatar.getLargeUrl())
-                .mediumUrl(avatar.getMediumUrl())
-                .smallUrl(avatar.getSmallUrl())
-                .contentType(avatar.getContentType())
-                .fileSize(avatar.getFileSize())
-                .build();
-
-        getEventBus().publishIntegration(event);
-        getLog().info("发布头像上传事件: userId={}, eventId={}", userId, event.getEventId());
     }
 }

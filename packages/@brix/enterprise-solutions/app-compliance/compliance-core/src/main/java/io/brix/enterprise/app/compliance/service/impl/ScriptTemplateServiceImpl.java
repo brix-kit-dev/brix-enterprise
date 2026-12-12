@@ -14,7 +14,6 @@ import io.brix.enterprise.app.compliance.entity.ScriptVariableEmbeddable;
 import io.brix.enterprise.app.compliance.enums.ScriptCategory;
 import io.brix.enterprise.app.compliance.enums.ScriptScenario;
 import io.brix.enterprise.app.compliance.enums.ScriptTemplateStatus;
-import io.brix.enterprise.app.compliance.event.ScriptTemplatePublishedEvent;
 import io.brix.enterprise.app.compliance.repository.ScriptTemplateRepository;
 import io.brix.enterprise.app.compliance.service.ScriptTemplateService;
 import io.runtime.sdk.context.RuntimeContext;
@@ -33,9 +32,7 @@ import java.util.Objects;
  * Production implementation of {@link ScriptTemplateService}.
  *
  * <p>Manages the full lifecycle of script templates including creation,
- * update, review, publication, deprecation, and archival. Publishes
- * {@link ScriptTemplatePublishedEvent} via the Runtime Shell EventBus
- * upon template approval.</p>
+ * update, review, publication, deprecation, and archival.</p>
  *
  * @author Brix Architecture Team
  * @since 3.2.0
@@ -166,11 +163,6 @@ public class ScriptTemplateServiceImpl implements ScriptTemplateService {
         entity.setUpdatedBy(reviewerId);
 
         ScriptTemplateEntity saved = repository.save(entity);
-
-        // Publish integration event via Runtime Shell EventBus
-        runtimeContext.getEventBus().publishIntegration(new ScriptTemplatePublishedEvent(
-                saved.getId(), saved.getCode(), saved.getName(),
-            entity.getVersion(), reviewerId, saved.getTenantId()));
 
         return toDTO(saved);
     }

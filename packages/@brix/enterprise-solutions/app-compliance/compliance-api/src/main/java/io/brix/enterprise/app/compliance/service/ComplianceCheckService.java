@@ -13,8 +13,7 @@ import io.brix.enterprise.app.compliance.dto.ComplianceCheckResultDTO;
  *
  * <p>The compliance checking engine scans content against all active
  * forbidden-word rules and produces a {@link ComplianceCheckResultDTO}
- * with detailed match information. After each check completes, a
- * {@code ComplianceCheckCompletedEvent} is published on the EventBus.</p>
+ * with detailed match information.</p>
  *
  * @author Brix Architecture Team
  * @since 3.2.0
@@ -30,7 +29,7 @@ public interface ComplianceCheckService {
      *   <li>For each rule, scan the content using word match or regex pattern</li>
      *   <li>Aggregate matches and compute severity counts</li>
      *   <li>Determine overall status (PASS / WARNING / FAIL) based on highest severity</li>
-     *   <li>Persist the result and publish a {@code ComplianceCheckCompletedEvent}</li>
+     *   <li>Persist the result</li>
      * </ol>
      *
      * @param request the check request containing the content and optional filters

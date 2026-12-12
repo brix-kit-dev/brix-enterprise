@@ -52,7 +52,7 @@
     }
   },
   "capabilities": {
-    "required": ["EventBusCapability", "StateStoreCapability", "HttpCapability"],
+    "required": ["StateStoreCapability", "HttpCapability"],
     "optional": ["PushNotification", "WebSocket"]
   },
   "events": {

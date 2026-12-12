@@ -335,17 +335,17 @@
         "brix-enterprise case-api：CaseDTO、CreateCaseRequest、UpdateCaseRequest（Lombok；两个请求类另用 Bean Validation）",
         "brix-enterprise compliance-api：ComplianceCheckRequest、ComplianceCheckResultDTO、ComplianceMatchDTO、CreateForbiddenWordRequest、CreateScriptTemplateRequest、ForbiddenWordDTO、ScriptTemplateDTO、ScriptVariableDTO、UpdateForbiddenWordRequest、UpdateScriptTemplateRequest（Swagger；5 个请求类另用 Bean Validation，5 个 DTO 另用 Jackson）",
         "brix-enterprise contracts-api：ContractDTO、ContractPartyDTO、ContractTemplateDTO、SignRecordDTO、TemplateVariableDTO、TemplateVersionDTO、ContractQueryRequest、CreateContractRequest、CreateTemplateRequest、PublishVersionRequest、SignContractRequest（Lombok；4 个请求类另用 Bean Validation，4 个 DTO 另用 Jackson）",
-        "brix-enterprise intake-api：IntakeChecklistItemDTO、IntakeTaskDTO；枚举 IntakeDocumentCategory、IntakeItemStatus、IntakeReviewStatus、IntakeTaskPriority、IntakeTaskStatus；事件 IntakeDocumentSubmittedEvent、IntakeTaskCompletedEvent、IntakeTaskCreatedEvent；请求类 CreateChecklistItemRequest、CreateIntakeTaskRequest、ReviewDocumentRequest、SubmitDocumentRequest、UpdateIntakeTaskRequest（Swagger 12 个：DTO、枚举、请求类；Lombok 10 个：DTO、事件、请求类；Bean Validation 6 个：2 个 DTO、4 个请求类）",
+        "brix-enterprise intake-api：IntakeChecklistItemDTO、IntakeTaskDTO；枚举 IntakeDocumentCategory、IntakeItemStatus、IntakeReviewStatus、IntakeTaskPriority、IntakeTaskStatus；请求类 CreateChecklistItemRequest、CreateIntakeTaskRequest、ReviewDocumentRequest、SubmitDocumentRequest、UpdateIntakeTaskRequest（Swagger 12 个：DTO、枚举、请求类；Lombok 7 个：DTO、请求类；Bean Validation 6 个：2 个 DTO、4 个请求类）",
         "brix-enterprise messenger-api：MessageDTO、MessageTemplateDTO、SendMessageRequest（Lombok；SendMessageRequest 另用 Bean Validation）",
         "brix-enterprise partners-api：CreatePartnerRequest、PartnerDTO、UpdatePartnerRequest（Lombok；两个请求类另用 Bean Validation，PartnerDTO 另用 Jackson）",
         "brix-enterprise products-api：CreateProductRequest、ProductDTO、UpdateProductRequest（Lombok；两个请求类另用 Bean Validation，ProductDTO 另用 Jackson）",
-        "brix-enterprise storage-api：AvatarConfirmRequest、AvatarUploadRequest、UploadRequest、AvatarResponse、PresignedUploadResponse、UploadResponse、FileAccessLogDTO、FileMetadataDTO、AvatarUploadedEvent（Lombok；3 个请求类另用 Bean Validation，2 个 DTO 另用 Jackson）",
+        "brix-enterprise storage-api：AvatarConfirmRequest、AvatarUploadRequest、UploadRequest、AvatarResponse、PresignedUploadResponse、UploadResponse、FileAccessLogDTO、FileMetadataDTO（Lombok；3 个请求类另用 Bean Validation，2 个 DTO 另用 Jackson）",
         "brix-enterprise tenant-api：TenantDTO、TenantMemberDTO、CreateTenantRequest（Swagger；CreateTenantRequest 另用 Bean Validation）",
-        "上面 10 个模块测试资源里的 META-INF/brix/guard/api-non-contract-users.txt：按类列出这 62 个（Lombok 留在字节码里的 @lombok.Generated 44 个，Bean Validation 的注解 26 个，Swagger 的 @Schema 25 个，Jackson 的 @JsonFormat、@JsonInclude 13 个，一个类可在几项里）",
+        "上面 10 个模块测试资源里的 META-INF/brix/guard/api-non-contract-users.txt：按类列出这 58 个（Lombok 留在字节码里的 @lombok.Generated 40 个，Bean Validation 的注解 26 个，Swagger 的 @Schema 25 个，Jackson 的 @JsonFormat、@JsonInclude 13 个，一个类可在几项里）",
         "12 个 api 模块测试资源里的 META-INF/brix/guard/api-non-contract-dependencies.txt：按模块列出 pom 和父 pom 在 test 范围之外、runtime-sdk-api 以外声明的 35 项依赖（第 25 项 25h，D202）：父 pom brix-enterprise-solutions-parent 给每个模块的 provided Lombok 12 项（products-api 的父 pom app-products 和 storage-api 自己又各声明一遍）；6 个模块自己声明的 compile、optional 的 Lombok（carousel、case、contracts、intake、messenger、partners）；compile 范围的 Bean Validation 9 项（case、compliance、contracts、intake、messenger、partners、products、storage、tenant）、Jackson 注解 5 项（compliance、contracts、partners、products、storage）、Swagger 注解 3 项（compliance、intake、tenant）"
       ],
       "owner": "app-booking / app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
-      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类，也不许接触运行时一侧。企业仓 12 个 api 里 10 个是旧写法：DTO、请求类和事件用 Lombok 生成代码，请求类用 Bean Validation 的注解校验，Swagger 的 @Schema 写接口文档，Jackson 的 @JsonFormat、@JsonInclude 定日期格式和空值；compliance-api 两个服务接口用的 Spring Data 分页已在 24e 改用 L2A 的分页（D193）。现在去掉这些注解会改变已部署端点的输入校验、日期格式、空值和 API 文档（10 个模块里 7 个在主机里）；按 §9.1 契约应由 Schema 生成、请求按 Schema 校验，这是主线迁插件的工作，超出第 24 项。负责人 2026-12-01 按推荐批准按类冻结并登记豁免（D194）。第 25 项又给 api 的 pom 加了门禁（D202）：api 的 pom 和父 pom 在 test 范围之外只许依赖 runtime-sdk-api。25g 删去了没用到的 12 处；余下的是上面这些注解要用的库，和父 pom 给每个模块的 provided Lombok（booking-api、identity-api 只有这一项）。现在删掉，要先去掉这些注解，或者把父 pom 的 Lombok 挪进用到它的各个模块；负责人 2026-12-04 按推荐批准按模块冻结，补进本豁免（D202）。根 3.5.0 按 RFC-017 把这两项写成 MANIFEST-032（plugin-api 的依赖是闭合清单，只提供注解的库也算）和红线 A-28，这些用法和依赖随之也违反它们；本豁免随 3.5.0 生效补上这两条规则，范围和退出条件不变（RFC-017 §3，D211）。",
+      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类，也不许接触运行时一侧。企业仓 12 个 api 里 10 个是旧写法：DTO 和请求类用 Lombok 生成代码，请求类用 Bean Validation 的注解校验，Swagger 的 @Schema 写接口文档，Jackson 的 @JsonFormat、@JsonInclude 定日期格式和空值；compliance-api 两个服务接口用的 Spring Data 分页已在 24e 改用 L2A 的分页（D193）。现在去掉这些注解会改变已部署端点的输入校验、日期格式、空值和 API 文档（10 个模块里 7 个在主机里）；按 §9.1 契约应由 Schema 生成、请求按 Schema 校验，这是主线迁插件的工作，超出第 24 项。负责人 2026-12-01 按推荐批准按类冻结并登记豁免（D194）。第 25 项又给 api 的 pom 加了门禁（D202）：api 的 pom 和父 pom 在 test 范围之外只许依赖 runtime-sdk-api。25g 删去了没用到的 12 处；余下的是上面这些注解要用的库，和父 pom 给每个模块的 provided Lombok（booking-api、identity-api 只有这一项）。现在删掉，要先去掉这些注解，或者把父 pom 的 Lombok 挪进用到它的各个模块；负责人 2026-12-04 按推荐批准按模块冻结，补进本豁免（D202）。根 3.5.0 按 RFC-017 把这两项写成 MANIFEST-032（plugin-api 的依赖是闭合清单，只提供注解的库也算）和红线 A-28，这些用法和依赖随之也违反它们；本豁免随 3.5.0 生效补上这两条规则，范围和退出条件不变（RFC-017 §3，D211）。2026-12-12 intake-api 的 3 个事件类和 storage-api 的 AvatarUploadedEvent 随第 40 项 40d-1 删除，清单从 62 个类减到 58 个（D258）；文字的改动由 D258 批准。",
       "risk": "这些插件的契约不由 Schema 生成：字段、校验、日期格式和空值写在 Java 注解里，别的端（TypeScript、Kotlin）的 DTO 可能与它们走样（§9.1）；请求的校验写在 Bean Validation 的注解里，不由 Dispatcher 按 Schema 做（MANIFEST-024）；这些 api 的 pom 在 compile 范围声明 Bean Validation、Swagger、Jackson 注解，照样传给每个调用方，门禁只拦清单之外的依赖；ArchUnit 读不到只写在类型实参上的注解（List<@NotBlank String>），声明了 Bean Validation 的 9 个模块里新写这种用法，守卫和门禁都拦不住；清单上的类里新加的同类用法，守卫查不到。",
       "compensatingControls": [
         "每份清单只对 onlyContractTypes 一条规则有效，只减不增：清单之外的类、别的插件 api 模块的任何类用 JDK、L2A 契约和本模块之外的类型（框架、第三方库、别的插件的契约），都让构建失败（ApiContractRule，第 24 项 24b）",
@@ -357,8 +357,8 @@
       "exitCriteria": "主线把这些插件的契约改为由 Schema 生成（§9.1、LAYER-004）：DTO、请求和事件是生成的记录，只用 JDK 和 L2A，请求按 Schema 由 Dispatcher 校验；api 的 pom 和父 pom 在 test 范围之外只声明 runtime-sdk-api（父 pom 的 provided Lombok 改由用到它的模块自己声明）；各模块的两份清单清空并删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194; user-authorization:2026-12-04:standard-link-queue-item-25-d202; user-authorization:2026-12-06:standard-link-queue-item-26-d211",
-        "approvedAt": "2026-12-06T16:44:09+09:00"
+        "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194; user-authorization:2026-12-04:standard-link-queue-item-25-d202; user-authorization:2026-12-06:standard-link-queue-item-26-d211; user-authorization:2026-12-12:standard-link-queue-item-40-d258",
+        "approvedAt": "2026-12-12T18:29:21+09:00"
       }
     },
     {
@@ -453,7 +453,7 @@
     },
     {
       "id": "EX-2026-018",
-      "title": "事件的旧发布路径收下集成事件时不按 Schema 校验：主机的直连总线，在企业仓旧插件迁到清单之前保留",
+      "title": "事件的旧发布路径收下集成事件时不按 Schema 校验：主机的直连总线，在第 40 项 40d-3 删除它之前保留",
       "ruleIds": [
         "BRX-RS-MESSAGE-032",
         "BRX-RS-MESSAGE-033",
@@ -461,24 +461,23 @@
       ],
       "artifacts": [
         "brix infra-adapter-kafka-core 的 KafkaEventBusCapability：主机的直连总线，独立主机里不带限定注入的 EventBusCapability 就是它（插件的 Owner 总线 ownerOutboxEventBus 不作缺省候选）。它拒收插件清单声明过的类型和领域事件，别的集成事件不核 Schema，照 BEST_EFFORT 写进事件类型的主题；载荷由平台编解码写出并量大小（第 36 项 36b，第 37 项 37d）",
-        "经直连总线发布的企业仓旧插件（没有 plugin-manifest.yaml，EX-2026-015）：case-core 的 CaseCreated，compliance-core 的 ComplianceCheckCompleted、ScriptTemplatePublished，messenger-core 的 MessageSent、MessageRead，storage-core 的 AvatarUploaded。事件类在各自的 api 模块，都是旧式事件（没有 payload()，事件本身就是载荷），MessageSent、MessageRead 带 LocalDateTime；compliance 不在主机 jar 里",
         "brix platform-tenant 的 PrincipalAdmissionServiceImpl：注入不带限定的 EventBusCapability（即直连总线）发 PrincipalJoined，platform-tenant 的清单没有声明这个类型；两仓主代码里没有调用 admit() 的地方，现在不发"
       ],
-      "owner": "infra-adapter-kafka-core / platform-tenant / app-case / app-compliance / app-messenger / app-storage",
-      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。2026-12-12 两条开发用总线随第 40 项 40c 删除（D249、D256），本条只剩直连总线；文字的改动由 D256 批准。",
-      "risk": "这 6 种事件不按 Schema 核：字段缺了、写错或类型不对照样发出，到订阅方才发现（两仓没有清单订阅它们），MessageSent、MessageRead 的 LocalDateTime 写成没有时区偏移的日期时间；直连总线也照收别的未声明的集成事件，例如有人调了 PrincipalAdmissionService。",
+      "owner": "infra-adapter-kafka-core / platform-tenant",
+      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。2026-12-12 两条开发用总线随第 40 项 40c 删除（D249、D256），本条只剩直连总线；文字的改动由 D256 批准。2026-12-12 企业仓旧插件的 6 处发布连同事件类随 40d-1 删除（D257、D258），两仓主代码里经直连总线发布的只剩 PrincipalAdmissionService，它没有调用方；文字的改动由 D258 批准。",
+      "risk": "直连总线还在，独立主机里不带限定注入的 EventBusCapability 就是它：主代码里新写一处这样的注入，发出的集成事件不按 Schema 核，字段缺了、写错或类型不对照样发出，到订阅方才发现。两仓主代码里现在没有经它发布的地方（PrincipalAdmissionService 没有调用方）。",
       "compensatingControls": [
         "直连总线拒收插件清单声明过的类型（event.undeclared）和领域事件（event.invalid）：插件声明的事件只能经它的 Owner 总线发，在那里按 Schema 校验（第 37 项 37b、37c）",
         "直连总线用平台编解码 MessagePayloads 写载荷，超过 262,144 字节的以 event.payload_too_large 拒绝，写不出或读不回的以 event.payload_invalid 拒绝（第 36 项 36b，第 37 项 37b、37d）",
-        "旧插件不会变多：scripts/guard-profiles-legacy.txt 只减不增，插件根下有主代码的新模块要写进 plugin-manifest.yaml，否则门禁失败（EX-2026-015 的补偿控制）",
+        "插件档案的 NoLegacyEventBusRule：企业仓 9 个旧插件 core 的旧调用名单随 40d-1 清空删除，跑插件档案的模块里任何类调 RuntimeContext.getEventBus() 都让构建失败",
         "PrincipalAdmissionService 没有调用方"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "主线把 case、compliance、messenger、storage 迁到 plugin-manifest.yaml（同 EX-2026-015），这 6 种事件在清单的 events.publishes 里声明 Schema，经插件的 Owner 总线发布；platform-tenant 删去 PrincipalAdmissionService，或改经它的 Owner 总线并在清单里声明 PrincipalJoined；之后直连总线删除，或者改为按 MESSAGE-032～MESSAGE-034 写、核、量之后才收事件；本豁免移除。",
+      "exitCriteria": "platform-tenant 删去 PrincipalAdmissionService（40d-2）；之后直连总线 KafkaEventBusCapability 删除，主机里的 EventBusCapability 只有插件的 Owner 总线（40d-3，D257、D259）；本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247; user-authorization:2026-12-12:standard-link-queue-item-40-d256",
-        "approvedAt": "2026-12-12T17:10:48+09:00"
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247; user-authorization:2026-12-12:standard-link-queue-item-40-d256; user-authorization:2026-12-12:standard-link-queue-item-40-d258",
+        "approvedAt": "2026-12-12T18:29:21+09:00"
       }
     },
     {

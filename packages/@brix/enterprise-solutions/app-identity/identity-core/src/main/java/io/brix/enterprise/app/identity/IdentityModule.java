@@ -129,9 +129,6 @@ public class IdentityModule extends AbstractModule {
      * 验证必需能力是否可用
      */
     private void validateRequiredCapabilities(RuntimeContext context) {
-        if (context.getEventBus() == null) {
-            throw new IllegalStateException("必需能力 EventBusCapability 不可用");
-        }
         if (context.getStateStore() == null) {
             throw new IllegalStateException("必需能力 StateStoreCapability 不可用");
         }

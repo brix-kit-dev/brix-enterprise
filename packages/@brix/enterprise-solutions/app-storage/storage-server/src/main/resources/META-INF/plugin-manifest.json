@@ -56,7 +56,7 @@
   },
   
   "capabilities": {
-    "required": ["EventBusCapability", "StateStoreCapability", "HttpCapability", "FileStorageCapability"],
+    "required": ["StateStoreCapability", "HttpCapability", "FileStorageCapability"],
     "optional": ["ImageProcessingCapability", "VideoProcessing"]
   },
   

@@ -123,7 +123,6 @@ public class AvatarController {
      *   <li>验证文件已上传到对象存储</li>
      *   <li>生成多尺寸缩略图</li>
      *   <li>更新用户头像URL</li>
-     *   <li>发布AvatarUploadedEvent事件</li>
      * </ol>
      * 
      * @param request 确认请求

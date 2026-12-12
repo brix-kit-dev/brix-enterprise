@@ -10,4 +10,3 @@ io.brix.enterprise.app.storage.dto.FileMetadataDTO
 io.brix.enterprise.app.storage.dto.PresignedUploadResponse
 io.brix.enterprise.app.storage.dto.UploadRequest
 io.brix.enterprise.app.storage.dto.UploadResponse
-io.brix.enterprise.app.storage.event.AvatarUploadedEvent

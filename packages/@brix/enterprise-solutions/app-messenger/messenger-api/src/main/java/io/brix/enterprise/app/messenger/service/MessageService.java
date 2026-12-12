@@ -52,7 +52,6 @@ public interface MessageService {
      * 发送消息
      * 
      * <p>支持直接指定内容发送，或使用模板发送。
-     * 发送成功后会发布 MessageSentEvent 事件。
      * 
      * @param tenantId 租户ID
      * @param senderId 发送者ID
@@ -114,7 +113,7 @@ public interface MessageService {
     /**
      * 标记消息为已读
      * 
-     * <p>将指定消息标记为已读状态，并发布 MessageReadEvent 事件。
+     * <p>将指定消息标记为已读状态。
      * 
      * @param messageId 消息ID
      * @param readerId  读取者ID（必须是消息接收者）

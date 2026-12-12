@@ -9,9 +9,6 @@ io.brix.enterprise.app.intake.api.dto.IntakeReviewStatus
 io.brix.enterprise.app.intake.api.dto.IntakeTaskDTO
 io.brix.enterprise.app.intake.api.dto.IntakeTaskPriority
 io.brix.enterprise.app.intake.api.dto.IntakeTaskStatus
-io.brix.enterprise.app.intake.api.event.IntakeDocumentSubmittedEvent
-io.brix.enterprise.app.intake.api.event.IntakeTaskCompletedEvent
-io.brix.enterprise.app.intake.api.event.IntakeTaskCreatedEvent
 io.brix.enterprise.app.intake.api.request.CreateChecklistItemRequest
 io.brix.enterprise.app.intake.api.request.CreateIntakeTaskRequest
 io.brix.enterprise.app.intake.api.request.ReviewDocumentRequest
