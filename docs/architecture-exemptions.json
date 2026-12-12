@@ -460,24 +460,23 @@
         "BRX-RS-MESSAGE-034"
       ],
       "artifacts": [
-        "brix infra-adapter-kafka-core 的 KafkaEventBusCapability：主机的直连总线，独立主机里不带限定注入的 EventBusCapability 就是它（插件的 Owner 总线 ownerOutboxEventBus 不作缺省候选）。它拒收插件清单声明过的类型和领域事件，别的集成事件不核 Schema，照 BEST_EFFORT 写进事件类型的主题；载荷由平台编解码写出并量大小（第 36 项 36b，第 37 项 37d）",
-        "brix platform-tenant 的 PrincipalAdmissionServiceImpl：注入不带限定的 EventBusCapability（即直连总线）发 PrincipalJoined，platform-tenant 的清单没有声明这个类型；两仓主代码里没有调用 admit() 的地方，现在不发"
+        "brix infra-adapter-kafka-core 的 KafkaEventBusCapability：主机的直连总线，独立主机里不带限定注入的 EventBusCapability 就是它（插件的 Owner 总线 ownerOutboxEventBus 不作缺省候选）。它拒收插件清单声明过的类型和领域事件，别的集成事件不核 Schema，照 BEST_EFFORT 写进事件类型的主题；载荷由平台编解码写出并量大小（第 36 项 36b，第 37 项 37d）"
       ],
-      "owner": "infra-adapter-kafka-core / platform-tenant",
-      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。2026-12-12 两条开发用总线随第 40 项 40c 删除（D249、D256），本条只剩直连总线；文字的改动由 D256 批准。2026-12-12 企业仓旧插件的 6 处发布连同事件类随 40d-1 删除（D257、D258），两仓主代码里经直连总线发布的只剩 PrincipalAdmissionService，它没有调用方；文字的改动由 D258 批准。",
-      "risk": "直连总线还在，独立主机里不带限定注入的 EventBusCapability 就是它：主代码里新写一处这样的注入，发出的集成事件不按 Schema 核，字段缺了、写错或类型不对照样发出，到订阅方才发现。两仓主代码里现在没有经它发布的地方（PrincipalAdmissionService 没有调用方）。",
+      "owner": "infra-adapter-kafka-core",
+      "reason": "根 3.6.0 按 RFC-019 写定：Runtime 在接受一条集成事件之前，按发布方清单为该事件类型声明的 Schema 校验载荷，每个发布都要声明 Schema（MESSAGE-033）；载荷按 Runtime 的固定规则写，主机的 JSON 配置不参与（MESSAGE-032）；大小不超过 262,144 字节（MESSAGE-034）。插件的 Owner 总线已经这样做（第 37 项 37c、37d）。直连总线留给还不是运行时托管插件的模块（Kafka 设计方案 §5）：它们没有清单，发的事件没有声明的 Schema，无从核起；直连总线已经用平台编解码写载荷、量大小（36b、37d）。给旧插件写清单是主线迁插件的工作（同 EX-2026-015）。§10.181 定下 3.6.0 生效时照 D129 给 MESSAGE-033 登记豁免、退出条件同 EX-2026-015；负责人 2026-12-11 选按总线新登一条，含这三条总线（第 37 项 37h-1）；条目文字由 D247 批准。2026-12-12 两条开发用总线随第 40 项 40c 删除（D249、D256），本条只剩直连总线；文字的改动由 D256 批准。2026-12-12 企业仓旧插件的 6 处发布连同事件类随 40d-1 删除（D257、D258），两仓主代码里经直连总线发布的只剩 PrincipalAdmissionService，它没有调用方；文字的改动由 D258 批准。2026-12-12 platform-tenant 的 PrincipalAdmissionService 随 40d-2 删除（D257），两仓主代码里没有经直连总线发布的地方；runtime-sdk-api 里取它的 getEventBus() 和 AbstractModule 经它发事件的方法标弃用，4.0.0 删（D251）；文字的改动由 D257 批准。",
+      "risk": "直连总线还在，独立主机里不带限定注入的 EventBusCapability 就是它：主代码里新写一处这样的注入，发出的集成事件不按 Schema 核，字段缺了、写错或类型不对照样发出，到订阅方才发现。两仓主代码里现在没有经它发布的地方，也没有不带限定注入它的地方（PrincipalAdmissionService 随 40d-2 删除）。",
       "compensatingControls": [
         "直连总线拒收插件清单声明过的类型（event.undeclared）和领域事件（event.invalid）：插件声明的事件只能经它的 Owner 总线发，在那里按 Schema 校验（第 37 项 37b、37c）",
         "直连总线用平台编解码 MessagePayloads 写载荷，超过 262,144 字节的以 event.payload_too_large 拒绝，写不出或读不回的以 event.payload_invalid 拒绝（第 36 项 36b，第 37 项 37b、37d）",
         "插件档案的 NoLegacyEventBusRule：企业仓 9 个旧插件 core 的旧调用名单随 40d-1 清空删除，跑插件档案的模块里任何类调 RuntimeContext.getEventBus() 都让构建失败",
-        "PrincipalAdmissionService 没有调用方"
+        "runtime-sdk-api 的 RuntimeContext.getEventBus()、Host.getEventBus() 和 AbstractModule 的 getEventBus()、publishEvent、publishIntegrationEvent 标弃用（3.3.0 起，4.0.0 删），调用处编译时有 removal 警告（40d-2，D251）"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "platform-tenant 删去 PrincipalAdmissionService（40d-2）；之后直连总线 KafkaEventBusCapability 删除，主机里的 EventBusCapability 只有插件的 Owner 总线（40d-3，D257、D259）；本豁免移除。",
+      "exitCriteria": "直连总线 KafkaEventBusCapability 删除，主机里的 EventBusCapability 只有插件的 Owner 总线（40d-3，D257、D259）；本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247; user-authorization:2026-12-12:standard-link-queue-item-40-d256; user-authorization:2026-12-12:standard-link-queue-item-40-d258",
-        "approvedAt": "2026-12-12T18:29:21+09:00"
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247; user-authorization:2026-12-12:standard-link-queue-item-40-d256; user-authorization:2026-12-12:standard-link-queue-item-40-d258; user-authorization:2026-12-12:standard-link-queue-item-40-d257",
+        "approvedAt": "2026-12-12T19:58:38+09:00"
       }
     },
     {
