@@ -1,7 +1,7 @@
 # RFC-001：运行壳持久化抽象与数据库可移植性（Draft）
 
 > **文档类型**：RFC（根蓝图修订提案）
-> **状态**：已并入根蓝图 v3.1.0（Architecture Frozen，自 2026-10-21 生效），条款以 v3.1.0 正文为准；本文保留为决策背景，**不指导施工**
+> **状态**：已并入根蓝图 v3.1.0（Architecture Frozen，自 2026-10-21 生效），条款以 ACTIVE 根蓝图的正文为准；本文保留为决策背景，**不指导施工**
 > **起草日期**：2026-10-21
 > **依据基线**：runtime-shell 3.0.10（ACTIVE）；相关专项 multi-tenant 4.0、super-admin 3.0（ACTIVE）
 > **拟修订**：根蓝图 §4.7 Persistence 行、§7.1–§7.4、`BRX-RS-DATA-007`、红线 A-8 / A-13 / A-15 的证明方式；弃用 L2A `DatabaseCapability`；新增 `BRX-RS-DATA-020`～`BRX-RS-DATA-040`、红线 A-27

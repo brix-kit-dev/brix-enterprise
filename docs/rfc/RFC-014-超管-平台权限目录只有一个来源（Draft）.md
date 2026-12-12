@@ -1,7 +1,7 @@
 # RFC-014：平台权限目录只有一个来源（Draft）
 
 > **文档类型**：RFC（super-admin Minor 修订的提案；不修订根蓝图和其他专项）
-> **状态**：Draft。2026-11-19 负责人按推荐批准[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md) §10.100 的 D156～D161，本 RFC 按 D161 起草。正式审批（architecture-committee、security、SRE）随 super-admin 下一版（方案 §11.1 待办"下次出 super-admin 新版本时"）。批准前**不指导施工**；施工依据仍是 super-admin 5.0.0，单向门队列第 18 项按 5.0.0 现有条款施工（§3）
+> **状态**：Draft。2026-11-19 负责人按推荐批准[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md) §10.100 的 D156～D161，本 RFC 按 D161 起草。正式审批（architecture-committee、security、SRE）随 super-admin 下一版（方案 §11.1 待办"下次出 super-admin 新版本时"）。批准前**不指导施工**；施工依据仍是 ACTIVE 的 super-admin 专项，单向门队列第 18 项按 5.0.0 现有条款施工（§3）
 > **起草日期**：2026-11-19
 > **依据基线**：runtime-shell 3.4.0（ACTIVE 根蓝图）；super-admin 5.0.0（ACTIVE，`rebaseRequired=true`）、identity-auth 1.1.0、frontend 1.2.2、multi-tenant 5.1.4（ACTIVE）
 > **来源**：标准链路收尾方案 §10.46 第 6 项、§10.47 第 6 项、§10.100（D156～D161）、§11.1 单向门队列第 18 项；[RFC-003](RFC-003-多租户-租户最小RBAC授权模型（Draft）.md) Q8

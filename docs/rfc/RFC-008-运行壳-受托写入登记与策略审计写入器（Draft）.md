@@ -1,7 +1,7 @@
 # RFC-008：受托写入登记与 Runtime 策略审计写入器（Draft）
 
 > **文档类型**：RFC（根级 Minor RFC，按根 §12.2"新增向后兼容的 Manifest"）
-> **状态**：已批准（2026-10-28，architecture-committee、security、SRE，决定记录 `user-authorization:2026-10-28:rfc-008`）。条款已并入根蓝图 v3.3.0；本文是决策背景，**不指导施工**，施工依据是根蓝图 v3.3.0 与设计方案
+> **状态**：已批准（2026-10-28，architecture-committee、security、SRE，决定记录 `user-authorization:2026-10-28:rfc-008`）。条款已并入根蓝图 v3.3.0；本文是决策背景，**不指导施工**，施工依据是 ACTIVE 根蓝图与设计方案
 > **起草日期**：2026-10-28
 > **依据基线**：runtime-shell 3.2.0（ACTIVE 根蓝图）；super-admin 4.0、multi-tenant 5.1.2（ACTIVE，`rebaseRequired=true`）；identity-auth 1.0、frontend 1.2（ACTIVE）
 > **来源**：[平台审计 Owner 拆分与策略使用审计设计方案](../archived/v4.0-平台超管-平台审计Owner拆分与策略使用审计-设计方案.md) §8 R1。§7 的 D1～D6 已于 2026-10-28 由负责人确认按推荐项执行（D1 选路线 D）
