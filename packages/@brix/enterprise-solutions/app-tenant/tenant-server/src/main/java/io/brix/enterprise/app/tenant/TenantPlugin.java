@@ -23,7 +23,6 @@ import io.runtime.sdk.capability.NotificationCapability;
 import io.runtime.sdk.plugin.BrixHealth;
 import io.runtime.sdk.plugin.BrixPlugin;
 import io.runtime.sdk.plugin.EndpointHandler;
-import io.runtime.sdk.plugin.EndpointHandlingException;
 import io.runtime.sdk.plugin.EndpointInvocation;
 import io.runtime.sdk.plugin.EndpointResponse;
 import io.runtime.sdk.plugin.PluginBootstrapContext;
@@ -38,6 +37,10 @@ import io.runtime.sdk.plugin.PluginContext;
  * it never reads platform implementations, Host code, Spring containers, or
  * runtime internals.</p>
  *
+ * <p>Its expected failures are {@link TenantEndpointException}s, whose codes declare a category, so the runtime
+ * answers them by category; what the tenant service refused stays their cause (standard-link queue item 39, 39e,
+ * D265).</p>
+ *
  * @author Brix Platform Team
  * @since 3.0.10
  */
@@ -50,12 +53,6 @@ public final class TenantPlugin implements BrixPlugin {
     static final String ENDPOINT_TENANT_ACTIVATE = "tenant.activate";
     static final String ENDPOINT_TENANT_SUSPEND = "tenant.suspend";
     static final String ENDPOINT_TENANT_MEMBERS = "tenant.members";
-    private static final String ERROR_REQUEST_REQUIRED = "TENANT_REQUEST_REQUIRED";
-    private static final String ERROR_REQUEST_INVALID = "TENANT_REQUEST_INVALID";
-    private static final String ERROR_PATH_INVALID = "TENANT_PATH_INVALID";
-    private static final String ERROR_PATH_REQUIRED = "TENANT_PATH_REQUIRED";
-    private static final String ERROR_NOT_FOUND = "TENANT_NOT_FOUND";
-    private static final String ERROR_ALREADY_EXISTS = "TENANT_ALREADY_EXISTS";
 
     private volatile boolean started;
     private volatile boolean notificationAvailable;
@@ -169,7 +166,7 @@ public final class TenantPlugin implements BrixPlugin {
 
     private CreateTenantRequest createRequest(Object body) {
         if (body == null) {
-            throw new EndpointHandlingException(400, ERROR_REQUEST_REQUIRED, "Tenant create request body is required");
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_REQUEST_REQUIRED);
         }
         try {
             if (body instanceof CreateTenantRequest request) {
@@ -178,7 +175,7 @@ public final class TenantPlugin implements BrixPlugin {
             return objectMapper.convertValue(body, CreateTenantRequest.class);
         } catch (IllegalArgumentException | JacksonException e) {
             // Jackson 3 reports conversion failures as (unchecked) JacksonException
-            throw new EndpointHandlingException(400, ERROR_REQUEST_INVALID, "Tenant create request body is invalid");
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_REQUEST_INVALID, e);
         }
     }
 
@@ -187,14 +184,14 @@ public final class TenantPlugin implements BrixPlugin {
         try {
             return Long.valueOf(value);
         } catch (NumberFormatException e) {
-            throw new EndpointHandlingException(400, ERROR_PATH_INVALID, name + " must be a number");
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_PATH_INVALID, e);
         }
     }
 
     private String pathText(EndpointInvocation<Object> invocation, String name) {
         String value = invocation.pathVariables().get(name);
         if (value == null || value.isBlank()) {
-            throw new EndpointHandlingException(400, ERROR_PATH_REQUIRED, name + " path variable is required");
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_PATH_REQUIRED);
         }
         return value;
     }
@@ -203,11 +200,11 @@ public final class TenantPlugin implements BrixPlugin {
         try {
             return call.invoke();
         } catch (TenantRecordNotFoundException e) {
-            throw new EndpointHandlingException(404, ERROR_NOT_FOUND, e.getMessage());
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_NOT_FOUND, e);
         } catch (TenantAlreadyExistsException e) {
-            throw new EndpointHandlingException(409, ERROR_ALREADY_EXISTS, e.getMessage());
-        } catch (java.lang.IllegalArgumentException e) {
-            throw new EndpointHandlingException(400, ERROR_REQUEST_INVALID, e.getMessage());
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_ALREADY_EXISTS, e);
+        } catch (IllegalArgumentException e) {
+            throw new TenantEndpointException(TenantEndpointException.Code.TENANT_REQUEST_INVALID, e);
         }
     }
 

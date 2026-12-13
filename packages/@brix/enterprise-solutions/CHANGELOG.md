@@ -5,6 +5,22 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.0.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 变更
+
+#### tenant (租户管理)
+- **tenant-server**: 端点的预期失败改为声明了类别的 `BrixException`（标准链路单向门队列第 39 项 39e，D265）：运行时按类别回答，状态不变；回答的消息就是码，租户服务的异常留作原因、不再回给调用方。码的新旧对照：
+  - `TENANT_REQUEST_REQUIRED` → `brix-app-tenant.tenant_request_required`（INVALID，400）
+  - `TENANT_REQUEST_INVALID` → `brix-app-tenant.tenant_request_invalid`（INVALID，400）
+  - `TENANT_PATH_INVALID` → `brix-app-tenant.tenant_path_invalid`（INVALID，400）
+  - `TENANT_PATH_REQUIRED` → `brix-app-tenant.tenant_path_required`（INVALID，400）
+  - `TENANT_NOT_FOUND` → `brix-app-tenant.tenant_not_found`（NOT_FOUND，404）
+  - `TENANT_ALREADY_EXISTS` → `brix-app-tenant.tenant_already_exists`（CONFLICT，409）
+- app-tenant 不在主机里：它的插件清单还是旧写法，当前的运行时会拒绝它，要等按当前 Schema 重写（运行壳标准链路收尾方案的待办）。
+
+---
+
 ## [3.2.0] - 2026-02-13
 
 ### 新增
