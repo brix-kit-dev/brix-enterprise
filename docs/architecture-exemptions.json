@@ -479,7 +479,7 @@
     },
     {
       "id": "EX-2026-020",
-      "title": "平台的 Handler 经 EndpointHandlingException 自己写 HTTP 状态和大写的码，Dispatcher 的访问拒绝码也是大写的，在单向门队列第 39 项做完之前保留",
+      "title": "平台的 Handler 经 EndpointHandlingException 自己写 HTTP 状态和大写的码，在单向门队列第 39 项做完之前保留",
       "ruleIds": [
         "BRX-RS-MANIFEST-021",
         "BRX-RS-ERROR-012",
@@ -487,27 +487,27 @@
         "BRX-RS-ERROR-019"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）的 io.runtime.sdk.plugin.EndpointHandlingException（3.0.10 起公开）：普通的 RuntimeException，不是 BrixException，抛出的一方自己给 4xx 或 5xx 的状态和码；Dispatcher 照它给的状态、码和消息回答，不经类别",
+        "brix runtime-sdk-api（L2A）的 io.runtime.sdk.plugin.EndpointHandlingException（3.0.10 起公开）：普通的 RuntimeException，不是 BrixException，抛出的一方自己给 4xx 或 5xx 的状态和码；Dispatcher 照它给的状态、码和消息回答，不经类别；3.3.0 起标弃用、4.0.0 删（39b，D264）",
         "brix platform-admin 13 个类（10 个 Handler，辅助类 PlatformEndpointErrors、PlatformOperationAudit、PlatformOperationalInvocationSupport）经它答 400、401、403、404、409、422、423、503；platform-tenant 3 个类（2 个 Handler，辅助类 PlatformTenantEndpointErrors）答 400、401、403、404、409、503。码是大写的，如 TENANT_NOT_FOUND、FIRST_OWNER_INVITATION_EXISTS；PlatformEndpointErrors、PlatformTenantEndpointErrors 里写着自己的\"码 → 状态\"表；422、423 不在 ERROR-018 的表里",
         "brix-enterprise app-tenant 的 TenantPlugin（tenant-server）经它答 400、404、409，码是 TENANT_REQUEST_REQUIRED 等 6 个大写的码；app-tenant 不在主机 jar 里",
-        "brix runtime-orchestrator（L2B）的 EndpointAccessDeniedException 继承它，Dispatcher 的访问拒绝用 5 个大写的码：ENDPOINT_AUTHENTICATION_REQUIRED、ENDPOINT_TOKEN_NOT_ACCEPTED、ENDPOINT_TENANT_CONTEXT_REQUIRED、ENDPOINT_TENANT_CONTEXT_FORBIDDEN、ENDPOINT_PERMISSION_DENIED（Dispatcher 自己的拒绝不经类别，ERROR-019 第 3 项；码的写法不合 ERROR-012）",
         "按这些码分支或断言的调用方：brix infra-adapter-identity-provider 的 DispatcherInvitationAcceptance 按 TENANT_NOT_PENDING_ACTIVATION、FIRST_OWNER_ALREADY_EXISTS、FIRST_OWNER_INVITATION_EMAIL_MISMATCH 分支；一次性回归的 e2e_platform_ops_audit.cjs、e2e_bootstrap.cjs 断言这些码"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator / platform-admin / platform-tenant / infra-adapter-identity-provider / app-tenant",
-      "reason": "根 §5.4（MANIFEST-021）要求 Handler 的预期失败抛稳定的 BrixException，不自行写 HTTP 状态；ERROR-012 要求码写成 {capability}.{reason}。根 3.6.0 按 RFC-020 又写定每个码属于八个类别之一，调用方能引起的码要声明类别（ERROR-018 第 1 项），Handler 的 BrixException 按类别答状态（ERROR-019）。这几处在这之前就这样写：第 37 项 37e 起草 RFC-020 时发现平台两个模块和 Dispatcher 的码（§10.185 第 5 项），37h-1 盘点时又发现企业仓 app-tenant 也这样写。改码和状态，身份提供方的邀请接受流程和一次性回归都要跟着改，按插线板规则排为单向门队列第 39 项，开工时先调查各码的名字和类别，401、422、423 要不要经根级 RFC 加类别。RFC-020 写明它不改这一处，当时也没有登记豁免；根 GOVERNANCE-015 要求未关闭的偏差都在有期限的豁免清单里，负责人 2026-12-11 选随 3.6.0 生效登记本豁免，到第 39 项做完（第 37 项 37h-1）；条目文字由 D247 批准。",
-      "risk": "调用方从这些端点拿到的状态不由类别决定：同一种失败在这里和别的端点答的状态可能不同，401、422、423 没有对应的类别；回答带抛出方写的消息；大写的码不合错误目录的写法，改名时按码分支的调用方要跟着改，越晚改，按它们写判断的调用方越多；守卫不拦 EndpointHandlingException，新写的 Handler 也能照这样写。",
+      "reason": "根 §5.4（MANIFEST-021）要求 Handler 的预期失败抛稳定的 BrixException，不自行写 HTTP 状态；ERROR-012 要求码写成 {capability}.{reason}。根 3.6.0 按 RFC-020 又写定每个码属于八个类别之一，调用方能引起的码要声明类别（ERROR-018 第 1 项），Handler 的 BrixException 按类别答状态（ERROR-019）。这几处在这之前就这样写：第 37 项 37e 起草 RFC-020 时发现平台两个模块和 Dispatcher 的码（§10.185 第 5 项），37h-1 盘点时又发现企业仓 app-tenant 也这样写。改码和状态，身份提供方的邀请接受流程和一次性回归都要跟着改，按插线板规则排为单向门队列第 39 项，开工时先调查各码的名字和类别，401、422、423 要不要经根级 RFC 加类别。RFC-020 写明它不改这一处，当时也没有登记豁免；根 GOVERNANCE-015 要求未关闭的偏差都在有期限的豁免清单里，负责人 2026-12-11 选随 3.6.0 生效登记本豁免，到第 39 项做完（第 37 项 37h-1）；条目文字由 D247 批准。2026-12-13 Dispatcher 的访问拒绝随第 39 项 39b 改为 5 个小写的 endpoint.* 码（ERROR-012），EndpointAccessDeniedException 不再继承 EndpointHandlingException，幂等的三个拒绝改为声明了类别的 BrixException，状态都不变（Dispatcher 自己的拒绝按 MANIFEST-022 回答，ERROR-019 第 3 项）；EndpointHandlingException 标弃用，3.3.0 起，4.0.0 删（D264）；文字的改动由 D264 批准。",
+      "risk": "调用方从这些端点拿到的状态不由类别决定：同一种失败在这里和别的端点答的状态可能不同，401、422、423 没有对应的类别；回答带抛出方写的消息；大写的码不合错误目录的写法，改名时按码分支的调用方要跟着改，越晚改，按它们写判断的调用方越多；守卫不拦 EndpointHandlingException，新写的 Handler 也能照这样写，只有编译时的 removal 警告。",
       "compensatingControls": [
         "插件的 BrixException 照样按类别答状态（EndpointFailures，RFC-020 §1.2）；两仓插件自己的码只有两个样例插件的 3 个，都声明了类别",
         "EndpointHandlingException 构造时只收 4xx、5xx 的状态，码不能为空",
         "企业仓在主机里的插件不用 EndpointHandlingException：用它的 app-tenant 不在主机 jar 里",
-        "第 39 项做完之前，新写的 Handler 用 BrixException 和声明了类别的码，由评审看"
+        "第 39 项做完之前，新写的 Handler 用 BrixException 和声明了类别的码，由评审看",
+        "EndpointHandlingException 标弃用（3.3.0 起，4.0.0 删），用它的地方编译时有 removal 警告；Dispatcher 自己的拒绝不再用它（39b，D264）"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "单向门队列第 39 项做完：平台两个模块的 Handler 以声明了类别的码抛 BrixException，按类别答状态（401、422、423 归入现有类别，或经根级 RFC 加类别）；Dispatcher 自己的码按 ERROR-012 写；app-tenant 的 TenantPlugin 照同样改，或随主线迁插件删去；EndpointHandlingException 按第 39 项的结论弃用或改写；身份提供方和一次性回归跟着改；本豁免移除。",
+      "exitCriteria": "单向门队列第 39 项做完：平台两个模块的 Handler 以声明了类别的码抛 BrixException，按类别答状态（401、422、423 归入现有类别，或经根级 RFC 加类别）；app-tenant 的 TenantPlugin 照同样改，或随主线迁插件删去；身份提供方和一次性回归跟着改；本豁免移除。",
       "approval": {
         "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247",
-        "approvedAt": "2026-12-11T23:14:08+09:00"
+        "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247; user-authorization:2026-12-13:standard-link-queue-item-39-d264",
+        "approvedAt": "2026-12-13T10:15:48+09:00"
       }
     }
   ]

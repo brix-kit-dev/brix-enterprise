@@ -121,7 +121,7 @@ describe('standalone web runtime auth session storage', () => {
           context: { kind: 'actor', tenantId: '42' },
           permissions: [],
         }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-      : new Response(JSON.stringify({ errorCode: 'ENDPOINT_AUTHENTICATION_REQUIRED' }), {
+      : new Response(JSON.stringify({ errorCode: 'endpoint.authentication_required' }), {
           status: 401, headers: { 'Content-Type': 'application/json' },
         }));
     const navigate = vi.fn();
