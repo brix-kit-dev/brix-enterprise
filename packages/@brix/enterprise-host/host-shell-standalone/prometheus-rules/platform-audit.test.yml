@@ -27,7 +27,7 @@ tests:
               code: persistence.unavailable
             exp_annotations:
               summary: "平台审计写入或查询失败：persistence.unavailable"
-              description: "平台审计 Owner 的事务失败。若是 platform-admin 的操作审计，请求已返回 PLATFORM_AUDIT_WRITE_FAILED，但操作本身已经生效，需要人工补记。到日志中查 event=platform.audit.operation_write_failed。"
+              description: "平台审计 Owner 的事务失败。若是 platform-admin 的操作审计，请求已返回 platform-admin.audit_write_failed，但操作本身已经生效，需要人工补记。到日志中查 event=platform.audit.operation_write_failed。"
       - eval_time: 12m
         alertname: BrixPlatformAuditPersistenceFailure
         exp_alerts: []

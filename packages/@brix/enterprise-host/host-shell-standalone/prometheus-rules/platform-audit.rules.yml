@@ -3,7 +3,7 @@
 # ============================================================
 #
 # 用途：平台审计 Owner 的持久化失败时告警（平台审计设计方案 §14.2 D7）。
-#       platform-admin 的操作审计写不进去时，请求返回 PLATFORM_AUDIT_WRITE_FAILED，
+#       platform-admin 的操作审计写不进去时，请求返回 platform-admin.audit_write_failed，
 #       但目标 Owner 的变更已经提交；审计查询失败同样落在这里。
 # 指标：brix_persistence_owner_failures_total
 #       （Micrometer 计数器 brix.persistence.owner.failures，持久化适配器按 Owner 统计）
@@ -30,4 +30,4 @@ groups:
           category: security
         annotations:
           summary: "平台审计写入或查询失败：{{ $labels.code }}"
-          description: "平台审计 Owner 的事务失败。若是 platform-admin 的操作审计，请求已返回 PLATFORM_AUDIT_WRITE_FAILED，但操作本身已经生效，需要人工补记。到日志中查 event=platform.audit.operation_write_failed。"
+          description: "平台审计 Owner 的事务失败。若是 platform-admin 的操作审计，请求已返回 platform-admin.audit_write_failed，但操作本身已经生效，需要人工补记。到日志中查 event=platform.audit.operation_write_failed。"
