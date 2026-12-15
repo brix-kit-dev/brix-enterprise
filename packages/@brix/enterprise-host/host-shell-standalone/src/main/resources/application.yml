@@ -48,6 +48,10 @@ spring:
       connection-timeout: 30000
 
   jpa:
+    # A request gives its pooled connection back when its transaction ends. At Boot's default (true) a plain controller,
+    # or an audit record written outside a unit of work, keeps the connection until the answer is written, however slowly
+    # the client reads: twenty slow downloads would take the whole pool, and the relay and the consumers with it.
+    open-in-view: false
     hibernate:
       # Schema ownership (root blueprint BRX-RS-DATA-035):
       #   1. Flyway runs FIRST (per-module migrations in infra-adapter-database)
