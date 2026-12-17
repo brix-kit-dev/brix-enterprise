@@ -82,6 +82,7 @@ RFC 是决策背景，不指导施工；已裁决的条款以当前蓝图正文�
 | [architecture-exemptions.json](architecture-exemptions.json) | 临时豁免，到期后校验失败 |
 | [CHANGELOG-runtime-shell.md](CHANGELOG-runtime-shell.md) | 根蓝图变更记录 |
 | [CHANGELOG-architecture-specialized.md](CHANGELOG-architecture-specialized.md) | 专项蓝图变更记录 |
+| [v1.0-独立架构评审标准.md](v1.0-独立架构评审标准.md) | 怎么做独立架构评审：什么时候做、谁来评、达标的底线、固定问题、大厂对照；§12 是评审记录。每次的结论放在 `architecture-reviews/` |
 | `architecture-freeze-evidence/` | 各版本的冻结证据 |
 | `phase0-evidence/` | Phase 0 环境与供应链证据 |
 
