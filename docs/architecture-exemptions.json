@@ -360,6 +360,8 @@
       "artifacts": [
         "45c-1，brix runtime-sdk-api（L2A）的 IdentityAccountCapability：删抽象方法 unlockExpiredLoginLock(Long, Instant)，换成抽象方法 platformLoginLockedUntil(Long)。两个都没有标过弃用：旧方法只对\"登录失败把整个身份锁住\"有意义，那正是本点去掉的；新方法没有安全的默认值，缺省答\"没锁\"等于不锁",
         "45c-1，brix runtime-sdk-api（L2A）的 JwtIssuerCapability.IdentityTokenRequest：多一个必填的 tokenVersion，删不带它的两个构造函数 (Long, String, String) 和 (Long, String, String, String)。没有标过弃用：留着它们就得替调用方猜一个版本，那正是本点修的缺陷",
+        "45c-3，brix runtime-sdk-api（L2A）的 IdentityAccountCapability：删抽象方法 recordFailedLogin(Long, int, int, String)、recordSuccessfulLogin(Long, String) 和记录 LoginFailureRecord，换成抽象方法 decidePlatformLogin(Long, boolean, int, int, String)、completePlatformLogin(Long, String, int, int, String) 和枚举 PlatformLoginDecision。都没有标过弃用：旧方法只记结果，能不能放行由调用方另看，同时来的尝试因此能多试；新方法没有安全的默认值",
+        "45c-3，brix runtime-sdk-api（L2A）的 AuthFlowCapability.MfaVerifyCommand：多一个可以为 null 的 clientIp，删不带它的构造函数 (String, String)。没有标过弃用：留着它，第二步就照旧把登录来源清空。内部契约 brix.internal.platform.auth-flow 随之升 2.0.0（同 D267、D269）",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
