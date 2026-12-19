@@ -139,6 +139,10 @@ brix:
     host-mode: STANDALONE
     fatal-exit-code: ${BRIX_RUNTIME_SHELL_FATAL_EXIT_CODE:70}
     endpoint-deadline-millis: ${BRIX_RUNTIME_ENDPOINT_DEADLINE_MILLIS:30000}
+    # The proxies in front of this host, whose X-Forwarded-For names the caller: IP addresses or ranges of them,
+    # comma-separated. All callers behind a proxy that is not named here count as one: for the limits on requests
+    # and failed logins, in login records and in audits (standard-link plan point 45c-5, D290).
+    trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}
     required-operational-modules:
       - platform-auth-flow
       - platform-admin

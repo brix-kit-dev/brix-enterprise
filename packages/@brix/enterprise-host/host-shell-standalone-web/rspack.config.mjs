@@ -244,12 +244,16 @@ export default defineConfig({
       Pragma: 'no-cache',
       Expires: '0',
     },
+    // xfwd: like any proxy in front of the host, this one adds the address it got the call from to
+    // X-Forwarded-For. Otherwise whoever opens this port directly could write the header and be
+    // whom it likes (standard-link plan point 45c-5, D290).
     proxy: [
       {
         context: ['/api'],
         target: backendUrl,
         changeOrigin: true,
         secure: false,
+        xfwd: true,
       },
       {
         // Identity protocol surface (root BRX-RS-SECURITY-011): hosted login, authorization
@@ -258,6 +262,7 @@ export default defineConfig({
         target: backendUrl,
         changeOrigin: false,
         secure: false,
+        xfwd: true,
       },
     ],
     historyApiFallback: {

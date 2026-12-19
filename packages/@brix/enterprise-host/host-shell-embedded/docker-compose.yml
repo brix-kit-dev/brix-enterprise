@@ -26,9 +26,11 @@ services:
       dockerfile: Dockerfile
     container_name: brix-host-shell-embedded
     ports:
-      - "8082:8082"
+      # 只发布到 IPv4，原因见 host-shell-standalone 的 docker-compose.yml
+      - "0.0.0.0:8082:8082"
     environment:
       - SPRING_PROFILES_ACTIVE=embedded
+      - BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}
       - BRIX_SHELL_EMBEDDED_PARENT_CALLBACK_URL=http://host.docker.internal:8081/webhook
     networks:
       - brix-embedded-network

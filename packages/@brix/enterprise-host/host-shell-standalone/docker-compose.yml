@@ -31,12 +31,16 @@ services:
       dockerfile: Dockerfile
     container_name: brix-host-shell-standalone
     ports:
-      - "8081:8081"
+      # 只发布到 IPv4：经 IPv6 连进来的由 docker-proxy 转手，主机看到的来源是网关，和宿主机上的代理分不开
+      - "0.0.0.0:8081:8081"
     environment:
       - SPRING_PROFILES_ACTIVE=standalone
       - DEBUG=false
       # actuator 在管理端口 9081：监听容器网络，供 Prometheus 抓取和健康检查；不发布到宿主机
       - MANAGEMENT_SERVER_ADDRESS=0.0.0.0
+      # 主机前面的代理，逗号分隔的 IP 或网段。请求次数、登录失败次数、登录记录和审计按它们报的调用方地址算；
+      # 没写进来的代理后面，所有人算作一个。代理在宿主机上时，这里填 brix-network 的网关（见 .env.template）
+      - BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/brix
       - SPRING_DATASOURCE_USERNAME=brix
       # 🔴 安全警告：密码通过 .env 文件或 secrets 管理

@@ -126,6 +126,25 @@ class Phase8HostCompositionContractTest {
             .doesNotContain("BRIX_INFRA_EMAIL_SMTP_CERTIFICATE_HOSTNAME_VALIDATION: \"false\"");
     }
 
+    /**
+     * The host takes a caller's address from the proxies it names, so each of them has to add the address it sees, and
+     * nobody else may come from theirs: a call that comes in over IPv6 has the gateway's address, as a proxy on the
+     * Docker host has (standard-link plan point 45c-5, D290).
+     */
+    @Test
+    void proxiesInFrontOfTheHostAreNamedAndNameTheirCallers() throws IOException {
+        for (String host : new String[] {"host-shell-standalone", "host-shell-embedded"}) {
+            Path dir = MODULE_DIR.resolve("../" + host).normalize();
+            assertThat(read(dir.resolve("src/main/resources/application.yml")))
+                .contains("trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}");
+            assertThat(read(dir.resolve("docker-compose.yml")))
+                .contains("- BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}")
+                .containsPattern("ports:\\R(\\s*#.*\\R)*\\s*- \"\\d+(\\.\\d+){3}:808[12]:808[12]\"");
+        }
+        String devServer = read(MODULE_DIR.resolve("../host-shell-standalone-web/rspack.config.mjs").normalize());
+        assertThat(devServer.split("target: backendUrl,", -1)).hasSameSizeAs(devServer.split("xfwd: true,", -1));
+    }
+
     @Test
     void remoteDeployScriptsUseSingleRedactedE2EPath() throws IOException {
         String first = read(REMOTE_DEPLOY_DIR.resolve("_full_admin_test.sh"));
