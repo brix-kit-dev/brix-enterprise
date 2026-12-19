@@ -23,7 +23,6 @@ on:
     paths:
       - 'packages/@brix/enterprise-host/**'
       - 'packages/@brix/enterprise-solutions/app-tenant/**'
-      - 'packages/@brix/enterprise-solutions/app-identity/**'
       - 'e2e-tests/super-admin/**'
       - '.github/workflows/e2e.yml'
   schedule:

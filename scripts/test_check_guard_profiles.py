@@ -1,4 +1,4 @@
-"""Tests for the plugin module check (standard-link plan queue item 25, D196-D198, D200, D202), after brix's
+"""Tests for the plugin module check (standard-link plan queue item 25, D196, D197, D200, D202), after brix's
 RepositoryGuardProfilesTest, and for the test jars' check (standard-link plan D253)."""
 
 from __future__ import annotations
@@ -23,7 +23,6 @@ REPOSITORY = MODULE_PATH.resolve().parent.parent
 TEST = "src/test/java/fixture/ArchitectureTest.java"
 MANIFEST = GUARD.MANIFEST
 DESCRIPTOR = GUARD.DESCRIPTOR
-LEGACY = GUARD.LEGACY
 FROZEN = GUARD.FROZEN
 OPERATIONAL = GUARD.OPERATIONAL
 CONTRACT = GUARD.CONTRACT
@@ -163,7 +162,11 @@ class CheckGuardProfilesTest(unittest.TestCase):
     def test_every_module_of_this_repository_declares_each_test_jar_in_test_scope(self) -> None:
         result = GUARD.scan(REPOSITORY)
         self.assertEqual([], result.test_jars)
-        self.assertGreater(result.modules, 50, "the check reads every module of this repository, the host's too")
+        self.assertIn(
+            "packages/@brix/enterprise-host/host-shell-standalone",
+            GUARD.maven_modules(REPOSITORY),
+            "the check reads every module of this repository, the host's too",
+        )
 
     def test_a_test_jar_is_declared_in_test_scope_wherever_a_pom_declares_it(self) -> None:
         orchestrator = "<groupId>io.brix</groupId><artifactId>runtime-orchestrator</artifactId><version>3.2.0</version>"
@@ -335,92 +338,6 @@ class CheckGuardProfilesTest(unittest.TestCase):
                 ],
                 GUARD.scan(repository).problems,
             )
-
-    def test_the_legacy_list_names_old_plugin_modules_with_their_kind(self) -> None:
-        with TemporaryDirectory() as temporary:
-            repository = Path(temporary)
-            api = module(repository, "plugins/carousel/carousel-api")
-            core = module(repository, "plugins/carousel/carousel-core")
-            server = module(repository, "plugins/carousel/carousel-server")
-            main_class(api, "io.brix.enterprise.app.carousel.dto.BannerDTO")
-            main_class(core, "io.brix.enterprise.app.carousel.CarouselService")
-            main_class(server, "io.brix.enterprise.app.carousel.config.CarouselAutoConfiguration")
-            test(api, guard_test("pluginApiProfile"))
-            test(core, guard_test("pluginProfile"))
-            write(
-                repository / LEGACY,
-                "# The old plugins' modules (EX-2026-015)\n\n"
-                "io.brix.app:carousel-api plugin-api\n"
-                "io.brix.app:carousel-core   plugin-core  # its own comment\n"
-                "io.brix.app:carousel-server plugin-server\n",
-            )
-
-            result = GUARD.scan(repository)
-            self.assertEqual([missing("plugins/carousel/carousel-server", "plugin-server")], result.problems)
-            self.assertEqual(
-                {
-                    "plugins/carousel/carousel-api": "plugin-api",
-                    "plugins/carousel/carousel-core": "plugin-core",
-                    "plugins/carousel/carousel-server": "plugin-server",
-                },
-                result.kinds,
-            )
-            self.assertEqual(
-                {"plugins/carousel/carousel-api", "plugins/carousel/carousel-core", "plugins/carousel/carousel-server"},
-                result.legacy,
-            )
-
-            test(server, guard_test("pluginProfile"))
-            write(
-                repository / LEGACY,
-                "io.brix.app:carousel-api plugin-api\n"
-                "io.brix.app:carousel-api plugin-api\n"
-                "io.brix.app:carousel-core\n"
-                "io.brix.app:carousel-server ui-web\n"
-                "io.brix.app:carousel-shared plugin-api\n",
-            )
-            self.assertEqual(
-                [
-                    unlisted("plugins/carousel/carousel-core", "io.brix.enterprise.app.carousel"),
-                    unlisted("plugins/carousel/carousel-server", "io.brix.enterprise.app.carousel.config"),
-                    f"{LEGACY}:2: lists io.brix.app:carousel-api again",
-                    f"{LEGACY}:3: 'io.brix.app:carousel-core' is not '<groupId>:<artifactId> <moduleKind>'",
-                    f"{LEGACY}:4: io.brix.app:carousel-server as ui-web, which is not plugin-api, plugin-core or "
-                    "plugin-server",
-                    f"{LEGACY}:5: lists io.brix.app:carousel-shared as plugin-api, but no module of this repository "
-                    "has these coordinates",
-                ],
-                GUARD.scan(repository).problems,
-            )
-
-    def test_a_module_that_a_manifest_names_leaves_the_legacy_list(self) -> None:
-        with TemporaryDirectory() as temporary:
-            repository = Path(temporary)
-            api = module(repository, "plugins/carousel/carousel-api")
-            server = module(repository, "plugins/carousel/carousel-server")
-            test(api, guard_test("pluginApiProfile"))
-            test(server, guard_test("pluginProfile"))
-            manifest(server, "carousel-api as plugin-api", "carousel-server as plugin-server")
-            write(
-                repository / LEGACY,
-                "io.brix.app:carousel-api plugin-api\nio.brix.app:carousel-server plugin-core\n",
-            )
-
-            result = GUARD.scan(repository)
-            self.assertEqual(
-                [
-                    f"plugins/carousel/carousel-api: plugins/carousel/carousel-server/{MANIFEST} names it, so its line "
-                    f"in {LEGACY} goes (exemption EX-2026-015)",
-                    f"plugins/carousel/carousel-server: plugins/carousel/carousel-server/{MANIFEST} names it, so its "
-                    f"line in {LEGACY} goes (exemption EX-2026-015)",
-                ],
-                result.problems,
-            )
-            self.assertEqual(
-                {"plugins/carousel/carousel-api": "plugin-api", "plugins/carousel/carousel-server": "plugin-server"},
-                result.kinds,
-            )
-            self.assertEqual(set(), result.legacy)
 
     def test_an_api_module_and_its_parent_poms_declare_nothing_but_the_contract_outside_test_scope(self) -> None:
         with TemporaryDirectory() as temporary:

@@ -48,9 +48,8 @@ coverage/
 __pycache__/
 *.py[cod]
 
-# Local runtime state and uploaded storage files
+# Local runtime state
 scripts/.state/
-packages/@brix/enterprise-solutions/app-storage/storage-server/data/files/
 
 # Browser automation/debug profiles
 .chrome*/

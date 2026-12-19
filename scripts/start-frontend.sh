@@ -44,10 +44,7 @@ Syntax:
 Options:
     --mode Product|Dev    Startup mode. Default is Product.
     --plugin <names>      Comma-separated plugin names to start.
-                          Available: products, partners, messenger,
-                          identity, carousel, booking, case,
-                          contracts, intake, storage, compliance,
-                          tenant
+                          Available: tenant
     --host-only           Start host shell only.
     --skip-host           Start plugins only (skip host shell).
     --force               Stop processes from previous state file first.
@@ -56,15 +53,13 @@ Options:
     --help, -h            Show this help message.
 
 PowerShell-style options are also accepted:
-    -Mode Dev -Plugin booking,case -HostOnly -SkipHost -Force
+    -Mode Dev -Plugin tenant -HostOnly -SkipHost -Force
 
 Examples:
     ./scripts/start-frontend.sh
-    ./scripts/start-frontend.sh --plugin booking
-    ./scripts/start-frontend.sh --plugin booking,case
-    ./scripts/start-frontend.sh --mode Dev --plugin partners
+    ./scripts/start-frontend.sh --mode Dev --plugin tenant
     ./scripts/start-frontend.sh --host-only
-    ./scripts/start-frontend.sh --skip-host --plugin booking
+    ./scripts/start-frontend.sh --skip-host --plugin tenant
     ./scripts/start-frontend.sh --force
     ./scripts/start-frontend.sh --host-only --api-base /api --backend-url http://84.247.154.52:8081
 
@@ -377,16 +372,6 @@ init_apps() {
   APPS_PLUGIN_KEY=()
 
   add_app "host-shell" "${HOST_ROOT}" 3001 "run dev" "run preview" ""
-  add_app "plugin-products" "${SOLUTIONS_ROOT}/app-products/products-ui-web" 3004 "run dev" "exec rspack serve --mode production" "products"
-  add_app "plugin-partners" "${SOLUTIONS_ROOT}/app-partners/partners-ui-web" 3003 "run dev" "exec rspack serve --mode production" "partners"
-  add_app "plugin-messenger" "${SOLUTIONS_ROOT}/app-messenger/messenger-ui-web" 3006 "run dev" "exec rspack serve --mode production" "messenger"
-  add_app "plugin-identity" "${SOLUTIONS_ROOT}/app-identity/identity-ui-web" 3016 "run start" "exec rspack serve --mode production" "identity"
-  add_app "plugin-carousel" "${SOLUTIONS_ROOT}/app-carousel/carousel-ui-web" 3007 "run dev" "exec rspack serve --mode production" "carousel"
-  add_app "plugin-case" "${SOLUTIONS_ROOT}/app-case/case-ui-web" 3050 "run dev" "run preview" "case"
-  add_app "plugin-contracts" "${SOLUTIONS_ROOT}/app-contracts/contracts-ui-web" 3051 "run dev" "run preview" "contracts"
-  add_app "plugin-intake" "${SOLUTIONS_ROOT}/app-intake/intake-ui-web" 3056 "run dev" "run preview" "intake"
-  add_app "plugin-storage" "${SOLUTIONS_ROOT}/app-storage/storage-ui-web" 3053 "run dev" "run preview" "storage"
-  add_app "plugin-compliance" "${SOLUTIONS_ROOT}/app-compliance/compliance-ui-web" 3052 "run dev" "exec rspack serve --mode production" "compliance"
   add_app "plugin-tenant" "${SOLUTIONS_ROOT}/app-tenant/tenant-ui-web" 3054 "run dev" "exec rspack serve --mode production" "tenant"
 }
 

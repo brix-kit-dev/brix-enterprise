@@ -48,7 +48,7 @@ class CheckContractLocksTest(unittest.TestCase):
 
     def test_this_repository_is_locked(self) -> None:
         self.assertIn(
-            "packages/@brix/enterprise-solutions/app-booking/booking-server",
+            "packages/@brix/enterprise-solutions/app-tenant/tenant-server",
             [path.relative_to(REPOSITORY).as_posix() for path in LOCKS.maven_modules(REPOSITORY)],
             "the check walks this repository's Maven modules",
         )

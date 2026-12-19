@@ -28,9 +28,9 @@
 - 怎么读：业务插件在中间，运行壳包在外面。请求由 L2B 送进插件；插件要用外部资源，只能穿过 L2A 这层的开口，最后由 L2C 碰到基础设施。箭头是运行时的调用方向；L1、L2B、L2C 的源码依赖都指向 L2A（根蓝图 §3.2）。
 - 图上没画：Embedded 和 Local 两种 Host Profile，移动端（`*-mobile` 包，分层相同），以及在 CI 里检查红线的 `platform-devtools`。
 
-图画的是蓝图目标，不是代码现状。到 2026-11-06 为止，代码和图还差这些：
+图画的是蓝图目标，不是代码现状。到 2026-12-19 为止，代码和图还差这些：
 
-- 后端 Host 装了 9 个业务插件，只有 `app-booking` 用 `plugin-manifest.yaml` 接入，其余 8 个还是旧的 `module-manifest.yaml`。
+- 业务插件只剩 `app-tenant`，还没有按当前契约写，也还没有装进后端 Host；其余 11 个旧业务插件 2026-12-19 退役，代码在提交 `5bf5073` 及以前。
 - 前端已有 `standalone-web.composition.ts`。后端还没有 Composition 文件，装什么由 Host 的 `pom.xml` 和 `application.yml` 决定。
 - 前端 Host 现在只组合了 `platform-admin-web` 和 `platform-tenant-web`，业务 UI 还没接进来。
 

@@ -196,44 +196,6 @@
       }
     },
     {
-      "id": "EX-2026-011",
-      "title": "企业仓 9 个插件 server 的 15 个 Spring MVC 控制器和 storage-server 的 3 处 @Value，在迁到 Runtime 入口和 ConfigCapability 之前保留",
-      "ruleIds": [
-        "BRX-RS-MANIFEST-016",
-        "BRX-RS-MANIFEST-021",
-        "A-2",
-        "architecture-guard PluginProfile.noSpringMvcController",
-        "architecture-guard PluginProfile.noSpringValue"
-      ],
-      "artifacts": [
-        "brix-enterprise carousel-server：CarouselController",
-        "brix-enterprise case-server：CaseController",
-        "brix-enterprise compliance-server：ComplianceCheckController、ForbiddenWordController、ScriptTemplateController",
-        "brix-enterprise contracts-server：ContractController、ContractTemplateController",
-        "brix-enterprise intake-server：IntakeTaskController",
-        "brix-enterprise messenger-server：MessageController",
-        "brix-enterprise partners-server：PartnerController",
-        "brix-enterprise products-server：ProductController",
-        "brix-enterprise storage-server：AvatarController、FileDownloadController、FileMetadataController、FileUploadController；FileUploadController 的 allowedExtensions、maxFileSize 和 StorageAutoConfiguration 的 localStorageAdapter 用 @Value 读配置",
-        "九个模块测试资源里的 META-INF/brix/guard/spring-mvc-controllers.txt，storage-server 的 spring-value-readers.txt：按类、按成员列出上面各项"
-      ],
-      "owner": "app-carousel / app-case / app-compliance / app-contracts / app-intake / app-messenger / app-partners / app-products / app-storage",
-      "reason": "标准链路收尾第 21 项 21e 让企业仓 12 个插件 server 跑插件档案（D178），以前守卫档案只在 core 上跑，server 模块没有人管。9 个 server 的旧端点还是 Spring MVC 控制器，由主机自动发布，不经 L2B Dispatcher；改成清单里声明的 Runtime 入口是主线的端点迁移，不在第 21 项范围。storage-server 由 Spring 自动配置装配，配置从 Spring 属性读，改成经 ConfigCapability 读要先改由插件 SPI 装配。负责人 2026-11-25 按推荐批准按类、按成员冻结并登记豁免（D178）。",
-      "risk": "这 15 个控制器的请求不经 Dispatcher 的统一拦截（认证、租户、授权、Schema、幂等、错误映射由旧的 Spring 链路处理）；storage-server 的 3 处配置不在清单里声明，不受类型化配置的约束。",
-      "compensatingControls": [
-        "清单按类、按成员列出，只减不增：九个 server 里新加的控制器，别的 server 里的任何控制器，storage-server 里新加的 @Value，都让构建失败（NoSpringMvcControllerRule、ConfigViaCapabilityRule.noSpringValue）",
-        "12 个 server 跑插件档案的其余规则全部生效：不用 Redis、消息、对象存储、云厂商 SDK、JDBC 驱动和 HTTP 客户端，不碰 L2B 实现、适配器和别的插件的实现",
-        "这 9 个 server 的旧端点迁走一个，就从清单删一个；清单只减不增，由评审看"
-      ],
-      "expiresOn": "2027-02-28",
-      "exitCriteria": "9 个 server 的旧端点迁成清单里声明的 Runtime 入口，storage-server 改由插件 SPI 装配并经 ConfigCapability 读配置；各模块的清单清空并删除，本豁免移除。",
-      "approval": {
-        "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-11-25:standard-link-queue-item-21-d178",
-        "approvedAt": "2026-11-25T20:55:00+09:00"
-      }
-    },
-    {
       "id": "EX-2026-012",
       "title": "platform-auth 的刷新令牌和选租户票据两个存储自己管理持久化，在改经 PersistenceCapability 之前保留",
       "ruleIds": [
@@ -274,7 +236,7 @@
     },
     {
       "id": "EX-2026-013",
-      "title": "企业仓插件的持久化旧写法，在主线迁到 Runtime 入口和 PersistenceCapability 之前保留",
+      "title": "app-tenant 的持久化旧写法，在它按当前契约重写之前保留",
       "ruleIds": [
         "A-13",
         "BRX-RS-DATA-024",
@@ -287,38 +249,19 @@
         "architecture-guard PluginProfile.noPersistenceApiOutsideWhitelist"
       ],
       "artifacts": [
-        "brix-enterprise carousel-core：CarouselServiceImpl（JTA 的 @Transactional）",
-        "brix-enterprise case-core：CaseService",
-        "brix-enterprise compliance-core：ComplianceCheckServiceImpl、ForbiddenWordServiceImpl、ScriptTemplateServiceImpl",
-        "brix-enterprise contracts-core：ContractServiceImpl、ContractTemplateServiceImpl",
-        "brix-enterprise intake-core：IntakeTaskService",
-        "brix-enterprise messenger-core：MessageServiceImpl",
-        "brix-enterprise partners-core：PartnerServiceImpl",
-        "brix-enterprise products-core：ProductServiceImpl",
-        "brix-enterprise storage-core：FileStorageServiceImpl",
-        "brix-enterprise tenant-core：TenantManagementServiceImpl",
-        "上面十个模块测试资源里的 META-INF/brix/guard/spring-transaction-users.txt：按类列出这 13 个（除 carousel-core 外都是 Spring 的 @Transactional）",
-        "brix-enterprise 12 个自动配置（@EnableJpaRepositories、@EntityScan、@ComponentScan）：carousel-server CarouselAutoConfiguration；case-core CaseModuleConfiguration；compliance-server ComplianceAutoConfiguration；contracts-server ContractsAutoConfiguration；identity-server IdentityAutoConfiguration、IdentityApplication；intake-core IntakeModuleConfiguration；messenger-server MessengerAutoConfiguration；partners-server PartnersAutoConfiguration；products-server ProductsAutoConfiguration；storage-server StorageAutoConfiguration；tenant-server TenantAutoConfiguration",
-        "brix-enterprise case-server：CaseServerAutoConfiguration（只有 @ComponentScan）",
-        "brix-enterprise 11 个 core 的 20 个仓库接口（@Repository）：carousel-core BannerRepository、CarouselRepository；case-core CaseRepository；compliance-core ComplianceCheckResultRepository、ForbiddenWordRepository、ScriptTemplateRepository；contracts-core ContractRepository、ContractTemplateRepository；identity-core EmployeeProfileRepository、PatientProfileRepository；intake-core IntakeChecklistItemRepository、IntakeTaskRepository；messenger-core MessageRepository、MessageTemplateRepository；partners-core PartnerRepository；products-core ProductRepository；storage-core FileAccessLogRepository、FileMetadataRepository；tenant-core TenantMemberRecordRepository、TenantRecordRepository",
-        "上面 21 个模块测试资源里的 META-INF/brix/guard/container-persistence-users.txt：按类列出这 33 个",
-        "brix-enterprise 13 个实体用 @GeneratedValue：carousel-core Banner、Carousel；case-core CaseEntity；contracts-core Contract、ContractParty、ContractSignRecord、ContractTemplate、TemplateVersion；intake-core IntakeChecklistItem、IntakeTask；products-core Product；tenant-core TenantMemberRecord、TenantRecord（CaseEntity 还用 Hibernate 的 @Filter、@FilterDef）",
-        "brix-enterprise 3 个实体用 @ElementCollection、@CollectionTable：compliance-core ComplianceCheckResultEntity、ForbiddenWordEntity、ScriptTemplateEntity（ComplianceCheckResultEntity、ScriptTemplateEntity 还用 @Lob）",
-        "brix-enterprise 2 个实体用 Hibernate 的 @CreationTimestamp、@UpdateTimestamp：messenger-core Message、MessageTemplate",
-        "brix-enterprise 3 个服务抛 JPA 的 EntityNotFoundException：compliance-core ComplianceCheckServiceImpl、ForbiddenWordServiceImpl、ScriptTemplateServiceImpl",
-        "brix-enterprise 2 个仓库用 @EntityGraph：contracts-core ContractRepository；intake-core IntakeTaskRepository",
-        "上面 8 个模块测试资源里的 META-INF/brix/guard/persistence-outside-whitelist-users.txt：按类列出这 23 个（compliance-server 的 2 个控制器在第 24 项 24e 改用平台的分页，不再用 @PageableDefault，那份清单随之删除）"
+        "brix-enterprise tenant-core：TenantManagementServiceImpl（Spring 的 @Transactional），列在 META-INF/brix/guard/spring-transaction-users.txt",
+        "brix-enterprise tenant-server：TenantAutoConfiguration（@EnableJpaRepositories、@EntityScan、@ComponentScan）；tenant-core：TenantMemberRecordRepository、TenantRecordRepository（@Repository），列在两个模块的 META-INF/brix/guard/container-persistence-users.txt",
+        "brix-enterprise tenant-core：TenantMemberRecord、TenantRecord 用 @GeneratedValue，列在 META-INF/brix/guard/persistence-outside-whitelist-users.txt"
       ],
-      "owner": "app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
-      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。企业仓的插件是 Spring 写法的旧插件：服务类用 @Transactional，仓库由自动配置的 @EnableJpaRepositories 建、带 @Repository，实体由 @EntityScan 登记，组件由 @ComponentScan 扫；实体还用白名单之外的映射（@GeneratedValue 生成主键、@ElementCollection、@Lob、Hibernate 的时间戳和过滤器），服务按 JPA 的异常类型判断，持久化不经 PersistenceCapability。改写是主线迁插件的工作，超出第 23 项。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。26i 起这条规则也拦映射里写给数据库的原文（根 3.5.0 DATA-024 第 5 项，D207）：白名单注解上的 columnDefinition、options、comment、foreignKeyDefinition；清单照旧按类放行，清单上的类写了也查不到，企业仓现在没有这样的存量（26e 已删去）。",
-      "risk": "这些插件的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：没有它的截止时间、租户范围和 Owner 隔离，运行时创建仓库时的校验（DATA-026）和 Owner 只登记自己实体的检查（DATA-027）也查不到这些插件；主键由数据库生成，不经 IdGeneratorCapability，白名单之外的映射和 JPA 的异常类型把插件绑在 ORM 上；清单上的类里新加的同类用法，守卫查不到。",
+      "owner": "app-tenant",
+      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。其余 10 个旧业务插件 2026-12-19 退役，它们的条目随代码删去（收敛清单 45b）；app-tenant 的重写是收敛清单 45c。",
+      "risk": "app-tenant 的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里；主键由数据库生成。它不在任何主机里，当前的运行时也会拒绝它的旧清单，所以现在没有一台主机跑这些代码。",
       "compensatingControls": [
-        "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence，persistence-outside-whitelist-users.txt 对 noPersistenceApiOutsideWhitelist），只减不增：清单之外的类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
-        "这些插件的其余持久化规则照样生效，存量为 0：JDBC、别的数据访问库、原生 SQL 和数据库函数、硬编码 schema（23b、23c）",
-        "主线迁一个插件，就删它的清单行；清单只减不增，由评审看"
+        "每份清单只对一条规则有效，只减不增：清单之外的类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
+        "app-tenant 不装进主机，直到它按当前契约重写（收敛清单 45c）"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "主线把这些插件迁到 Runtime 入口和 PersistenceCapability：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得，实体由运行时按清单登记，不再由容器扫组件，实体只用白名单里的映射、主键经 IdGeneratorCapability；各模块的清单清空并删除，本豁免移除。",
+      "exitCriteria": "app-tenant 按当前契约重写：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得，实体由运行时按清单登记，主键经 IdGeneratorCapability；各模块的清单删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189; user-authorization:2026-12-06:standard-link-queue-item-26-d207",
@@ -327,7 +270,7 @@
     },
     {
       "id": "EX-2026-014",
-      "title": "企业仓插件 api 构件里契约类型之外的用法（Lombok、Bean Validation、Swagger、Jackson 的注解）和 api 的 pom 为它们声明的依赖，在主线把契约改为由 Schema 生成之前保留",
+      "title": "tenant-api 里契约类型之外的用法（Bean Validation、Swagger 的注解）和它的 pom 为它们声明的依赖，在 app-tenant 按当前契约重写之前保留",
       "ruleIds": [
         "BRX-RS-MANIFEST-006",
         "BRX-RS-LAYER-004",
@@ -337,62 +280,22 @@
         "scripts/check_guard_profiles.py api dependencies"
       ],
       "artifacts": [
-        "brix-enterprise carousel-api：BannerDTO、CarouselDTO（Lombok）",
-        "brix-enterprise case-api：CaseDTO、CreateCaseRequest、UpdateCaseRequest（Lombok；两个请求类另用 Bean Validation）",
-        "brix-enterprise compliance-api：ComplianceCheckRequest、ComplianceCheckResultDTO、ComplianceMatchDTO、CreateForbiddenWordRequest、CreateScriptTemplateRequest、ForbiddenWordDTO、ScriptTemplateDTO、ScriptVariableDTO、UpdateForbiddenWordRequest、UpdateScriptTemplateRequest（Swagger；5 个请求类另用 Bean Validation，5 个 DTO 另用 Jackson）",
-        "brix-enterprise contracts-api：ContractDTO、ContractPartyDTO、ContractTemplateDTO、SignRecordDTO、TemplateVariableDTO、TemplateVersionDTO、ContractQueryRequest、CreateContractRequest、CreateTemplateRequest、PublishVersionRequest、SignContractRequest（Lombok；4 个请求类另用 Bean Validation，4 个 DTO 另用 Jackson）",
-        "brix-enterprise intake-api：IntakeChecklistItemDTO、IntakeTaskDTO；枚举 IntakeDocumentCategory、IntakeItemStatus、IntakeReviewStatus、IntakeTaskPriority、IntakeTaskStatus；请求类 CreateChecklistItemRequest、CreateIntakeTaskRequest、ReviewDocumentRequest、SubmitDocumentRequest、UpdateIntakeTaskRequest（Swagger 12 个：DTO、枚举、请求类；Lombok 7 个：DTO、请求类；Bean Validation 6 个：2 个 DTO、4 个请求类）",
-        "brix-enterprise messenger-api：MessageDTO、MessageTemplateDTO、SendMessageRequest（Lombok；SendMessageRequest 另用 Bean Validation）",
-        "brix-enterprise partners-api：CreatePartnerRequest、PartnerDTO、UpdatePartnerRequest（Lombok；两个请求类另用 Bean Validation，PartnerDTO 另用 Jackson）",
-        "brix-enterprise products-api：CreateProductRequest、ProductDTO、UpdateProductRequest（Lombok；两个请求类另用 Bean Validation，ProductDTO 另用 Jackson）",
-        "brix-enterprise storage-api：AvatarConfirmRequest、AvatarUploadRequest、UploadRequest、AvatarResponse、PresignedUploadResponse、UploadResponse、FileAccessLogDTO、FileMetadataDTO（Lombok；3 个请求类另用 Bean Validation，2 个 DTO 另用 Jackson）",
-        "brix-enterprise tenant-api：TenantDTO、TenantMemberDTO、CreateTenantRequest（Swagger；CreateTenantRequest 另用 Bean Validation）",
-        "上面 10 个模块测试资源里的 META-INF/brix/guard/api-non-contract-users.txt：按类列出这 58 个（Lombok 留在字节码里的 @lombok.Generated 40 个，Bean Validation 的注解 26 个，Swagger 的 @Schema 25 个，Jackson 的 @JsonFormat、@JsonInclude 13 个，一个类可在几项里）",
-        "12 个 api 模块测试资源里的 META-INF/brix/guard/api-non-contract-dependencies.txt：按模块列出 pom 和父 pom 在 test 范围之外、runtime-sdk-api 以外声明的 35 项依赖（第 25 项 25h，D202）：父 pom brix-enterprise-solutions-parent 给每个模块的 provided Lombok 12 项（products-api 的父 pom app-products 和 storage-api 自己又各声明一遍）；6 个模块自己声明的 compile、optional 的 Lombok（carousel、case、contracts、intake、messenger、partners）；compile 范围的 Bean Validation 9 项（case、compliance、contracts、intake、messenger、partners、products、storage、tenant）、Jackson 注解 5 项（compliance、contracts、partners、products、storage）、Swagger 注解 3 项（compliance、intake、tenant）"
+        "brix-enterprise tenant-api：TenantDTO、TenantMemberDTO、CreateTenantRequest（Swagger；CreateTenantRequest 另用 Bean Validation），列在 META-INF/brix/guard/api-non-contract-users.txt",
+        "brix-enterprise tenant-api 的 META-INF/brix/guard/api-non-contract-dependencies.txt：父 pom brix-enterprise-solutions-parent 给的 provided Lombok，自己声明的 compile 范围的 Bean Validation 和 Swagger 注解"
       ],
-      "owner": "app-booking / app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage / app-tenant",
-      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类，也不许接触运行时一侧。企业仓 12 个 api 里 10 个是旧写法：DTO 和请求类用 Lombok 生成代码，请求类用 Bean Validation 的注解校验，Swagger 的 @Schema 写接口文档，Jackson 的 @JsonFormat、@JsonInclude 定日期格式和空值；compliance-api 两个服务接口用的 Spring Data 分页已在 24e 改用 L2A 的分页（D193）。现在去掉这些注解会改变已部署端点的输入校验、日期格式、空值和 API 文档（10 个模块里 7 个在主机里）；按 §9.1 契约应由 Schema 生成、请求按 Schema 校验，这是主线迁插件的工作，超出第 24 项。负责人 2026-12-01 按推荐批准按类冻结并登记豁免（D194）。第 25 项又给 api 的 pom 加了门禁（D202）：api 的 pom 和父 pom 在 test 范围之外只许依赖 runtime-sdk-api。25g 删去了没用到的 12 处；余下的是上面这些注解要用的库，和父 pom 给每个模块的 provided Lombok（booking-api、identity-api 只有这一项）。现在删掉，要先去掉这些注解，或者把父 pom 的 Lombok 挪进用到它的各个模块；负责人 2026-12-04 按推荐批准按模块冻结，补进本豁免（D202）。根 3.5.0 按 RFC-017 把这两项写成 MANIFEST-032（plugin-api 的依赖是闭合清单，只提供注解的库也算）和红线 A-28，这些用法和依赖随之也违反它们；本豁免随 3.5.0 生效补上这两条规则，范围和退出条件不变（RFC-017 §3，D211）。2026-12-12 intake-api 的 3 个事件类和 storage-api 的 AvatarUploadedEvent 随第 40 项 40d-1 删除，清单从 62 个类减到 58 个（D258）；文字的改动由 D258 批准。",
-      "risk": "这些插件的契约不由 Schema 生成：字段、校验、日期格式和空值写在 Java 注解里，别的端（TypeScript、Kotlin）的 DTO 可能与它们走样（§9.1）；请求的校验写在 Bean Validation 的注解里，不由 Dispatcher 按 Schema 做（MANIFEST-024）；这些 api 的 pom 在 compile 范围声明 Bean Validation、Swagger、Jackson 注解，照样传给每个调用方，门禁只拦清单之外的依赖；ArchUnit 读不到只写在类型实参上的注解（List<@NotBlank String>），声明了 Bean Validation 的 9 个模块里新写这种用法，守卫和门禁都拦不住；清单上的类里新加的同类用法，守卫查不到。",
+      "owner": "app-tenant",
+      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类；第 25 项又给 api 的 pom 加了门禁（D202）。负责人 2026-12-01、2026-12-04 按推荐批准按类、按模块冻结并登记豁免（D194、D202）。其余 11 个 api 模块 2026-12-19 随旧业务插件退役，它们的条目随代码删去（收敛清单 45b）；app-tenant 的重写是收敛清单 45c，契约改为由 Schema 生成。",
+      "risk": "tenant-api 的契约不由 Schema 生成，请求的校验写在 Bean Validation 的注解里；它的 pom 在 compile 范围声明的注解库会传给调用方。app-tenant 不在任何主机里，没有别的插件用 tenant-api。",
       "compensatingControls": [
-        "每份清单只对 onlyContractTypes 一条规则有效，只减不增：清单之外的类、别的插件 api 模块的任何类用 JDK、L2A 契约和本模块之外的类型（框架、第三方库、别的插件的契约），都让构建失败（ApiContractRule，第 24 项 24b）",
-        "这些模块的其余规则照样生效：插件档案的全部规则，api 不接触运行时一侧（noRuntimeSide，24c，存量为 0）",
-        "api 依赖清单（每个 api 模块一份；门禁 scripts/check_guard_profiles.py 在 Architecture Baseline 里每次推送都跑，第 25 项 25h）：api 模块的 pom 和父 pom（profiles 里的也算）在 test 范围之外声明了清单之外的依赖，门禁就失败，范围或 optional 变了也算新的依赖；pom 删了依赖而清单那一行还在，门禁也失败，所以清单始终与 pom 一致、只减不增；api、core 模块带 ServiceLoader 登记或 Spring 自动配置也让门禁失败（存量 0）",
-        "主线迁一个插件，就删它的清单行；清单只减不增，由评审看"
+        "两份清单只减不增：清单之外的类用 JDK、L2A 契约和本模块之外的类型，或 pom 声明清单之外的依赖，都让构建或门禁失败（ApiContractRule；scripts/check_guard_profiles.py 在 Architecture Baseline 里每次推送都跑）",
+        "其余规则照样生效：插件档案的全部规则，api 不接触运行时一侧（noRuntimeSide，存量为 0）"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "主线把这些插件的契约改为由 Schema 生成（§9.1、LAYER-004）：DTO、请求和事件是生成的记录，只用 JDK 和 L2A，请求按 Schema 由 Dispatcher 校验；api 的 pom 和父 pom 在 test 范围之外只声明 runtime-sdk-api（父 pom 的 provided Lombok 改由用到它的模块自己声明）；各模块的两份清单清空并删除，本豁免移除。",
+      "exitCriteria": "app-tenant 的契约由 Schema 生成（§9.1、LAYER-004）：DTO 只用 JDK 和 L2A，请求按 Schema 由 Dispatcher 校验；api 的 pom 和父 pom 在 test 范围之外只声明 runtime-sdk-api；两份清单删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194; user-authorization:2026-12-04:standard-link-queue-item-25-d202; user-authorization:2026-12-06:standard-link-queue-item-26-d211; user-authorization:2026-12-12:standard-link-queue-item-40-d258",
         "approvedAt": "2026-12-12T18:29:21+09:00"
-      }
-    },
-    {
-      "id": "EX-2026-015",
-      "title": "企业仓 10 个旧插件的 30 个模块没有 moduleKind 元数据，在主线把这些插件迁到 plugin-manifest.yaml 之前，由门禁脚本旁的清单给出它们的 kind",
-      "ruleIds": [
-        "BRX-RS-MANIFEST-001",
-        "A-14"
-      ],
-      "artifacts": [
-        "brix-enterprise 10 个旧插件的 30 个模块（各有 api、core、server）：app-carousel、app-case、app-compliance、app-contracts、app-identity、app-messenger、app-partners、app-products、app-storage 的 io.brix.enterprise.solutions:<插件名>-api、-core、-server，app-intake 的 io.brix.enterprise.app:intake-api、-core、-server；它们只有退役的 v3.0 格式 module-manifest.yaml，没有 plugin-manifest.yaml",
-        "brix-enterprise scripts/guard-profiles-legacy.txt：每行一个模块的 Maven 坐标和 moduleKind，共 30 行"
-      ],
-      "owner": "app-carousel / app-case / app-compliance / app-contracts / app-identity / app-intake / app-messenger / app-partners / app-products / app-storage",
-      "reason": "标准链路收尾第 25 项的门禁（D196、D200）只按元数据给模块定 kind：插件模块按 plugin-manifest.yaml 的 modules[]（MANIFEST-001），运维模块按 platform-operational.yaml，再要求每个模块跑本 kind 的守卫档案。企业仓 12 个插件里只有 booking、tenant 有 plugin-manifest.yaml；其余 10 个是 v3.0 写法的旧插件，只有一份退役格式的 module-manifest.yaml（不进 jar，构建和 CI 都不读），它们的 30 个模块没有 moduleKind（A-14）。给它们写 plugin-manifest.yaml 会让运行时按清单加载它们，是主线迁插件的工作，超出第 25 项。负责人 2026-12-04 按推荐批准在门禁脚本旁放一份只减不增的清单给出这 30 个模块的 kind，并登记豁免（D198）。",
-      "risk": "这 30 个模块的 kind 只写在企业仓门禁脚本旁的文本清单里，不在插件自己的元数据里，也不随构件发布：主机、运行时和治理工具按元数据判断时找不到它们；清单里新加的模块，门禁拦不住，只能靠评审。",
-      "compensatingControls": [
-        "清单里的模块照样要跑本 kind 的守卫档案：api 跑 pluginApiProfile()，core 跑 pluginProfile() 或 coreProfileV2()，server 跑 pluginProfile()，用 ModuleClasses 只导入本模块的类，不许 @Disabled、@ArchIgnore（scripts/check_guard_profiles.py，Architecture Baseline 每次推送都跑，第 25 项 25f）",
-        "清单每一行都要指向仓库里的一个模块；一个模块既被 plugin-manifest.yaml 列出、又在清单里，门禁失败：迁过去的插件要删掉它在清单里的行",
-        "插件根下有主代码、却没有 kind 的模块让门禁失败：新模块写进 plugin-manifest.yaml，不进清单",
-        "清单只减不增，由评审看"
-      ],
-      "expiresOn": "2027-02-28",
-      "exitCriteria": "主线把这 10 个旧插件迁到 plugin-manifest.yaml，每个模块的 moduleKind 写在清单的 modules[] 里（MANIFEST-001）；scripts/guard-profiles-legacy.txt 清空并删除，旧的 module-manifest.yaml（连同 app-tenant 留下的那份）一并删除，本豁免移除。",
-      "approval": {
-        "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-04:standard-link-queue-item-25-d198",
-        "approvedAt": "2026-12-04T10:27:45+09:00"
       }
     },
     {
@@ -407,7 +310,7 @@
         "brix runtime-sdk-api（L2A）：17 个包、154 个顶层类型，没有一个标为契约类型；capability 包（73 个类型）和 annotation 包里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 7 个包（plugin、internalcontract、capability.registry、context、support、host、tracing）、2 个注解（@Module、@EventHandler）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
-        "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 12 个"
+        "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
       ],
       "owner": "runtime-sdk-api / architecture-guard / brix-enterprise scripts",
       "reason": "根 3.5.0 按 RFC-017 写定 plugin-api 的依赖是闭合清单（MANIFEST-032）：L2A 的契约类型是 L2A 标为契约的类型，L2A MUST 以包或类型上的标记标出它们（LAYER-005），红线 A-28 的门禁按这个标记扫字节码，构件的资源只许 META-INF/brix 下的契约描述。L2A 现在没有标记：守卫只能按包名和类名列出运行时一侧（第 24 项 24c），门禁只拦登记文件和自动装配（第 25 项 25d、25h）。标出哪些类型要在施工时与 L2A 的作者逐个定，守卫的两条规则和两仓门禁随之收紧，排在待办\"RFC-017 有结论时\"（D206），不在第 26 项。负责人 2026-12-06 批准 RFC-017，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
@@ -428,7 +331,7 @@
     },
     {
       "id": "EX-2026-017",
-      "title": "插件模块和运维模块之外的 35 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
+      "title": "插件模块和运维模块之外的 34 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
       "ruleIds": [
         "A-14",
         "BRX-RS-MANIFEST-033"
@@ -438,19 +341,18 @@
         "brix platform-commons 的 8 个库：platform-auth-reactive、platform-auth-servlet、platform-common、platform-common-starter、platform-config、platform-gateway、platform-notification、platform-observability",
         "brix runtime-sdk 的 4 个模块：runtime-sdk-api、runtime-orchestrator、runtime-manifest、runtime-contract-generator",
         "brix 4 个工具：architecture-guard、architecture-governance、clean-baseline-scan、key-export-tool",
-        "brix-enterprise 2 个 Host：host-shell-embedded、host-shell-standalone",
-        "brix-enterprise shared-events"
+        "brix-enterprise 2 个 Host：host-shell-embedded、host-shell-standalone"
       ],
-      "owner": "infra-adapters / platform-commons / runtime-sdk / platform-devtools / enterprise-host / enterprise-solutions",
-      "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()、删去企业仓的 shared-events，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
-      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 6 个适配器什么档案都不跑（config、email-smtp、identity-provider、outbox、persistence-jpa、resilience，其中 email-smtp、identity-provider、outbox、persistence-jpa 在主机 jar 里），shared-events 也不跑；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
+      "owner": "infra-adapters / platform-commons / runtime-sdk / platform-devtools / enterprise-host",
+      "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
+      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 6 个适配器什么档案都不跑（config、email-smtp、identity-provider、outbox、persistence-jpa、resilience，其中 email-smtp、identity-provider、outbox、persistence-jpa 在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
       "compensatingControls": [
-        "这 35 个构件都在两仓之内，没有仓外的使用方",
+        "这 34 个构件都在两仓之内，没有仓外的使用方",
         "21 个跑与角色相符的守卫档案：10 个适配器跑 adapterProfile()，8 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
         "插件模块和运维模块照旧由门禁按元数据核对 kind 和档案；插件根下有主代码却没有 kind 的模块让门禁失败（第 25 项 25c、25f）"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "两仓带主代码的构件按 MANIFEST-033 在 POM 写 brix.moduleKind（待办\"A-14 的 RFC 有结论时\"）：门禁核对每个带主代码的模块恰有一处 kind、kind 在根的表里、跑该 kind 的档案，插件模块和运维模块写了属性、Host 依赖 devtool 都让门禁失败；6 个适配器改跑 adapterProfile()；企业仓删去 shared-events；本豁免移除。",
+      "exitCriteria": "两仓带主代码的构件按 MANIFEST-033 在 POM 写 brix.moduleKind（待办\"A-14 的 RFC 有结论时\"）：门禁核对每个带主代码的模块恰有一处 kind、kind 在根的表里、跑该 kind 的档案，插件模块和运维模块写了属性、Host 依赖 devtool 都让门禁失败；6 个适配器改跑 adapterProfile()；本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-12-06:standard-link-queue-item-26-d211",

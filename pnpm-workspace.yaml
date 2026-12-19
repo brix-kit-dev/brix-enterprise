@@ -23,7 +23,7 @@ packages:
   # Enterprise Solutions - Business application plugins
   - 'packages/@brix/enterprise-solutions'
   - 'packages/@brix/enterprise-solutions/*'
-  - 'packages/@brix/enterprise-solutions/*/*'  # Include nested packages like app-booking/booking-ui-web
+  - 'packages/@brix/enterprise-solutions/*/*'  # A plugin's own packages, such as its web UI
 
   # ==================== Examples ====================
   - 'examples/*'

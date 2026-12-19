@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+### 删除
+
+- 退役 11 个旧业务插件：app-booking、app-carousel、app-case、app-compliance、app-contracts、app-identity、app-intake、app-messenger、app-partners、app-products、app-storage，连同只给它们用的 `shared-events`、`e2e-tests` 和 `scripts`（负责人 2026-12-19 决定，标准链路收敛清单 45a、45b）。最后一个带着它们的提交是 `5bf5073`。
+  - 主机不再提供它们的接口：`/api/app-booking/**`、`/api/carousels/**`、`/api/v1/case/**`、`/api/contracts/**`、`/api/v1/messenger/**`、`/api/v1/partners/**`、`/api/v1/products/**`、`/api/storage/**`、`/api/v1/storage/avatar/**` 都回 404。compliance、intake 本来就不在主机里。
+  - 它们建过的数据库表、迁移记录和数据都没有动，要不要删另外决定。
+
 ### 变更
 
 #### tenant (租户管理)

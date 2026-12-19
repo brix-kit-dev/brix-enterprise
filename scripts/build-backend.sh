@@ -7,7 +7,6 @@ START_TIME="$(date +%s)"
 MODE="Full"
 SKIP_TESTS=true
 RUN_ARCH_GUARD=false
-RUN_COMPLIANCE_CHECK=false
 CLEAN=false
 PARALLEL=false
 
@@ -21,7 +20,6 @@ else
   BRIX_PATH="${BRIX_ENTERPRISE_PATH}/brix"
 fi
 
-ARCH_COMPLIANCE_SCRIPT="${BRIX_ENTERPRISE_PATH}/packages/@brix/enterprise-solutions/scripts/architecture-compliance-check.ps1"
 declare -A BUILD_RESULTS=()
 OVERALL_SUCCESS=true
 
@@ -43,7 +41,6 @@ Build modes:
 Options:
   --skip-tests                  Skip unit tests (default for backend compile)
   --run-arch-guard              Run ArchUnit architecture tests
-  --run-compliance-check        Run architecture compliance check
   --clean                       Run Maven clean before install
   --parallel                    Enable Maven parallel build (-T 1C)
   --help, -h, -?                Show this help
@@ -55,7 +52,7 @@ Examples:
   ./scripts/build-backend.sh
   ./scripts/build-backend.sh --mode Quick
   ./scripts/build-backend.sh --clean --parallel
-  ./scripts/build-backend.sh --run-arch-guard --run-compliance-check
+  ./scripts/build-backend.sh --run-arch-guard
 
 Requirements:
   - JDK 17+
@@ -119,10 +116,6 @@ parse_args() {
         ;;
       --run-arch-guard|-RunArchGuard|-runArchGuard)
         RUN_ARCH_GUARD=true
-        shift
-        ;;
-      --run-compliance-check|-RunComplianceCheck|-runComplianceCheck)
-        RUN_COMPLIANCE_CHECK=true
         shift
         ;;
       --clean|-Clean|-clean)
@@ -268,31 +261,6 @@ test_architecture_guard() {
   return 1
 }
 
-invoke_compliance_check() {
-  step "Running architecture compliance check..."
-
-  if [[ ! -f "$ARCH_COMPLIANCE_SCRIPT" ]]; then
-    fail "Compliance check script not found: ${ARCH_COMPLIANCE_SCRIPT}"
-    return 1
-  fi
-
-  if ! command_exists pwsh; then
-    fail "PowerShell (pwsh) not found. It is required to run the existing compliance check script on Ubuntu."
-    return 1
-  fi
-
-  local solutions_path="${BRIX_ENTERPRISE_PATH}/packages/@brix/enterprise-solutions"
-  info "Checking: ${solutions_path}"
-
-  if pwsh "$ARCH_COMPLIANCE_SCRIPT" -RepositoryPath "$solutions_path" -OutputFormat Console; then
-    success "Architecture compliance check completed"
-    return 0
-  fi
-
-  fail "Architecture compliance check failed"
-  return 1
-}
-
 record_result() {
   local key="$1"
   local status="$2"
@@ -319,7 +287,6 @@ main() {
   info "Mode: ${MODE}"
   info "Tests: skipped (backend compile only)"
   info "Run ArchGuard: ${RUN_ARCH_GUARD}"
-  info "Run Compliance Check: ${RUN_COMPLIANCE_CHECK}"
   info "Clean: ${CLEAN}"
   info "Parallel: ${PARALLEL}"
   info "Brix Path: ${BRIX_PATH}"
@@ -376,16 +343,6 @@ main() {
       else
         record_result "arch-guard-enterprise" false
       fi
-    fi
-  fi
-
-  if [[ "$RUN_COMPLIANCE_CHECK" == true && "$OVERALL_SUCCESS" == true ]]; then
-    header "Running Architecture Compliance Check"
-
-    if invoke_compliance_check; then
-      record_result "compliance-check" true
-    else
-      record_result "compliance-check" false
     fi
   fi
 

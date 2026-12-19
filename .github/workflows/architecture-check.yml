@@ -57,10 +57,6 @@ on:
       - 'scripts/requirements-architecture.txt'
       - 'scripts/check_contract_locks.py'
       - 'scripts/test_check_contract_locks.py'
-      # The frontend type-error baseline (standard-link plan queue item 19, 19h, D165)
-      - 'scripts/frontend_typecheck_baseline.py'
-      - 'scripts/test_frontend_typecheck_baseline.py'
-      - 'scripts/frontend-typecheck-baseline.json'
       # A module that ships contracts locks them (standard-link plan queue item 3, D115)
       - '**/src/main/resources/META-INF/brix/**'
       - '**/src/main/brix/**'
@@ -123,7 +119,7 @@ jobs:
         # server, publishes through its owner's outbox and subscribes through its manifest (Kafka design §13 K7).
         run: |
           set -euo pipefail
-          PLUGINS=(packages/@brix/enterprise-solutions/app-* packages/@brix/enterprise-solutions/shared-events)
+          PLUGINS=(packages/@brix/enterprise-solutions/app-*)
           if grep -RInE --include=pom.xml \
             '<artifactId>(kafka-clients|spring-kafka|spring-rabbit|spring-amqp|amqp-client|spring-boot-starter-amqp|infra-adapter-kafka[a-z-]*)</artifactId>' \
             "${PLUGINS[@]}"; then
@@ -137,12 +133,12 @@ jobs:
             exit 1
           fi
 
-      - name: Case UI must use injected RuntimeContext capabilities
+      - name: Plugin UIs must use injected RuntimeContext capabilities
         run: |
           set -euo pipefail
           if grep -RInE 'fetch\(|@brix-sdk/infra-adapter-ui-mui|muiUIAdapter|standaloneRuntimeContext' \
-            packages/@brix/enterprise-solutions/app-case/case-ui-web; then
-            echo "Case UI must not use raw fetch, local UI infra adapters, or standalone mocked RuntimeContext."
+            packages/@brix/enterprise-solutions/*/*-ui-web; then
+            echo "A plugin's UI must not use raw fetch, local UI infra adapters, or standalone mocked RuntimeContext."
             exit 1
           fi
 
@@ -159,8 +155,7 @@ jobs:
         run: |
           set -euo pipefail
           if grep -RInE 'super\((SOURCE_MODULE|"[^"]+")\);' \
-            packages/@brix/enterprise-solutions/*/*-api/src/main/java \
-            packages/@brix/enterprise-solutions/shared-events/src/main/java; then
+            packages/@brix/enterprise-solutions/*/*-api/src/main/java; then
             echo "IntegrationEvent subclasses must call a tenant-aware super constructor."
             exit 1
           fi
@@ -603,15 +598,13 @@ jobs:
   # ==========================================================================
   # Job: Frontend Stability Tests
   #
-  # Typecheck (standard-link plan queue item 19, 19h, D165): every package
-  # with a `typecheck` script is checked against the registered baseline of
-  # existing type errors, scripts/frontend-typecheck-baseline.json. An error
-  # the baseline does not list fails, and so does a listed one that no longer
-  # occurs (the change that fixes it removes it from the baseline). The plugins
-  # import brix's frontend packages, so brix main is checked out beside this
-  # repository and the packages whose declarations live in dist/ are built
-  # first (brix's build-type-dependencies.mjs, the list brix's own Typecheck
-  # job builds), then this repository's plugin shared packages.
+  # Typecheck (standard-link plan queue item 19, 19h, D165): every package's
+  # `typecheck` script; an error fails. The plugins import brix's frontend
+  # packages, so brix main is checked out beside this repository and the
+  # packages whose declarations live in dist/ are built first (brix's
+  # build-type-dependencies.mjs, the list brix's own Typecheck job builds),
+  # then this repository's plugin shared packages. The baseline of existing
+  # errors went with the older plugins that had them (2026-12-19).
   #
   # Phase 3 / C-6 — runs the Vitest hook suites added in Phase 3 §5.1
   # for every plugin that owns a vitest.config.ts.  This job is *blocking*:
@@ -620,7 +613,7 @@ jobs:
   # coverage measured on 2026-11-20 and are only ever raised (standard-link
   # plan queue item 19, 19i, D166).
   #
-  # Scope (today): tenant-ui-web, identity-ui-web, platform-tenant-web.
+  # Scope (today): tenant-ui-web.
   # Pattern: relies on `pnpm -r --filter` to skip plugins that have not
   # opted in yet, so onboarding new plugins requires no workflow change.
   #
@@ -680,13 +673,8 @@ jobs:
         env:
           CI: true
 
-      - name: Typecheck baseline script tests
-        working-directory: brix-enterprise
-        run: python3 -m unittest scripts/test_frontend_typecheck_baseline.py
-
       # ----------------------------------------------------------------------
-      # Step: Typecheck — each package's `typecheck` script, against the
-      # baseline (the root script runs scripts/frontend_typecheck_baseline.py).
+      # Step: Typecheck — each package's `typecheck` script.
       # ----------------------------------------------------------------------
       - name: Typecheck (all plugins)
         working-directory: brix-enterprise

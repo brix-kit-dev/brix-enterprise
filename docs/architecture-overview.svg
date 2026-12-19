@@ -137,7 +137,7 @@
   <text class="h" x="566" y="160">业务插件</text>
   <text class="c" x="630" y="160">enterprise-solutions</text>
   <rect class="ent" x="566" y="170" width="226" height="106" rx="2"/>
-  <text class="cb" x="578" y="189">app-booking</text>
+  <text class="cb" x="578" y="189">app-tenant</text>
   <rect class="cell" x="578" y="198" width="63" height="26"/>
   <rect class="cell" x="647" y="198" width="63" height="26"/>
   <rect class="cell" x="716" y="198" width="63" height="26"/>
@@ -146,15 +146,10 @@
   <text class="c" x="747.5" y="216" text-anchor="middle">server</text>
   <text x="578" y="244">plugin-manifest.yaml 声明依赖</text>
   <text x="578" y="264">自有业务逻辑和数据</text>
-  <text x="804" y="181">其余 8 个还在旧 module-manifest</text>
-  <rect class="todo" x="804" y="192" width="79" height="24" rx="2"/><text class="c" x="843.5" y="209" text-anchor="middle">identity</text>
-  <rect class="todo" x="887" y="192" width="79" height="24" rx="2"/><text class="c" x="926.5" y="209" text-anchor="middle">products</text>
-  <rect class="todo" x="970" y="192" width="79" height="24" rx="2"/><text class="c" x="1009.5" y="209" text-anchor="middle">partners</text>
-  <rect class="todo" x="804" y="220" width="79" height="24" rx="2"/><text class="c" x="843.5" y="237" text-anchor="middle">messenger</text>
-  <rect class="todo" x="887" y="220" width="79" height="24" rx="2"/><text class="c" x="926.5" y="237" text-anchor="middle">carousel</text>
-  <rect class="todo" x="970" y="220" width="79" height="24" rx="2"/><text class="c" x="1009.5" y="237" text-anchor="middle">case</text>
-  <rect class="todo" x="804" y="248" width="79" height="24" rx="2"/><text class="c" x="843.5" y="265" text-anchor="middle">contracts</text>
-  <rect class="todo" x="887" y="248" width="79" height="24" rx="2"/><text class="c" x="926.5" y="265" text-anchor="middle">storage</text>
+  <rect class="todo" x="804" y="170" width="249" height="106" rx="2"/>
+  <text class="cb" x="816" y="189">app-*</text>
+  <text x="816" y="216">以后的业务插件</text>
+  <text x="816" y="244">照同一份契约接入</text>
 
   <!-- Back end: L1 platform plugins -->
   <rect class="grp-oss" x="1101" y="140" width="193" height="146" rx="2"/>

@@ -24,59 +24,16 @@
 
     <name>Brix Enterprise Solutions Parent</name>
     <description>
-        Brix Enterprise 商业业务模块集合
-        
-        包含：
-        - app-booking: 预约管理
-        - app-identity: 用户身份
-        - app-messenger: 消息通知
-        - app-carousel: 轮播组件
-        - app-partners: 合作方目录
-        - app-products: 产品目录
-        - app-storage: 存储服务
-        - app-contracts: 合同管理
-        - app-workflow: 工作流引擎
-        - app-intake: 医疗进件
-        - app-compliance: 风控合规
-        
+        Brix Enterprise 商业业务模块集合。现在只有 app-tenant（租户），它也是标准消息链路的测试插件；
+        其余业务插件 2026-12-19 退役，代码在 5bf5073 及以前的提交里。
+
         所有模块仅依赖 Runtime Capability Contract，不依赖基础设施。
     </description>
 
     <!-- ==================== 子模块 ==================== -->
     <modules>
-        <!-- Shared cross-plugin contracts -->
-        <module>shared-events</module>
-        
-        <!-- P0: 试点模块 -->
-        <module>app-booking</module>
-        
-        <!-- P1: 核心模块 -->
-        <module>app-identity</module>
-        <module>app-messenger</module>
-        
-        <!-- P2: 基础模块 -->
-        <module>app-carousel</module>
-        <module>app-partners</module>
-        <module>app-products</module>
-        
-        <!-- P3: 功能模块 -->
-        <module>app-storage</module>
-        <module>app-contracts</module>
-        
-        <!-- P4: 案例管理 -->
-        <module>app-case</module>
-        
-        <!-- P5: 进件管理 -->
-        <module>app-intake</module>
-        
-        <!-- P6: 复杂模块 -->
-        <module>app-compliance</module>
-
-        <!-- P7: 租户管理 -->
+        <!-- 租户管理 -->
         <module>app-tenant</module>
-        <!--
-        <module>app-workflow</module>
-        -->
     </modules>
 
     <!-- ==================== 属性配置 ==================== -->
@@ -98,7 +55,6 @@
         
         <!-- 工具类 -->
         <lombok.version>1.18.46</lombok.version>
-        <mapstruct.version>1.6.3</mapstruct.version>
         
         <!-- 测试框架 -->
         <junit.version>6.0.3</junit.version>
@@ -111,10 +67,7 @@
         
         <!-- OpenAPI 文档（Phase 5: OpenAPI 驱动的前后端契约自动化） -->
         <swagger-annotations.version>2.2.55</swagger-annotations.version>
-        <springdoc-openapi-maven-plugin.version>1.4</springdoc-openapi-maven-plugin.version>
 
-        <!-- Pact 契约测试（Phase 5.3: Consumer-Driven Contract Testing） -->
-        <pact.version>4.6.16</pact.version>
         
         <!-- Maven 插件 -->
         <maven-compiler-plugin.version>3.12.1</maven-compiler-plugin.version>
@@ -137,28 +90,6 @@
             <!-- runtime-sdk 已废弃，合并到 runtime-sdk-api -->
 
 
-            <!-- ========== 业务模块 API（跨模块事件契约）========== -->
-            <dependency>
-                <groupId>io.brix.enterprise.solutions</groupId>
-                <artifactId>shared-events</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix.enterprise.solutions</groupId>
-                <artifactId>identity-api</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix.enterprise.solutions</groupId>
-                <artifactId>booking-api</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix.enterprise.solutions</groupId>
-                <artifactId>messenger-api</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-
             <!-- ========== Spring Boot BOM ========== -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
@@ -179,16 +110,6 @@
                 <groupId>org.projectlombok</groupId>
                 <artifactId>lombok</artifactId>
                 <version>${lombok.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.mapstruct</groupId>
-                <artifactId>mapstruct</artifactId>
-                <version>${mapstruct.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.mapstruct</groupId>
-                <artifactId>mapstruct-processor</artifactId>
-                <version>${mapstruct.version}</version>
             </dependency>
 
             <!-- ========== OpenAPI 注解（Phase 5: OpenAPI 驱动的前后端契约自动化）========== -->
@@ -315,11 +236,6 @@
                                 <artifactId>lombok</artifactId>
                                 <version>${lombok.version}</version>
                             </path>
-                            <path>
-                                <groupId>org.mapstruct</groupId>
-                                <artifactId>mapstruct-processor</artifactId>
-                                <version>${mapstruct.version}</version>
-                            </path>
                         </annotationProcessorPaths>
                     </configuration>
                 </plugin>
@@ -337,34 +253,6 @@
                     <groupId>org.springframework.boot</groupId>
                     <artifactId>spring-boot-maven-plugin</artifactId>
                     <version>${spring-boot.version}</version>
-                </plugin>
-
-                <!-- ========================================
-                     Springdoc OpenAPI Maven Plugin
-                     ========================================
-                     
-                     【功能说明】
-                     Phase 5.1-6: CI 增加 `mvn springdoc-openapi:generate` 步骤
-                     每次构建自动输出 `openapi.json` 到 `{name}-api/src/main/resources/`
-                     
-                     【使用方式】
-                     1. 在 server 模块的 pom.xml 中启用此插件
-                     2. 运行: mvn springdoc-openapi:generate
-                     3. 生成的 openapi.json 可用于前端代码生成 (orval)
-                     
-                     【CI 集成】
-                     在 GitHub Actions 中添加步骤:
-                     mvn springdoc-openapi:generate -pl :booking-server,:identity-server
-                ======================================== -->
-                <plugin>
-                    <groupId>org.springdoc</groupId>
-                    <artifactId>springdoc-openapi-maven-plugin</artifactId>
-                    <version>${springdoc-openapi-maven-plugin.version}</version>
-                    <configuration>
-                        <apiDocsUrl>http://localhost:${server.port}/v3/api-docs</apiDocsUrl>
-                        <outputDir>${project.basedir}/../${project.artifactId.replace('-server', '-api')}/src/main/resources</outputDir>
-                        <outputFileName>openapi.json</outputFileName>
-                    </configuration>
                 </plugin>
 
                 <!-- ========================================
