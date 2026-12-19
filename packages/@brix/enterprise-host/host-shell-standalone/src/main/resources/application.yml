@@ -370,7 +370,6 @@ platform:
       audience: ${PLATFORM_JWT_AUDIENCE:enterprise-shell-api}
       access-token-expiration-seconds: ${PLATFORM_JWT_ACCESS_TTL:3600}
       identity-token-expiration-seconds: ${PLATFORM_JWT_IDENTITY_TTL:300}
-      token-version: ${PLATFORM_JWT_TOKEN_VERSION:2}
     oauth2:
       google:
         # 留空时 OAuth2FederationCapability 不注册（host 可选启用）

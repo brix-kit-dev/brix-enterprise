@@ -348,6 +348,36 @@
         "recordRef": "user-authorization:2026-12-13:standard-link-queue-item-39-d266; user-authorization:2026-12-13:standard-link-queue-item-39-d268",
         "approvedAt": "2026-12-13T17:55:39+09:00"
       }
+    },
+    {
+      "id": "EX-2026-022",
+      "title": "收敛清单第二部分直接删除和更改公开的 Java 类型与成员，不经弃用期，也不等 4.0.0",
+      "ruleIds": [
+        "BRX-RS-CAP-019",
+        "BRX-RS-CAP-022",
+        "BRX-RS-CAP-023"
+      ],
+      "artifacts": [
+        "45c-1，brix runtime-sdk-api（L2A）的 IdentityAccountCapability：删抽象方法 unlockExpiredLoginLock(Long, Instant)，换成抽象方法 platformLoginLockedUntil(Long)。两个都没有标过弃用：旧方法只对\"登录失败把整个身份锁住\"有意义，那正是本点去掉的；新方法没有安全的默认值，缺省答\"没锁\"等于不锁",
+        "45c-1，brix runtime-sdk-api（L2A）的 JwtIssuerCapability.IdentityTokenRequest：多一个必填的 tokenVersion，删不带它的两个构造函数 (Long, String, String) 和 (Long, String, String, String)。没有标过弃用：留着它们就得替调用方猜一个版本，那正是本点修的缺陷",
+        "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
+      ],
+      "owner": "runtime-sdk-api / runtime-orchestrator",
+      "reason": "负责人 2026-12-19 定收敛清单：只保留标准消息链路最佳实践的代码和设计，为旧插件留下的兼容代码全部清掉；同日就\"已弃用的公开 Java 类型，现在就删，还是留到 4.0.0\"答\"现在就删\"。这套 Java SDK 从没发布过：两仓没有版本标签和 GitHub Release，Maven 中央仓库里没有 io.brix 的任何构件，也没有发布它的工作流，2026-12-19 查过。所以弃用期没有要保护的调用方，留着只会让新插件照旧写法写。之前定的\"留到 4.0.0 再删\"（D249、D251、D257、D260、D264、D267）由这个决定取代。",
+      "risk": "仓库以外若有人从源码自己构建并用了这些类型，升级后编译不过，或者启动时找不到方法。",
+      "compensatingControls": [
+        "两个仓库一次改完：brix 的模块和样例、企业仓的主机和插件都不再用被删的类型，由两仓的 CI 和企业仓 verify 证明",
+        "brix website 的更新日志逐个写明删了什么、换成什么",
+        "npm 上已经发布的 @brix-sdk/runtime-sdk-api-web 和 @brix-sdk/platform-shared 不在本条内，删它们的东西照 CAP-022、CAP-023",
+        "Java SDK 第一次发布之前本条必须已经移除"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "收敛清单第二部分最后一个删公开类型的点合并；此后公开类型的弃用和移除照 CAP-019、CAP-022、CAP-023；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-19:delete-deprecated-public-types-now",
+        "approvedAt": "2026-12-19T19:21:01+09:00"
+      }
     }
   ]
 }
