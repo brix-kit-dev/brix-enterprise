@@ -82,10 +82,10 @@ import io.runtime.sdk.plugin.PluginLifecycleState;
 /**
  * Contract tests for v3.0.10 Host to Runtime Shell bootstrap integration.
  *
- * <p>The test module assembles platform-admin, platform-tenant, and app-booking
- * as test dependencies, then verifies discovery and readiness through Runtime
- * Shell APIs only. Test source does not import plugin implementation,
- * controller, service, entity, repository, or mapper types.</p>
+ * <p>The test module assembles the platform modules as test dependencies, then
+ * verifies discovery and readiness through Runtime Shell APIs only. Test source
+ * does not import plugin implementation, controller, service, entity,
+ * repository, or mapper types.</p>
  *
  * @author Brix Architecture Team
  * @since 3.0.10
@@ -96,7 +96,6 @@ class RuntimeShellBootstrapContractTest {
     private static final String PLATFORM_AUTH_FLOW_MODULE_ID = "platform-auth-flow";
     private static final String PLATFORM_IDENTITY_PLUGIN_ID = "platform-identity";
     private static final String PLATFORM_TENANT_PLUGIN_ID = "platform-tenant";
-    private static final String APP_BOOKING_PLUGIN_ID = "app-booking";
     private static final OwnerPersistenceProvider OWNER_PERSISTENCE = new OwnerPersistenceProvider() {
         @Override
         public Optional<PersistenceCapability> forOwner(String ownerId) {
@@ -115,7 +114,7 @@ class RuntimeShellBootstrapContractTest {
         DefaultPluginEndpointDispatcher dispatcher = dispatcher();
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher,
-            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID, APP_BOOKING_PLUGIN_ID),
+            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID),
             List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
             OWNER_PERSISTENCE);
 
@@ -132,11 +131,6 @@ class RuntimeShellBootstrapContractTest {
             })
             .anySatisfy(state -> {
                 assertThat(state.identity().pluginId()).isEqualTo(PLATFORM_TENANT_PLUGIN_ID);
-                assertThat(state.lifecycleState()).isEqualTo(PluginLifecycleState.STARTED);
-                assertThat(state.ready()).isTrue();
-            })
-            .anySatisfy(state -> {
-                assertThat(state.identity().pluginId()).isEqualTo(APP_BOOKING_PLUGIN_ID);
                 assertThat(state.lifecycleState()).isEqualTo(PluginLifecycleState.STARTED);
                 assertThat(state.ready()).isTrue();
                 assertThat(state.health().status()).isEqualTo(BrixHealth.Status.UP);
@@ -160,9 +154,9 @@ class RuntimeShellBootstrapContractTest {
                 assertThat(route.path()).startsWith("/api/platform/");
             })
             .anySatisfy(route -> {
-                assertThat(route.pluginId()).isEqualTo(APP_BOOKING_PLUGIN_ID);
-                assertThat(route.endpointId()).isEqualTo("app-booking.template.status.v1");
-                assertThat(route.path()).isEqualTo("/api/app-booking/v1/template/status");
+                assertThat(route.pluginId()).isEqualTo(PLATFORM_TENANT_PLUGIN_ID);
+                assertThat(route.endpointId()).isEqualTo("platform-tenant.session.v1");
+                assertThat(route.path()).isEqualTo("/api/tenant/session");
             })
             .allSatisfy(route -> assertThat(route.pluginId()).isNotEqualTo("host-shell-standalone"));
         bootstrap.stop();
@@ -173,20 +167,20 @@ class RuntimeShellBootstrapContractTest {
         DefaultPluginEndpointDispatcher dispatcher = dispatcher();
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher,
-            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID, APP_BOOKING_PLUGIN_ID),
+            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID),
             List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
             OWNER_PERSISTENCE);
         bootstrap.start();
         try {
-            assertThat(invokeTemplateStatus(dispatcher, tenantCaller("actor", "MEMBER"))).isNotNull();
+            assertThat(invokeTenantSession(dispatcher, tenantCaller("actor", "MEMBER"))).isNotNull();
 
-            assertThatThrownBy(() -> invokeTemplateStatus(dispatcher, tenantCaller("subject", "CUSTOMER")))
+            assertThatThrownBy(() -> invokeTenantSession(dispatcher, tenantCaller("subject", "CUSTOMER")))
                 .isInstanceOfSatisfying(EndpointAccessDeniedException.class, denied ->
                     assertThat(denied.errorCode()).isEqualTo(EndpointAccessDeniedException.TOKEN_NOT_ACCEPTED));
 
             Map<String, List<String>> forged = new HashMap<>(tenantCaller("actor", "CUSTOMER"));
-            forged.put("x-auth-permission", List.of("app-booking:template:read"));
-            assertThatThrownBy(() -> invokeTemplateStatus(dispatcher, forged))
+            forged.put("x-auth-permission", List.of("tenant:profile:read"));
+            assertThatThrownBy(() -> invokeTenantSession(dispatcher, forged))
                 .isInstanceOfSatisfying(EndpointAccessDeniedException.class, denied ->
                     assertThat(denied.errorCode()).isEqualTo(EndpointAccessDeniedException.PERMISSION_DENIED));
         } finally {
@@ -194,10 +188,10 @@ class RuntimeShellBootstrapContractTest {
         }
     }
 
-    private static Object invokeTemplateStatus(
+    private static Object invokeTenantSession(
             DefaultPluginEndpointDispatcher dispatcher,
             Map<String, List<String>> caller) {
-        return dispatcher.invoke("GET", "/api/app-booking/v1/template/status", null, Map.of(), caller);
+        return dispatcher.invoke("GET", "/api/tenant/session", null, Map.of(), caller);
     }
 
     private static Map<String, List<String>> tenantCaller(String tokenRole, String tenantRoleType) {
@@ -256,7 +250,7 @@ class RuntimeShellBootstrapContractTest {
     void identityRequiresItsOwnerPersistenceUnit() {
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher(),
-            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID, APP_BOOKING_PLUGIN_ID),
+            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID),
             List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
             OwnerPersistenceProvider.none());
 

@@ -55,8 +55,7 @@ spring:
     hibernate:
       # Schema ownership (root blueprint BRX-RS-DATA-035):
       #   1. Flyway runs FIRST (per-module migrations in infra-adapter-database)
-      #      and is the only source of DDL, including the legacy app-* tables
-      #      Hibernate used to create (app-* V101/V102).
+      #      and is the only source of DDL.
       #   2. Hibernate runs AFTER Flyway (enforced by
       #      EntityManagerFactoryDependsOnPostProcessor in
       #      FlywayModuleMigrationAutoConfiguration) and only validates the
@@ -147,7 +146,6 @@ brix:
       - platform-identity
       - platform-audit
       - platform-tenant
-      - app-booking
   # 插件之间的同步查询（typed Query，同步查询通道标准化设计方案 §5.3）。max-deadline 是每次查询的硬上限，必须配置：
   # 没有它，提供或调用查询的插件不能启动（根 BRX-RS-MESSAGE-005），platform-tenant 提供 TenantReferenceQuery。
   # query-interactive 缺省 2 秒、query-background 缺省 10 秒，都不超过这个上限；每个查询最多 32 个并发调用。
@@ -199,10 +197,9 @@ brix:
   fallback:
     auth:
       enabled: ${BRIX_FALLBACK_AUTH_ENABLED:true}
-  # MinIO Adapter — provides FileStorageCapability (required by brix-app-storage plugin
-  # per its plugin-manifest.json). Connection params are environment-driven so the same
-  # JAR runs locally / Docker / production without code change. Set BRIX_INFRA_MINIO_ENABLED=false
-  # only when intentionally disabling the storage plugin in a slimmed deployment.
+  # MinIO Adapter — provides FileStorageCapability to the plugins that declare it; since 2026-12-19
+  # none on this Host does. Connection params are environment-driven so the same JAR runs locally /
+  # Docker / production without code change. BRIX_INFRA_MINIO_ENABLED=false leaves it out.
   infra:
     kafka:
       enabled: ${BRIX_INFRA_KAFKA_ENABLED:true}
@@ -239,23 +236,12 @@ brix:
         enabled: true
         fail-on-error: true
         modules:
-          # Platform foundation (must run first — referenced by app-* migrations)
-          - platform-auth        # creates auth_user / auth_role / auth_permission (referenced by app-identity V100)
+          # Platform foundation, in this order. The migrations of a business plugin are the ones its manifest
+          # declares (data.migrationLocation); they run after these and are not listed here (root BRX-RS-DATA-031).
+          - platform-auth        # creates auth_user / auth_role / auth_permission
           - platform-identity    # owns sys_identity / sys_platform_admin / sys_bootstrap_state; created sys_platform_audit_log
           - platform-audit       # owns sys_platform_audit_log since 2026-10-28 (adopts the table, then expands it)
           - platform-tenant      # creates sys_tenant / sys_identity / sys_tenant_member etc.
-          # Application modules
-          - app-identity
-          - app-products
-          - app-partners
-          - app-messenger
-          - app-carousel
-          - app-case
-          - app-contracts
-          - app-storage
-          - app-intake
-          - app-compliance
-          - app-tenant
     email:
       smtp:
         enabled: ${BRIX_INFRA_EMAIL_SMTP_ENABLED:true}
@@ -372,26 +358,8 @@ brix:
 
 # ==================== Actuator 配置 ====================
 
-# ==================== Identity JWT Configuration ====================
-identity:
-  jwt:
-    private-key-path: classpath:keys/private.pem
-    issuer: brix-auth-center
-    audience: enterprise-shell-api
-    expiration: ${JWT_EXPIRATION:3600}
-  # ========== Phase 0.3 — Login security configuration ==========
-  security:
-    # Account lockout: lock account after N consecutive failed login attempts
-    max-failed-attempts: ${IDENTITY_MAX_FAILED_ATTEMPTS:5}
-    lockout-minutes: ${IDENTITY_LOCKOUT_MINUTES:15}
-    # IP-based rate limiting: max login requests per IP per time window
-    rate-limit:
-      max-attempts: ${IDENTITY_RATE_LIMIT_MAX:10}
-      window-seconds: ${IDENTITY_RATE_LIMIT_WINDOW:60}
-
 # ==================== Platform Security (D2/D3 — capability-driven) ====================
-# 取代 identity.jwt.* 与 oauth2.google.*，由 platform-auth + platform-auth-operational 消费。
-# 旧配置 (identity.jwt.*, oauth2.google.*) 在 D4 阶段移除。
+# 由 platform-auth + platform-auth-operational 消费。
 platform:
   security:
     jwt:
@@ -466,21 +434,6 @@ otel:
     name: enterprise-shell
   traces:
     exporter: otlp
-
----
-# ============================================================
-# booking-template profile — v3.0.10 Runtime Shell Bootstrap Gate
-# ============================================================
-spring:
-  config:
-    activate:
-      on-profile: booking-template
-
-brix:
-  runtime-shell:
-    required-plugins:
-      - platform-tenant
-      - app-booking
 
 ---
 # ============================================================

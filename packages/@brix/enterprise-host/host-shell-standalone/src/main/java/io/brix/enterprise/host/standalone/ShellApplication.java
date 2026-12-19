@@ -25,7 +25,7 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
  * assembling the following components:</p>
  * <ul>
  *   <li><b>Full Runtime Capabilities</b> - Kafka EventBus, Redis StateStore, OTel observability</li>
- *   <li><b>Business Modules</b> - app-* series plugins (identity, booking, products, etc.)</li>
+ *   <li><b>Business Plugins</b> - plugins of the current contract: a manifest and a {@code BrixPlugin}</li>
  *   <li><b>Platform Services</b> - Authentication, Gateway, Config Center, etc.</li>
  * </ul>
  * 

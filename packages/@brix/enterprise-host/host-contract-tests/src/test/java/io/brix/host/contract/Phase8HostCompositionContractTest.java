@@ -58,8 +58,8 @@ class Phase8HostCompositionContractTest {
             .contains("<artifactId>infra-adapter-identity-provider</artifactId>")
             .contains("<artifactId>infra-adapter-outbox</artifactId>")
             .doesNotContain("<artifactId>infra-adapter-kafka-outbox</artifactId>")
-            .contains("<artifactId>booking-server</artifactId>")
-            .doesNotContain("<artifactId>tenant-server</artifactId>");
+            // The older business plugins were retired on 2026-12-19 (standard-link plan §11.1, point 45a).
+            .doesNotContain("<groupId>io.brix.enterprise.solutions</groupId>");
         assertThat(yaml)
             .contains("capability:")
             .contains("validate-on-startup: true")
@@ -72,7 +72,7 @@ class Phase8HostCompositionContractTest {
             .contains("required-plugins:")
             .contains("- platform-identity")
             .contains("- platform-tenant")
-            .contains("- app-booking")
+            .doesNotContain("- app-")
             .contains("- platform-identity    # owns sys_identity / sys_platform_admin / sys_bootstrap_state; created sys_platform_audit_log")
             .contains("- platform-audit       # owns sys_platform_audit_log since 2026-10-28 (adopts the table, then expands it)")
             .contains("- io.brix.platform.audit.internal.PlatformAuditAdministration")

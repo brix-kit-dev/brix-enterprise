@@ -5,7 +5,7 @@
   
   职责：
   - 组装完整运行时能力（Kafka EventBus, Redis StateStore, OTel）
-  - 集成所有业务模块 (app-*)
+  - 装配平台模块，以及按现行插件契约写的业务插件
   - 提供 Spring Boot 可执行入口
   - 支持 Docker 容器化部署
   
@@ -32,7 +32,7 @@
         产品模式运行壳（Standalone Mode Runtime Shell）
         
         ═══════════════════════════════════════════════════════════════════════
-        【定位】完整功能的可运行运行壳，包含能力组装 + 业务模块 + Spring Boot 入口
+        【定位】完整功能的可运行运行壳，包含能力组装 + 平台模块 + 业务插件 + Spring Boot 入口
         ═══════════════════════════════════════════════════════════════════════
         
         提供完整的能力组装：
@@ -209,79 +209,6 @@
             <version>3.2.0</version>
         </dependency>
 
-        <!-- ========== 业务模块（按需引入）========== -->
-        <!-- 用户身份 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>identity-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- ========== 业务模块 - 产品模式完整功能 ========== -->
-        <!-- 预约管理 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>booking-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 产品套餐管理 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>products-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 合作伙伴管理 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>partners-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 消息通知 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>messenger-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 轮播Banner管理 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>carousel-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- Case管理 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>case-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 合同管理 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>contracts-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 文件存储 -->
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>storage-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-
-        <!-- 进件管理 (待集成：需调整 Maven 构建顺序后启用)
-        <dependency>
-            <groupId>io.brix.enterprise.solutions</groupId>
-            <artifactId>intake-server</artifactId>
-            <version>3.2.0-SNAPSHOT</version>
-        </dependency>
-        -->
-
         <!-- ========== Spring Boot Starter ========== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -408,17 +335,6 @@
                     </plugin>
                 </plugins>
             </build>
-        </profile>
-
-        <profile>
-            <id>booking-template</id>
-            <dependencies>
-                <dependency>
-                    <groupId>io.brix.enterprise.solutions</groupId>
-                    <artifactId>booking-server</artifactId>
-                    <version>3.2.0-SNAPSHOT</version>
-                </dependency>
-            </dependencies>
         </profile>
 
         <profile>

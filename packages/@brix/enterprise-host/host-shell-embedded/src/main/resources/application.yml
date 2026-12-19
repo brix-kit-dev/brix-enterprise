@@ -87,17 +87,3 @@ management:
           include: livenessState
         readiness:
           include: readinessState,runtimeShellReadiness
-
----
-# ============================================================
-# booking-template profile — v3.0.10 Runtime Shell Bootstrap Gate
-# ============================================================
-spring:
-  config:
-    activate:
-      on-profile: booking-template
-
-brix:
-  runtime-shell:
-    required-plugins:
-      - app-booking

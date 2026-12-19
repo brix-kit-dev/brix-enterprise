@@ -252,11 +252,6 @@ MINIO_BUCKET_NAME=brix-storage
 
 # Google OAuth2 (optional)
 # GOOGLE_CLIENT_ID=your-client-id
-# GOOGLE_CLIENT_SECRET=your-client-secret
-
-# Token encryption key (REQUIRED for OAuth login, no default permitted)
-# Generate locally: openssl rand -base64 32
-# TOKEN_ENCRYPTION_KEY=replace_with_32_byte_random_base64
 
 # Platform Admin setup-link delivery (dev default points at local frontend)
 BRIX_PLATFORM_MFA_ISSUER=Brix

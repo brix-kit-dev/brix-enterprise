@@ -91,7 +91,7 @@ enterprise-host 是**后端 Host 壳层 (Layer 3)**，职责：
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │  业务插件 (Layer 4)                                             │
-│  • identity-server, booking-server, ...                         │
+│  • 每个插件一个 *-server 构件，带清单和 BrixPlugin              │
 └─────────────────────────────────────────────────────────────────┘
                               │ 依赖
                               ▼
@@ -191,21 +191,17 @@ public class HostShellApplication {
 ```yaml
 # application.yml - 外部化配置
 # 【架构红线 R6 合规】
-# 所有配置项都在此处定义，插件通过 @Value 或 @ConfigurationProperties 注入
+# 宿主和平台的配置项都在此处定义；插件不注入 Spring 配置，需要设置时在清单里声明 ConfigStoreCapability，用 PluginContext.require(...) 取
 
 spring:
   application:
     name: brix-host
     
-# 业务插件配置
+# 运行壳配置
 brix:
-  identity:
-    jwt:
-      secret: ${JWT_SECRET:changeme}  # ⚠️ 生产环境必须通过环境变量配置
-      expiration: 3600000
-      
-  booking:
-    max-slots-per-day: 20
+  runtime-shell:
+    required-plugins:
+      - platform-tenant
     
 # 基础设施配置
 redis:

@@ -234,11 +234,9 @@ create_dev_env_if_needed() {
   fi
 
   step "Creating local development .env..."
-  local db_password minio_secret google_secret token_key mfa_key setup_code
+  local db_password minio_secret mfa_key setup_code
   db_password="$(random_base64 18 | tr -d '/+=' | cut -c1-24)"
   minio_secret="$(random_base64 24 | tr -d '/+=' | cut -c1-32)"
-  google_secret="$(random_base64 24 | tr -d '/+=' | cut -c1-32)"
-  token_key="$(random_base64 32)"
   mfa_key="$(random_base64 32)"
   setup_code="$(random_base64 24 | tr '+/' '-_' | tr -d '=' | cut -c1-32)"
 
@@ -251,8 +249,6 @@ MINIO_SECRET_KEY=${minio_secret}
 MINIO_BUCKET_NAME=brix-storage
 
 GOOGLE_CLIENT_ID=local-dev-google-client-id
-GOOGLE_CLIENT_SECRET=${google_secret}
-TOKEN_ENCRYPTION_KEY=${token_key}
 
 BRIX_PLATFORM_MFA_ISSUER=Brix
 BRIX_PLATFORM_MFA_ENCRYPTION_KEY=${mfa_key}
