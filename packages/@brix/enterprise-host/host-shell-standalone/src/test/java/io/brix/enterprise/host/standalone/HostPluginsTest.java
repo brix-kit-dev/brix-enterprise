@@ -17,25 +17,71 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.ServiceLoader;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.EnumerablePropertySource;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
+
+import io.runtime.sdk.plugin.BrixPlugin;
 
 /**
- * The host carries only plugins of the current contract: a plugin has {@code META-INF/brix/plugin-manifest.yaml} and a
- * {@code BrixPlugin} provider, and nothing else makes it one (root BRX-RS-MANIFEST-001). The plugins of the older model
- * came as Spring auto-configurations with controllers and repositories of their own and described themselves in
- * {@code META-INF/plugin-manifest.json}, which no check of the runtime reads; they were retired on 2026-12-19
- * (standard-link plan §11.1, convergence list).
+ * The host carries the platform's data owners and one business plugin, app-tenant, which the standard message link is
+ * tested with (standard-link plan §11.1, convergence list). A plugin of the current contract has
+ * {@code META-INF/brix/plugin-manifest.yaml} and one {@code BrixPlugin} provider, and nothing else makes it one (root
+ * BRX-RS-MANIFEST-001, MANIFEST-011). The plugins of the older model came as Spring auto-configurations with
+ * controllers and repositories of their own and described themselves in {@code META-INF/plugin-manifest.json}, which no
+ * check of the runtime reads; they were retired on 2026-12-19.
  */
 class HostPluginsTest {
 
+    private static final String REQUIRED_PLUGINS = "brix.runtime-shell.required-plugins[";
+
+    @Test
+    void theHostCarriesThePlatformsOwnersAndOneBusinessPlugin() throws IOException {
+        List<Object> plugins = new ArrayList<>();
+        for (URL manifest : resources("META-INF/brix/plugin-manifest.yaml")) {
+            plugins.add(load(new UrlResource(manifest)).get(0).getProperty("metadata.pluginId"));
+        }
+
+        assertThat(plugins).containsExactlyInAnyOrder("platform-audit", "platform-auth", "platform-identity",
+            "platform-tenant", "app-tenant");
+        assertThat(ServiceLoader.load(BrixPlugin.class).stream()).hasSameSizeAs(plugins);
+    }
+
+    /** What {@code application.yml} lists: the runtime does not start a host without one of these. */
+    @Test
+    void theHostRequiresTheBusinessPlugin() throws IOException {
+        List<Object> required = new ArrayList<>();
+        for (PropertySource<?> document : load(new ClassPathResource("application.yml"))) {
+            for (String name : ((EnumerablePropertySource<?>) document).getPropertyNames()) {
+                if (name.startsWith(REQUIRED_PLUGINS)) {
+                    required.add(document.getProperty(name));
+                }
+            }
+        }
+
+        assertThat(required).extracting(Object::toString).containsExactlyInAnyOrder("platform-identity",
+            "platform-audit", "platform-tenant", "app-tenant");
+    }
+
     @Test
     void theHostCarriesNoPluginOfTheOlderModel() throws IOException {
-        List<URL> olderManifests = Collections.list(
-            HostPluginsTest.class.getClassLoader().getResources("META-INF/plugin-manifest.json"));
+        assertThat(resources("META-INF/plugin-manifest.json")).isEmpty();
+    }
 
-        assertThat(olderManifests).isEmpty();
+    private static List<URL> resources(String name) throws IOException {
+        return Collections.list(HostPluginsTest.class.getClassLoader().getResources(name));
+    }
+
+    private static List<PropertySource<?>> load(Resource yaml) throws IOException {
+        return new YamlPropertySourceLoader().load(yaml.getFilename(), yaml);
     }
 }

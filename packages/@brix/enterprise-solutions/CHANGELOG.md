@@ -15,15 +15,13 @@
 
 ### 变更
 
-#### tenant (租户管理)
-- **tenant-server**: 端点的预期失败改为声明了类别的 `BrixException`（标准链路单向门队列第 39 项 39e，D265）：运行时按类别回答，状态不变；回答的消息就是码，租户服务的异常留作原因、不再回给调用方。码的新旧对照：
-  - `TENANT_REQUEST_REQUIRED` → `brix-app-tenant.tenant_request_required`（INVALID，400）
-  - `TENANT_REQUEST_INVALID` → `brix-app-tenant.tenant_request_invalid`（INVALID，400）
-  - `TENANT_PATH_INVALID` → `brix-app-tenant.tenant_path_invalid`（INVALID，400）
-  - `TENANT_PATH_REQUIRED` → `brix-app-tenant.tenant_path_required`（INVALID，400）
-  - `TENANT_NOT_FOUND` → `brix-app-tenant.tenant_not_found`（NOT_FOUND，404）
-  - `TENANT_ALREADY_EXISTS` → `brix-app-tenant.tenant_already_exists`（CONFLICT，409）
-- app-tenant 不在主机里：它的插件清单还是旧写法，当前的运行时会拒绝它，要等按当前 Schema 重写（运行壳标准链路收尾方案的待办）。
+#### tenant (租户)
+- **app-tenant 按当前契约重写，装进独立主机**（标准链路收敛清单 45c）。插件 id 由 `brix-app-tenant` 改为 `app-tenant`。
+  - 现在管每个租户的一份机构资料：联系人（本租户的一名有效成员）和一段介绍。租户的第一位所有者接受邀请时，插件建好资料，联系人就是这位所有者。
+  - `GET /api/app-tenant/organization-profile` 看资料，租户的所有成员都可以；`PUT` 同一地址改资料，只许所有者和管理员。`PUT` 要带 `Idempotency-Key`，请求里的 `version` 是读到的版本，已经被别人改过就回 409；还没有资料的租户用 `version: 0` 建。
+  - 每次改动发一个事件 `TenantOrganizationProfileChanged`，只带租户、联系人的成员 id 和版本，不带介绍的内容。
+  - 失败的码：`app-tenant.profile_not_found`（404）、`app-tenant.contact_not_active`（400）、`app-tenant.profile_changed`（409）。
+- **旧版 app-tenant 删除**：`/api/v1/tenants/**` 那组接口、租户管理页面（tenant-ui-web、tenant-shared），以及第二套租户目录和成员表 `app_tenant_record`、`app_tenant_member`。旧版不在任何主机里，平台的租户和成员只归 `platform-tenant` 管（多租户蓝图 OWNER-001、OWNER-003）。
 
 ---
 

@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 import io.runtime.orchestrator.manifest.UIManifestLoader;
 
 /**
- * Every plugin descriptor the platform modules ship passes the schema check the runtime makes when
+ * Every plugin descriptor the Host carries passes the schema check the runtime makes when
  * the Host starts (root BRX-RS-MANIFEST-031). The runtime refuses to start on a descriptor its bundled
  * schema rejects, so a field the descriptor model accepts but the schema does not know is caught here
  * rather than at deployment.
@@ -32,10 +32,11 @@ import io.runtime.orchestrator.manifest.UIManifestLoader;
 class PluginManifestSchemaContractTest {
 
     @Test
-    void thePlatformDescriptorsPassTheRuntimesStartupSchemaCheck() {
+    void theDescriptorsPassTheRuntimesStartupSchemaCheck() {
         UIManifestLoader loader = new UIManifestLoader(new ObjectMapper());
 
         assertThatCode(loader::loadManifests).doesNotThrowAnyException();
-        assertThat(loader.getAllManifests()).containsKeys("platform-identity", "platform-tenant", "platform-audit");
+        assertThat(loader.getAllManifests())
+            .containsKeys("platform-identity", "platform-tenant", "platform-audit", "app-tenant");
     }
 }

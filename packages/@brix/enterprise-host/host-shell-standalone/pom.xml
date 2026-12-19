@@ -209,6 +209,17 @@
             <version>3.2.0</version>
         </dependency>
 
+        <!--
+          ========== app-tenant（业务插件）==========
+          主机现在唯一的业务插件：平台租户之上的企业数据（机构资料），也是标准消息链路的测试插件；api 和 core 随它进来。
+          主机只在这里和 brix.runtime-shell.required-plugins 里提到它，没有主机侧代码。
+        -->
+        <dependency>
+            <groupId>io.brix.enterprise.solutions</groupId>
+            <artifactId>tenant-server</artifactId>
+            <version>3.2.0-SNAPSHOT</version>
+        </dependency>
+
         <!-- ========== Spring Boot Starter ========== -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

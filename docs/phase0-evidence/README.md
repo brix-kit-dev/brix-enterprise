@@ -156,7 +156,7 @@ python3 scripts/phase0_evidence.py verify \
   --migration-source \
     platform-tenant=/tmp/brix-phase0-audit/brix/packages/@brix/platform-commons/packages/server/platform-tenant/src/main/resources/db/migration/platform-tenant \
   --migration-source \
-    app-tenant=/tmp/brix-phase0-audit/brix-enterprise/packages/@brix/enterprise-solutions/app-tenant/tenant-core/src/main/resources/db/migration/app-tenant \
+    app-tenant=/tmp/brix-phase0-audit/brix-enterprise/packages/@brix/enterprise-solutions/app-tenant/tenant-server/src/main/resources/db/migration/app-tenant \
   --output docs/phase0-evidence/phase0-verification.json
 ```
 

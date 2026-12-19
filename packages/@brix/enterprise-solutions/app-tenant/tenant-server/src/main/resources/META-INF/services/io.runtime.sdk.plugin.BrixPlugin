@@ -1,1 +1,1 @@
-io.brix.enterprise.app.tenant.TenantPlugin
+io.brix.enterprise.app.tenant.server.AppTenantPlugin

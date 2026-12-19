@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brix://schemas/app-tenant/organization-profile-request/1.0.0",
+  "title": "Show the organization profile: GET /api/app-tenant/organization-profile takes no parameters",
+  "type": "object",
+  "additionalProperties": false
+}

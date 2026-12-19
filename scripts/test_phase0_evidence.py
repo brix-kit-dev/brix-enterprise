@@ -36,10 +36,10 @@ class Phase0EvidenceTest(unittest.TestCase):
             writer.writerow(
                 {
                     "installed_rank": "1",
-                    "version": "100",
-                    "description": "create app tenant tables",
+                    "version": "1",
+                    "description": "organization profile",
                     "type": "SQL",
-                    "script": "V100__create_app_tenant_tables.sql",
+                    "script": "V1__organization_profile.sql",
                     "checksum": "-123456",
                     "installed_on_utc": "2026-07-27T01:02:03.000Z",
                     "execution_time_ms": "14",

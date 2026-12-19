@@ -30,9 +30,9 @@
 
 图画的是蓝图目标，不是代码现状。到 2026-12-19 为止，代码和图还差这些：
 
-- 业务插件只剩 `app-tenant`，还没有按当前契约写，也还没有装进后端 Host；其余 11 个旧业务插件 2026-12-19 退役，代码在提交 `5bf5073` 及以前。
+- 业务插件只有 `app-tenant` 一个，按当前契约写，装在独立 Host 里；其余 11 个旧业务插件 2026-12-19 退役，代码在提交 `5bf5073` 及以前。
 - 前端已有 `standalone-web.composition.ts`。后端还没有 Composition 文件，装什么由 Host 的 `pom.xml` 和 `application.yml` 决定。
-- 前端 Host 现在只组合了 `platform-admin-web` 和 `platform-tenant-web`，业务 UI 还没接进来。
+- 前端 Host 现在只组合了 `platform-admin-web` 和 `platform-tenant-web`；`app-tenant` 没有页面，业务 UI 还没接进来。
 
 ## 在用的施工方案
 

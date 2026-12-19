@@ -44,7 +44,7 @@ Syntax:
 Options:
     --mode Product|Dev    Startup mode. Default is Product.
     --plugin <names>      Comma-separated plugin names to start.
-                          Available: tenant
+                          None now: no plugin has a web UI (init_apps lists them).
     --host-only           Start host shell only.
     --skip-host           Start plugins only (skip host shell).
     --force               Stop processes from previous state file first.
@@ -53,13 +53,12 @@ Options:
     --help, -h            Show this help message.
 
 PowerShell-style options are also accepted:
-    -Mode Dev -Plugin tenant -HostOnly -SkipHost -Force
+    -Mode Dev -Plugin <names> -HostOnly -SkipHost -Force
 
 Examples:
     ./scripts/start-frontend.sh
-    ./scripts/start-frontend.sh --mode Dev --plugin tenant
+    ./scripts/start-frontend.sh --mode Dev
     ./scripts/start-frontend.sh --host-only
-    ./scripts/start-frontend.sh --skip-host --plugin tenant
     ./scripts/start-frontend.sh --force
     ./scripts/start-frontend.sh --host-only --api-base /api --backend-url http://84.247.154.52:8081
 
@@ -371,8 +370,8 @@ init_apps() {
   APPS_PRODUCT=()
   APPS_PLUGIN_KEY=()
 
+  # name, path, port, dev command, product command, key for --plugin ("" for the host). A plugin with a web UI adds a line.
   add_app "host-shell" "${HOST_ROOT}" 3001 "run dev" "run preview" ""
-  add_app "plugin-tenant" "${SOLUTIONS_ROOT}/app-tenant/tenant-ui-web" 3054 "run dev" "exec rspack serve --mode production" "tenant"
 }
 
 normalize_requested_plugins() {

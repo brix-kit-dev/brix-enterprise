@@ -30,8 +30,8 @@
     <name>Brix Host - Contract Tests</name>
     <description>
         Contract tests of the host composition: the runtime shell bootstrap of the platform modules,
-        the schema check of every plugin descriptor they ship, their Owner persistence under tenant
-        isolation and the host's deployment descriptors. There is no event
+        the schema check of every plugin descriptor the host carries, the Owner persistence of the
+        platform modules and of app-tenant under tenant isolation and the host's deployment descriptors. There is no event
         bus contract test: a plugin publishes only through its Owner bus, over Kafka on every host
         (standard-link plan D249, D250), and the in-memory and webhook buses were removed (D256).
 
@@ -88,6 +88,13 @@
             <groupId>io.brix.platform</groupId>
             <artifactId>platform-admin</artifactId>
             <version>${platform-commons.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The business plugin the host carries -->
+        <dependency>
+            <groupId>io.brix.enterprise.solutions</groupId>
+            <artifactId>tenant-server</artifactId>
+            <version>3.2.0-SNAPSHOT</version>
             <scope>test</scope>
         </dependency>
 

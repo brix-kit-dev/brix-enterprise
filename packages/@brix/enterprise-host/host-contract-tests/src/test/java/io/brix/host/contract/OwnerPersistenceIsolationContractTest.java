@@ -27,6 +27,7 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
+import io.brix.enterprise.app.tenant.core.TenantOrganizationProfile;
 import io.brix.platform.audit.core.entity.PlatformAuditLog;
 import io.brix.platform.identity.entity.Identity;
 import io.brix.platform.tenant.entity.Tenant;
@@ -38,8 +39,8 @@ import io.runtime.orchestrator.persistence.PolicyAuditWriter;
 import io.runtime.orchestrator.persistence.TenantAccessPolicy;
 
 /**
- * The platform modules that declare owner persistence start under the tenant isolation of the
- * reference persistence adapter (root {@code BRX-RS-DATA-040}, multi-tenant §6.1).
+ * The platform modules and the plugin of the Host that declare owner persistence start under the tenant
+ * isolation of the reference persistence adapter (root {@code BRX-RS-DATA-040}, multi-tenant §6.1).
  *
  * <p>The adapter classifies every table an owner maps as a tenant table, a registered global table
  * or the owner's own outbox and inbox, and stops the Host when a table fits none of them. This
@@ -58,14 +59,14 @@ class OwnerPersistenceIsolationContractTest {
             HibernateJpaAutoConfiguration.class,
             JpaPersistenceAutoConfiguration.class,
             IdgenAutoConfiguration.class))
-        .withUserConfiguration(PlatformEntities.class)
+        .withUserConfiguration(Entities.class)
         .withPropertyValues(
             "spring.datasource.url=jdbc:h2:mem:owners-" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
             "spring.jpa.hibernate.ddl-auto=none",
             "brix.persistence.schema-validation=false");
 
     @Test
-    void platformOwnersClassifyEveryTableTheyMap() {
+    void theOwnersOfTheHostClassifyEveryTableTheyMap() {
         runner.run(context -> {
             assertThat(context.getStartupFailure()).isNull();
             OwnerPersistenceProvider owners = context.getBean(OwnerPersistenceProvider.class);
@@ -74,6 +75,7 @@ class OwnerPersistenceIsolationContractTest {
             assertThat(owners.forOwner("platform-identity")).isPresent();
             // The entity lives in platform-audit-core; the owner's manifest in -server lists that artifact.
             assertThat(owners.forOwner("platform-audit")).isPresent();
+            assertThat(owners.forOwner("app-tenant")).isPresent();
         });
     }
 
@@ -93,7 +95,8 @@ class OwnerPersistenceIsolationContractTest {
     }
 
     @Configuration(proxyBeanMethods = false)
-    @EntityScan(basePackageClasses = {Tenant.class, Identity.class, PlatformAuditLog.class})
-    static class PlatformEntities {
+    @EntityScan(basePackageClasses = {Tenant.class, Identity.class, PlatformAuditLog.class,
+        TenantOrganizationProfile.class})
+    static class Entities {
     }
 }

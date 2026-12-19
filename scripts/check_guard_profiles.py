@@ -18,22 +18,17 @@ tests themselves run in the build. Test resources, build output, hidden director
 
 An api module (plugin-api) declares no dependency but io.brix:runtime-sdk-api outside test scope, in its pom or a
 parent pom, their profiles included (MANIFEST-006): whatever it declares reaches every plugin that compiles against it.
-A parent pom that is no module of this repository fails, as what it passes on cannot be read. What the old api modules
-declared before the check is frozen, module by module, in
-src/test/resources/META-INF/brix/guard/api-non-contract-dependencies.txt (exemption EX-2026-014), one
-'<groupId>:<artifactId> <scope>' a line, optional after it for an optional dependency. A dependency its module's list
-does not name fails, and a changed scope or optional flag makes a new dependency; a line whose dependency the poms no
-longer declare fails too, so a list only shrinks. An api or core module (plugin-api, plugin-core) ships no ServiceLoader
-registration (META-INF/services) and no Spring auto-configuration or factories (META-INF/spring.factories,
-META-INF/spring) in src/main/resources (MANIFEST-006, MANIFEST-007, MANIFEST-011): the plugin's server module publishes
-its one provider (D202).
+A parent pom that is no module of this repository fails, as what it passes on cannot be read. An api or core module
+(plugin-api, plugin-core) ships no ServiceLoader registration (META-INF/services) and no Spring auto-configuration or
+factories (META-INF/spring.factories, META-INF/spring) in src/main/resources (MANIFEST-006, MANIFEST-007, MANIFEST-011):
+the plugin's server module publishes its one provider (D202).
 
 Every module of this repository declares a test jar (<type>test-jar</type> or <classifier>tests</classifier>) with
 <scope>test</scope> itself, in <dependencies> and <dependencyManagement>, its profiles' included (standard-link plan
 D250, D253): a test jar holds test code, such as the in-process transport of runtime-orchestrator's, a test double that
 no host may run, so it never reaches a module's jar or a host's.
 
-brix runs the same checks, without the lists, as RepositoryGuardProfilesTest (D200), all but the test jars'.
+brix runs the same checks as RepositoryGuardProfilesTest (D200), all but the test jars'.
 """
 
 from __future__ import annotations
@@ -52,7 +47,6 @@ import yaml
 
 MANIFEST = "src/main/resources/META-INF/brix/plugin-manifest.yaml"
 DESCRIPTOR = "src/main/resources/META-INF/brix/platform-operational.yaml"
-FROZEN = "src/test/resources/META-INF/brix/guard/api-non-contract-dependencies.txt"
 OPERATIONAL = "platform-operational"
 
 # The profiles a module of each kind may run, at least one of them (D197).
@@ -80,7 +74,6 @@ MODULE_CLASSES = re.compile(
 )
 DISABLED = re.compile(r"@(?:[\w.]+\.)?(?:Disabled|ArchIgnore)\b")
 PACKAGE = re.compile(r"\bpackage\s+([\w.]+)\s*;")
-FROZEN_LINE = re.compile(r"([\w.-]+:[\w.-]+)\s+(compile|provided|runtime|system)(?:\s+(optional))?")
 
 PROFILE_GUIDANCE = (
     "Every plugin and operational module runs the guard profile of its moduleKind, which its plugin's "
@@ -98,9 +91,7 @@ PROFILE_GUIDANCE = (
 DEPENDENCY_GUIDANCE = (
     f"An api module (moduleKind plugin-api) declares no dependency but {CONTRACT} outside test scope, in its pom "
     "or a parent pom (root BRX-RS-MANIFEST-006, standard-link plan queue item 25, D202): whatever it declares reaches "
-    "every plugin that compiles against it. Move the dependency to the core or server module, or to test scope. What "
-    f"the old api modules declared before the check is frozen, module by module, in {FROZEN} (exemption "
-    "EX-2026-014): a list only shrinks, and its line goes with the dependency:"
+    "every plugin that compiles against it. Move the dependency to the core or server module, or to test scope:"
 )
 TEST_JAR_GUIDANCE = (
     "A test jar (<type>test-jar</type> or <classifier>tests</classifier>) holds test code, such as runtime-orchestrator's "
@@ -140,13 +131,11 @@ class Module:
 
 @dataclass
 class Scan:
-    """What the check found: each named module's kind by path, the number of dependencies each api module's list
-    freezes, and what is wrong with the guard profiles, with the api modules'
-    dependencies, with the api and core modules' registrations and with the test jars, and how many modules the
-    test jars' check read."""
+    """What the check found: each named module's kind by path, what is wrong with the guard profiles, with the api
+    modules' dependencies, with the api and core modules' registrations and with the test jars, and how many modules
+    the test jars' check read."""
 
     kinds: dict[str, str] = field(default_factory=dict)
-    frozen: dict[str, int] = field(default_factory=dict)
     problems: list[str] = field(default_factory=list)
     dependencies: list[str] = field(default_factory=list)
     registrations: list[str] = field(default_factory=list)
@@ -211,10 +200,7 @@ def scan(repository: Path) -> Scan:
     for module, kind in result.kinds.items():
         result.problems.extend(profile_problems(module, repository / module, kind))
         if kind == "plugin-api":
-            problems, frozen = dependency_problems(repository, module, modules, by_coordinates)
-            result.dependencies.extend(problems)
-            if frozen:
-                result.frozen[module] = frozen
+            result.dependencies.extend(dependency_problems(module, modules, by_coordinates))
         if kind in ("plugin-api", "plugin-core"):
             result.registrations.extend(registration_problems(module, repository / module, kind))
     for path, module in modules.items():
@@ -252,25 +238,13 @@ def profile_problems(path: str, module: Path, kind: str) -> list[str]:
     return problems
 
 
-def dependency_problems(
-    repository: Path, path: str, modules: dict[str, Module], by_coordinates: dict[str, list[str]]
-) -> tuple[list[str], int]:
-    """Return what an api module's pom and its parent poms declare outside test scope beyond the contract and its
-    list does not freeze, each line of the list that is wrong or names nothing the poms declare, and the number of
-    dependencies the list freezes (D202, exemption EX-2026-014)."""
+def dependency_problems(path: str, modules: dict[str, Module], by_coordinates: dict[str, list[str]]) -> list[str]:
+    """Return what an api module's pom and its parent poms declare outside test scope beyond the contract (D202)."""
 
     found, problems = declarations(path, modules, by_coordinates)
-    frozen = frozen_dependencies(repository, path, problems)
-    for dependency, declarer in found:
-        if dependency not in frozen:
-            problems.append(f"{path} (plugin-api): depends on {dependency}, declared by {declarer}")
-    declared = {dependency for dependency, _ in found}
-    for dependency, where in frozen.items():
-        if dependency not in declared:
-            problems.append(
-                f"{where}: {path} no longer depends on {dependency}, so the line goes (exemption EX-2026-014)"
-            )
-    return problems, len(frozen)
+    return problems + [
+        f"{path} (plugin-api): depends on {dependency}, declared by {declarer}" for dependency, declarer in found
+    ]
 
 
 def declarations(
@@ -299,35 +273,6 @@ def declarations(
                     "what it inherits cannot be checked"
                 )
     return found, problems
-
-
-def frozen_dependencies(repository: Path, path: str, problems: list[str]) -> dict[Dependency, str]:
-    """Return each dependency that the api module's list freezes with the line that names it, adding a problem for
-    each line that is wrong."""
-
-    file = repository / path / FROZEN
-    if not file.is_file():
-        return {}
-    source = relative(repository, file)
-    frozen: dict[Dependency, str] = {}
-    for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):
-        text = line.split("#", 1)[0].strip()
-        if not text:
-            continue
-        where = f"{source}:{number}"
-        match = FROZEN_LINE.fullmatch(text)
-        if match is None:
-            problems.append(
-                f"{where}: '{text}' is not '<groupId>:<artifactId> <scope>' with a scope other than test, optional "
-                "after it for an optional dependency"
-            )
-            continue
-        dependency = Dependency(match.group(1), match.group(2), match.group(3) is not None)
-        if dependency in frozen:
-            problems.append(f"{where}: lists {dependency} again")
-            continue
-        frozen[dependency] = where
-    return frozen
 
 
 def registration_problems(path: str, module: Path, kind: str) -> list[str]:
@@ -593,9 +538,7 @@ def main(argv: list[str]) -> int:
         f"Guard profiles: {len(result.kinds)} module(s) run the profile of their moduleKind ({counts})."
     )
     print(
-        f"Api dependencies: the {apis} api module(s) declare nothing but {CONTRACT} outside test scope beyond the "
-        f"{sum(result.frozen.values())} dependencies that the lists of {len(result.frozen)} of them freeze "
-        "(exemption EX-2026-014)."
+        f"Api dependencies: the {apis} api module(s) declare nothing but {CONTRACT} outside test scope."
     )
     print(
         f"Registrations: none of the {apis} api and {cores} core module(s) ships a ServiceLoader registration or "
@@ -605,11 +548,7 @@ def main(argv: list[str]) -> int:
         f"Test jars: none of the {result.modules} module(s) declares a test jar outside test scope (D253)."
     )
     for module, kind in result.kinds.items():
-        notes = [kind]
-        if module in result.frozen:
-            count = result.frozen[module]
-            notes.append(f"{count} frozen {'dependency' if count == 1 else 'dependencies'}")
-        print(f"  {module} ({', '.join(notes)})")
+        print(f"  {module} ({kind})")
     return 0
 
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brix://schemas/app-tenant/organization-profile/1.0.0",
+  "title": "The organization profile of the caller's tenant",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contactMemberId", "introduction", "version"],
+  "properties": {
+    "contactMemberId": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "the member the organization is reached through"
+    },
+    "introduction": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "how the organization introduces itself; empty when it does not"
+    },
+    "version": { "type": "integer", "minimum": 1, "description": "what an update names as the version it changes" }
+  }
+}

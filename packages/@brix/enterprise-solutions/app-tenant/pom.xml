@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  =========================================================
-  app-tenant - 多租户管理模块
+  app-tenant: what an enterprise adds to the tenants platform-tenant owns, for now the organization profile. It is also
+  the business plugin the standard message link is tested with.
 
-  职责：租户生命周期管理、租户隔离与上下文切换
-
-  架构约束：
-  - 仅依赖 runtime-sdk-api 能力契约
-  - 不直接依赖 Kafka/Redis 等基础设施
-  - 通过 PluginContext 获取 Manifest 声明的能力
-
-  版本: 3.2.0-SNAPSHOT
-  日期: 2026-06-10
-  =========================================================
+  tenant-api     plugin-api: the endpoints' and the event's schemas and records
+  tenant-core    plugin-core: the profiles, their rules and the event
+  tenant-server  plugin-server: the manifest, the handlers and the migration
+  tenant-e2e     a host in tests: the plugin with platform-tenant on PostgreSQL and Kafka
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -30,35 +24,12 @@
     <packaging>pom</packaging>
 
     <name>Brix Enterprise App - Tenant</name>
-    <description>
-        Multi-tenant management business module
+    <description>An enterprise's own data of its tenants, and the test plugin of the standard message link</description>
 
-        Sub-modules:
-        - tenant-api: API layer (DTOs, events, request objects, service interfaces)
-        - tenant-core: Core layer (domain model, business logic, ArchUnit guard)
-        - tenant-server: Server layer (BrixPlugin entrypoint, Spring Boot auto-configuration, controllers)
-    </description>
-
-    <!-- ==================== Sub-modules ==================== -->
     <modules>
         <module>tenant-api</module>
         <module>tenant-core</module>
         <module>tenant-server</module>
+        <module>tenant-e2e</module>
     </modules>
-
-    <!-- ==================== Module-level Dependency Management ==================== -->
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>io.brix.enterprise.solutions</groupId>
-                <artifactId>tenant-api</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix.enterprise.solutions</groupId>
-                <artifactId>tenant-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 </project>

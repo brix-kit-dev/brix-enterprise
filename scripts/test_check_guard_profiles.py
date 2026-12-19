@@ -23,7 +23,6 @@ REPOSITORY = MODULE_PATH.resolve().parent.parent
 TEST = "src/test/java/fixture/ArchitectureTest.java"
 MANIFEST = GUARD.MANIFEST
 DESCRIPTOR = GUARD.DESCRIPTOR
-FROZEN = GUARD.FROZEN
 OPERATIONAL = GUARD.OPERATIONAL
 CONTRACT = GUARD.CONTRACT
 PLUGIN = "META-INF/services/io.runtime.sdk.plugin.BrixPlugin"
@@ -138,8 +137,8 @@ def unlisted(path: str, package: str) -> str:
 
 class CheckGuardProfilesTest(unittest.TestCase):
     """The check names each module's kind from the metadata and finds every module without its kind's profile, every
-    api module that depends on more than the contract and its list freezes, and every api or core module that
-    registers with ServiceLoader or Spring."""
+    api module that depends on more than the contract, and every api or core module that registers with ServiceLoader
+    or Spring."""
 
     # A failing case on this repository prints every problem: in CI its step is the only one that shows them.
     maxDiff = None
@@ -153,7 +152,7 @@ class CheckGuardProfilesTest(unittest.TestCase):
         )
         self.assertEqual([], result.problems)
 
-    def test_every_api_module_of_this_repository_depends_only_on_the_contract_and_what_its_list_freezes(self) -> None:
+    def test_every_api_module_of_this_repository_depends_only_on_the_contract(self) -> None:
         self.assertEqual([], GUARD.scan(REPOSITORY).dependencies)
 
     def test_no_api_or_core_module_of_this_repository_registers_with_service_loader_or_spring(self) -> None:
@@ -395,87 +394,6 @@ class CheckGuardProfilesTest(unittest.TestCase):
                 GUARD.scan(repository).dependencies,
             )
 
-    def test_an_api_modules_list_freezes_what_its_poms_declared_and_only_shrinks(self) -> None:
-        with TemporaryDirectory() as temporary:
-            repository = Path(temporary)
-            pom(repository, "plugins/rooms", None, dependencies("org.projectlombok:lombok:provided"))
-            api = pom(
-                repository,
-                "plugins/rooms/rooms-api",
-                "io.brix.app:rooms",
-                dependencies(
-                    CONTRACT,
-                    "jakarta.validation:jakarta.validation-api",
-                    "com.fasterxml.jackson.core:jackson-annotations::optional",
-                ),
-            )
-            pom(repository, "plugins/rooms/beds-api", "io.brix.app:rooms", dependencies(CONTRACT))
-            manifest(api, "rooms-api as plugin-api", "beds-api as plugin-api")
-            write(
-                api / FROZEN,
-                "# What rooms-api declared (EX-2026-014)\n\n"
-                "org.projectlombok:lombok provided\n"
-                "jakarta.validation:jakarta.validation-api   compile  # its own comment\n"
-                "com.fasterxml.jackson.core:jackson-annotations compile optional\n",
-            )
-
-            result = GUARD.scan(repository)
-            self.assertEqual(
-                [
-                    "plugins/rooms/beds-api (plugin-api): depends on org.projectlombok:lombok (provided), declared by "
-                    "the parent pom plugins/rooms"
-                ],
-                result.dependencies,
-            )
-            self.assertEqual({"plugins/rooms/rooms-api": 3}, result.frozen)
-
-            pom(
-                repository,
-                "plugins/rooms/rooms-api",
-                "io.brix.app:rooms",
-                dependencies(
-                    CONTRACT,
-                    "jakarta.validation:jakarta.validation-api:provided",
-                    "com.fasterxml.jackson.core:jackson-annotations",
-                ),
-            )
-            write(
-                api / FROZEN,
-                "org.projectlombok:lombok provided\n"
-                "jakarta.validation:jakarta.validation-api compile\n"
-                "com.fasterxml.jackson.core:jackson-annotations compile optional\n"
-                "io.swagger.core.v3:swagger-annotations compile\n"
-                "org.projectlombok:lombok provided\n"
-                "org.projectlombok:lombok\n"
-                "org.junit.jupiter:junit-jupiter test\n",
-            )
-            where = f"plugins/rooms/rooms-api/{FROZEN}"
-            malformed = (
-                "is not '<groupId>:<artifactId> <scope>' with a scope other than test, optional after it for an "
-                "optional dependency"
-            )
-            self.assertEqual(
-                [
-                    "plugins/rooms/beds-api (plugin-api): depends on org.projectlombok:lombok (provided), declared by "
-                    "the parent pom plugins/rooms",
-                    "plugins/rooms/rooms-api (plugin-api): depends on com.fasterxml.jackson.core:jackson-annotations "
-                    "(compile), declared by its pom",
-                    "plugins/rooms/rooms-api (plugin-api): depends on jakarta.validation:jakarta.validation-api "
-                    "(provided), declared by its pom",
-                    f"{where}:2: plugins/rooms/rooms-api no longer depends on "
-                    "jakarta.validation:jakarta.validation-api (compile), so the line goes (exemption EX-2026-014)",
-                    f"{where}:3: plugins/rooms/rooms-api no longer depends on "
-                    "com.fasterxml.jackson.core:jackson-annotations (compile, optional), so the line goes (exemption "
-                    "EX-2026-014)",
-                    f"{where}:4: plugins/rooms/rooms-api no longer depends on io.swagger.core.v3:swagger-annotations "
-                    "(compile), so the line goes (exemption EX-2026-014)",
-                    f"{where}:5: lists org.projectlombok:lombok (provided) again",
-                    f"{where}:6: 'org.projectlombok:lombok' {malformed}",
-                    f"{where}:7: 'org.junit.jupiter:junit-jupiter test' {malformed}",
-                ],
-                GUARD.scan(repository).dependencies,
-            )
-
     def test_an_api_or_core_module_registers_nothing_with_service_loader_or_spring_a_server_module_may(self) -> None:
         with TemporaryDirectory() as temporary:
             repository = Path(temporary)
@@ -582,7 +500,7 @@ class CheckGuardProfilesTest(unittest.TestCase):
                 "(compile), declared by its pom",
                 errors.getvalue(),
             )
-            self.assertIn("Move the dependency to the core or server module, or to test scope.", errors.getvalue())
+            self.assertIn("Move the dependency to the core or server module, or to test scope:", errors.getvalue())
             self.assertIn(f"plugins/rooms/rooms-api (plugin-api): ships src/main/resources/{PLUGIN}", errors.getvalue())
             self.assertIn("Move the file to the server module:", errors.getvalue())
 
@@ -601,8 +519,7 @@ class CheckGuardProfilesTest(unittest.TestCase):
                 "2 module(s) run the profile of their moduleKind (plugin-api 1, plugin-server 1)", output.getvalue()
             )
             self.assertIn(
-                f"Api dependencies: the 1 api module(s) declare nothing but {CONTRACT} outside test scope beyond the 0 "
-                "dependencies that the lists of 0 of them freeze (exemption EX-2026-014).",
+                f"Api dependencies: the 1 api module(s) declare nothing but {CONTRACT} outside test scope.",
                 output.getvalue(),
             )
             self.assertIn("Registrations: none of the 1 api and 0 core module(s) ships", output.getvalue())

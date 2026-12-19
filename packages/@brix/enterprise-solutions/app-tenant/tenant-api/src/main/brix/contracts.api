@@ -1,0 +1,5 @@
+event TenantOrganizationProfileChanged major 1 payload app-tenant/tenant-organization-profile-changed
+schema app-tenant/organization-profile 1.0.0 sha256:fbbb666b37de72b136f2940e2e92b922edba2d95c8e6f226f12b3dc29d8d52f9
+schema app-tenant/organization-profile-request 1.0.0 sha256:289816af90d19442573ee955102ae37f3a15d5c00c6c7ed4147cb9ef0add8e60
+schema app-tenant/tenant-organization-profile-changed 1.0.0 sha256:59ddf7dcba38abe1d4d047f237528a0215953a9af460af2fd60fe9442b9b4a98
+schema app-tenant/update-organization-profile-request 1.0.0 sha256:fb5a6f4bd954f5d60ccb626f9dc52b2c2fad16c81e2b5b48f600d5e2279fef05

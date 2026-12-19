@@ -42,7 +42,7 @@ MIGRATION_LOCATIONS = {
     ),
     "app-tenant": (
         "brix-enterprise",
-        "packages/@brix/enterprise-solutions/app-tenant/tenant-core/"
+        "packages/@brix/enterprise-solutions/app-tenant/tenant-server/"
         "src/main/resources/db/migration/app-tenant",
     ),
 }

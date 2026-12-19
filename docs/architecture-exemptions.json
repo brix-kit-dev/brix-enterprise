@@ -235,70 +235,6 @@
       }
     },
     {
-      "id": "EX-2026-013",
-      "title": "app-tenant 的持久化旧写法，在它按当前契约重写之前保留",
-      "ruleIds": [
-        "A-13",
-        "BRX-RS-DATA-024",
-        "BRX-RS-DATA-025",
-        "BRX-RS-DATA-026",
-        "BRX-RS-DATA-027",
-        "BRX-RS-DATA-028",
-        "architecture-guard PluginProfile.noSpringTransactionApi",
-        "architecture-guard PluginProfile.noContainerManagedPersistence",
-        "architecture-guard PluginProfile.noPersistenceApiOutsideWhitelist"
-      ],
-      "artifacts": [
-        "brix-enterprise tenant-core：TenantManagementServiceImpl（Spring 的 @Transactional），列在 META-INF/brix/guard/spring-transaction-users.txt",
-        "brix-enterprise tenant-server：TenantAutoConfiguration（@EnableJpaRepositories、@EntityScan、@ComponentScan）；tenant-core：TenantMemberRecordRepository、TenantRecordRepository（@Repository），列在两个模块的 META-INF/brix/guard/container-persistence-users.txt",
-        "brix-enterprise tenant-core：TenantMemberRecord、TenantRecord 用 @GeneratedValue，列在 META-INF/brix/guard/persistence-outside-whitelist-users.txt"
-      ],
-      "owner": "app-tenant",
-      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。负责人 2026-11-29 按推荐批准按类、按规则冻结并登记豁免（D189）。其余 10 个旧业务插件 2026-12-19 退役，它们的条目随代码删去（收敛清单 45b）；app-tenant 的重写是收敛清单 45c。",
-      "risk": "app-tenant 的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里；主键由数据库生成。它不在任何主机里，当前的运行时也会拒绝它的旧清单，所以现在没有一台主机跑这些代码。",
-      "compensatingControls": [
-        "每份清单只对一条规则有效，只减不增：清单之外的类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
-        "app-tenant 不装进主机，直到它按当前契约重写（收敛清单 45c）"
-      ],
-      "expiresOn": "2027-02-28",
-      "exitCriteria": "app-tenant 按当前契约重写：事务交给运行时的 Unit of Work，仓库经 persistence.repository 取得，实体由运行时按清单登记，主键经 IdGeneratorCapability；各模块的清单删除，本豁免移除。",
-      "approval": {
-        "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d189; user-authorization:2026-12-06:standard-link-queue-item-26-d207",
-        "approvedAt": "2026-12-06T11:05:44+09:00"
-      }
-    },
-    {
-      "id": "EX-2026-014",
-      "title": "tenant-api 里契约类型之外的用法（Bean Validation、Swagger 的注解）和它的 pom 为它们声明的依赖，在 app-tenant 按当前契约重写之前保留",
-      "ruleIds": [
-        "BRX-RS-MANIFEST-006",
-        "BRX-RS-LAYER-004",
-        "BRX-RS-MANIFEST-032",
-        "A-28",
-        "architecture-guard PluginApiProfile.onlyContractTypes",
-        "scripts/check_guard_profiles.py api dependencies"
-      ],
-      "artifacts": [
-        "brix-enterprise tenant-api：TenantDTO、TenantMemberDTO、CreateTenantRequest（Swagger；CreateTenantRequest 另用 Bean Validation），列在 META-INF/brix/guard/api-non-contract-users.txt",
-        "brix-enterprise tenant-api 的 META-INF/brix/guard/api-non-contract-dependencies.txt：父 pom brix-enterprise-solutions-parent 给的 provided Lombok，自己声明的 compile 范围的 Bean Validation 和 Swagger 注解"
-      ],
-      "owner": "app-tenant",
-      "reason": "标准链路收尾第 24 项给 plugin-api 加了专属的档案 pluginApiProfile()（D190～D192）：api 的类只许依赖 JDK、L2A 契约和本模块的类；第 25 项又给 api 的 pom 加了门禁（D202）。负责人 2026-12-01、2026-12-04 按推荐批准按类、按模块冻结并登记豁免（D194、D202）。其余 11 个 api 模块 2026-12-19 随旧业务插件退役，它们的条目随代码删去（收敛清单 45b）；app-tenant 的重写是收敛清单 45c，契约改为由 Schema 生成。",
-      "risk": "tenant-api 的契约不由 Schema 生成，请求的校验写在 Bean Validation 的注解里；它的 pom 在 compile 范围声明的注解库会传给调用方。app-tenant 不在任何主机里，没有别的插件用 tenant-api。",
-      "compensatingControls": [
-        "两份清单只减不增：清单之外的类用 JDK、L2A 契约和本模块之外的类型，或 pom 声明清单之外的依赖，都让构建或门禁失败（ApiContractRule；scripts/check_guard_profiles.py 在 Architecture Baseline 里每次推送都跑）",
-        "其余规则照样生效：插件档案的全部规则，api 不接触运行时一侧（noRuntimeSide，存量为 0）"
-      ],
-      "expiresOn": "2027-02-28",
-      "exitCriteria": "app-tenant 的契约由 Schema 生成（§9.1、LAYER-004）：DTO 只用 JDK 和 L2A，请求按 Schema 由 Dispatcher 校验；api 的 pom 和父 pom 在 test 范围之外只声明 runtime-sdk-api；两份清单删除，本豁免移除。",
-      "approval": {
-        "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-12-01:standard-link-queue-item-24-d194; user-authorization:2026-12-04:standard-link-queue-item-25-d202; user-authorization:2026-12-06:standard-link-queue-item-26-d211; user-authorization:2026-12-12:standard-link-queue-item-40-d258",
-        "approvedAt": "2026-12-12T18:29:21+09:00"
-      }
-    },
-    {
       "id": "EX-2026-016",
       "title": "L2A 还没有标出契约类型：plugin-api 的守卫照旧用自己列的运行时一侧，门禁的资源检查照旧只拦登记文件和自动装配，在 L2A 的标记施工完成之前保留",
       "ruleIds": [
@@ -316,7 +252,7 @@
       "reason": "根 3.5.0 按 RFC-017 写定 plugin-api 的依赖是闭合清单（MANIFEST-032）：L2A 的契约类型是 L2A 标为契约的类型，L2A MUST 以包或类型上的标记标出它们（LAYER-005），红线 A-28 的门禁按这个标记扫字节码，构件的资源只许 META-INF/brix 下的契约描述。L2A 现在没有标记：守卫只能按包名和类名列出运行时一侧（第 24 项 24c），门禁只拦登记文件和自动装配（第 25 项 25d、25h）。标出哪些类型要在施工时与 L2A 的作者逐个定，守卫的两条规则和两仓门禁随之收紧，排在待办\"RFC-017 有结论时\"（D206），不在第 26 项。负责人 2026-12-06 批准 RFC-017，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
       "risk": "L2A 新加一个运行时的包或类型，守卫不跟着改，api 就能用它；L2A 里没有契约用途、守卫也没列为运行时一侧的类型（如 capability 包的值类型、annotation 包的 @Since、security 包），现在放行，施工后不再放行；api 构件带登记文件和自动装配以外、又不在 META-INF/brix 下的资源，门禁拦不住。",
       "compensatingControls": [
-        "onlyContractTypes 照旧拦 JDK 的 java 包、L2A 和本模块之外的一切类型，包括框架、只提供注解的库和别的插件的类（第 24 项 24b；企业仓的存量按类冻结在 EX-2026-014）",
+        "onlyContractTypes 照旧拦 JDK 的 java 包、L2A 和本模块之外的一切类型，包括框架、只提供注解的库和别的插件的类（第 24 项 24b，两仓存量 0）",
         "noRuntimeSide 照旧拦守卫列出的运行时一侧（第 24 项 24c，两仓存量 0）",
         "两仓 api 现在用到的 L2A 类型都在契约一侧：query 包的 ContractSchema、GeneratedContractConstants、QueryType，command 包的 CommandType，capability 包的 TenantTarget，event 包的 IntegrationEvent、DomainEvent、SchemaVersion，page 包的 Page、PageRequest（RFC-017 §1.1）",
         "api 模块的 pom 和各级父 pom 在 test 以外只许依赖 runtime-sdk-api，api、core 模块带 ServiceLoader 登记或 Spring 自动装配让门禁失败（第 25 项 25d、25h）；两仓 api 模块的资源都在 META-INF/brix 的 schemas、queries、commands、events 下，或者没有资源（RFC-017 §3）"

@@ -1,15 +1,17 @@
+# app-tenant adds an enterprise's own data to the tenants platform-tenant owns: for now the organization profile. It is
+# also the business plugin the standard message link is tested with in the enterprise host (convergence list, point 45c).
 apiVersion: brix.io/v1
 kind: Plugin
 metadata:
-  pluginId: brix-app-tenant
-  name: tenant
+  pluginId: app-tenant
+  name: app-tenant
   version: 3.2.0-SNAPSHOT
-  displayName: Tenant Management
+  displayName: Tenant Organization
   vendor: Brix Enterprise
   license: Commercial
 runtime:
-  compiledAgainst: 3.0.10
-  supportedRange: ">=3.0.10 <4.0.0"
+  compiledAgainst: 3.2.0
+  supportedRange: ">=3.2.0 <4.0.0"
 modules:
   - groupId: io.brix.enterprise.solutions
     artifactId: tenant-api
@@ -23,110 +25,122 @@ modules:
     artifactId: tenant-server
     version: 3.2.0-SNAPSHOT
     moduleKind: plugin-server
-routes:
-  - id: tenant.list
-    path: /api/v1/tenants
-    method: GET
-    handler: TenantManagementController.listTenants
-    accessPolicy: tenant:admin:read
-  - id: tenant.create
-    path: /api/v1/tenants
-    method: POST
-    handler: TenantManagementController.createTenant
-    accessPolicy: tenant:admin:create
-  - id: tenant.detail
-    path: /api/v1/tenants/{tenantId}
-    method: GET
-    handler: TenantManagementController.getTenant
-    accessPolicy: tenant:admin:read
-  - id: tenant.by-code
-    path: /api/v1/tenants/by-code/{code}
-    method: GET
-    handler: TenantManagementController.getTenantByCode
-    accessPolicy: tenant:admin:read
-  - id: tenant.activate
-    path: /api/v1/tenants/{tenantId}/activate
-    method: POST
-    handler: TenantManagementController.activateTenant
-    accessPolicy: tenant:admin:update
-  - id: tenant.suspend
-    path: /api/v1/tenants/{tenantId}/suspend
-    method: POST
-    handler: TenantManagementController.suspendTenant
-    accessPolicy: tenant:admin:suspend
-  - id: tenant.members
-    path: /api/v1/tenants/{tenantId}/members
-    method: GET
-    handler: TenantManagementController.listMembers
-    accessPolicy: tenant:admin:read
+endpoints:
+  provides:
+    - endpointId: app-tenant.organization-profile.show.v1
+      transport: http
+      method: GET
+      path: /api/app-tenant/organization-profile
+      request:
+        schemaRef: brix://schemas/app-tenant/organization-profile-request/1.0.0
+      response:
+        schemaRef: brix://schemas/app-tenant/organization-profile/1.0.0
+      handlerId: app-tenant.organization-profile.show.v1
+      authentication:
+        mode: required
+        policyRef: tenant-actor
+      authorization:
+        permissions:
+          - app-tenant:organization-profile:read
+        decision: all
+        resourcePolicyRef: app-tenant-organization-profile-read
+      tenantContext:
+        mode: required
+        sourcePolicyRef: authenticated-tenant
+      timeout:
+        policyRef: interactive-read
+      idempotency:
+        mode: not-applicable
+    - endpointId: app-tenant.organization-profile.replace.v1
+      transport: http
+      method: PUT
+      path: /api/app-tenant/organization-profile
+      request:
+        schemaRef: brix://schemas/app-tenant/update-organization-profile-request/1.0.0
+      response:
+        schemaRef: brix://schemas/app-tenant/organization-profile/1.0.0
+      handlerId: app-tenant.organization-profile.replace.v1
+      authentication:
+        mode: required
+        policyRef: tenant-actor
+      authorization:
+        permissions:
+          - app-tenant:organization-profile:update
+        decision: all
+        resourcePolicyRef: app-tenant-organization-profile-update
+      tenantContext:
+        mode: required
+        sourcePolicyRef: authenticated-tenant
+      timeout:
+        policyRef: interactive-write
+      # The caller names a key. A call repeated after a lost answer gets that answer again, not a version conflict.
+      idempotency:
+        mode: required
+        retentionPolicyRef: idempotency-24h
 capabilities:
   required:
-    - id: AuthCapability
-      version: ">=3.0.10 <4.0.0"
-    - id: EventBusCapability
-      version: ">=3.0.10 <4.0.0"
-  optional:
-    - id: NotificationCapability
-      version: ">=3.0.10 <4.0.0"
+    - id: io.runtime.sdk.capability.PersistenceCapability
+      version: ">=3.2.0 <4.0.0"
+    - id: io.runtime.sdk.capability.EventBusCapability
+      version: ">=3.2.0 <4.0.0"
+    - id: io.runtime.sdk.capability.IdGeneratorCapability
+      version: ">=3.2.0 <4.0.0"
+    - id: io.runtime.sdk.capability.QueryCapability
+      version: ">=3.3.0 <4.0.0"
+  optional: []
 queries:
   provides: []
-  consumes: []
+  consumes:
+    # A contact is an active member of the tenant, which only platform-tenant knows (multi-tenant §7).
+    - queryType: platform-tenant.tenant-reference
+      versionRange: ">=1.0.0 <2.0.0"
+      required: true
+      timeoutPolicyRef: query-interactive
+      retryPolicyRef: query-no-retry
 commands:
   provides: []
   consumes: []
 events:
   publishes:
-    - id: brix-app-tenant.TenantCreated
-      schema: schemas/events/tenant-created.v1.json
+    - eventType: TenantOrganizationProfileChanged
+      schemaRef: brix://schemas/app-tenant/tenant-organization-profile-changed/1.0.0
       version: 1.0.0
       reliability: STANDARD
-    - id: brix-app-tenant.TenantUpdated
-      schema: schemas/events/tenant-updated.v1.json
-      version: 1.0.0
-      reliability: STANDARD
-    - id: brix-app-tenant.TenantSuspended
-      schema: schemas/events/tenant-suspended.v1.json
-      version: 1.0.0
-      reliability: STANDARD
-    - id: brix-app-tenant.TenantTerminated
-      schema: schemas/events/tenant-terminated.v1.json
-      version: 1.0.0
-      reliability: STANDARD
-  subscribes: []
+  subscribes:
+    # The first owner accepted: the tenant is active, and that owner is its contact until somebody changes it.
+    - subscriptionId: open-organization-profile
+      eventType: TenantFirstOwnerAccepted
+      schemaRange: ">=1.0.0 <2.0.0"
+      handlerId: app-tenant.organization-profile.open.v1
+      # In the event's own tenant.
+      scopePolicyRef: event-envelope
+      publisherPolicyRef: platform-tenant-owner
+      timeoutPolicyRef: event-standard
+      concurrencyPolicyRef: partition-serial
+      retryPolicyRef: event-standard
+      idempotencyPolicyRef: persistent-inbox
+tasks:
+  provides: []
 data:
-  storageId: tenant
-  schema: tenant
-  migrationLocation: classpath:db/migration/tenant
-  outbox: tenant_outbox
-  inbox: tenant_inbox
+  storageId: app_tenant
+  schema: app-tenant
+  migrationLocation: db/migration/app-tenant
+  outbox: app_tenant_outbox
+  inbox: app_tenant_inbox
 permissions:
-  - id: tenant:admin:read
-    name: View tenants
-    description: Read tenant administration data
-  - id: tenant:admin:create
-    name: Create tenants
-    description: Provision new tenants
-  - id: tenant:admin:update
-    name: Update tenants
-    description: Update tenant administration data
-  - id: tenant:admin:suspend
-    name: Suspend tenants
-    description: Suspend or reactivate tenants
-config:
-  - key: tenant.max-tenants
-    type: integer
-    default: 1000
-    sensitivity: internal
-    description: Maximum number of tenants allowed in the deployment
-  - key: tenant.default-quota-users
-    type: integer
-    default: 100
-    sensitivity: internal
-    description: Default maximum number of users per tenant
+  - id: app-tenant:organization-profile:read
+    name: Read the organization profile
+    description: Allows reading the organization profile of the current tenant.
+    grants:
+      - {role: OWNER, scope: TENANT}
+      - {role: ADMIN, scope: TENANT}
+      - {role: MEMBER, scope: TENANT}
+  - id: app-tenant:organization-profile:update
+    name: Change the organization profile
+    description: Allows replacing the organization profile of the current tenant.
+    grants:
+      - {role: OWNER, scope: TENANT}
+      - {role: ADMIN, scope: TENANT}
 ui:
   web:
-    enabled: true
-    manifestUrl: /plugins/tenant/ui-manifest.json
-    runtimeRange: ">=3.0.10 <4.0.0"
-  mobile:
     enabled: false

@@ -4,7 +4,7 @@ set -Eeuo pipefail
 FORCE=false
 STOP_STATE=true
 KILL_PORTS=true
-PORTS=(3001 3003 3004 3006 3007 3015 3016 3050 3051 3052 3053 3054 3056)
+PORTS=(3001)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENTERPRISE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -26,7 +26,7 @@ Options:
     --state-only         Only stop processes from state file; do not kill ports.
     --ports-only         Only kill frontend ports; do not read the state file.
     --ports LIST         Override frontend ports, comma-separated.
-                         Default: 3001,3003,3004,3006,3007,3015,3016,3050-3054,3056
+                         Default: 3001
     --help, -h           Show this help message.
 
 PowerShell-style options are also accepted:
@@ -35,7 +35,7 @@ PowerShell-style options are also accepted:
 Examples:
     ./scripts/stop-frontend.sh
     ./scripts/stop-frontend.sh --force
-    ./scripts/stop-frontend.sh --ports 3001,3004,3050
+    ./scripts/stop-frontend.sh --ports 3001,3003
 
 Notes:
     - Reads state file: scripts/.state/frontend-processes.json

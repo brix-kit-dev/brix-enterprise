@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brix://schemas/app-tenant/tenant-organization-profile-changed/1.0.0",
+  "title": "A tenant's organization profile was created or changed",
+  "description": "Payload of TenantOrganizationProfileChanged. app-tenant publishes it STANDARD, TENANT-scoped, through its outbox in the unit of work that writes the profile. It names the contact by the member id platform-tenant gave and leaves the introduction out, which a subscriber reads from app-tenant when it needs it. version is the profile's version, for subscribers that order events of several types (Kafka design D31). x-brix-classification marks each field (root BRX-RS-SECURITY-008).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "contactMemberId", "version"],
+  "properties": {
+    "tenantId": { "type": "integer", "minimum": 1, "x-brix-classification": "internal-identifier" },
+    "contactMemberId": { "type": "integer", "minimum": 1, "x-brix-classification": "internal-identifier" },
+    "version": { "type": "integer", "minimum": 1, "x-brix-classification": "operational" }
+  }
+}

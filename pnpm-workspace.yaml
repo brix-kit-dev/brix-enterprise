@@ -20,10 +20,8 @@ packages:
   - 'packages/@brix/enterprise-host'
   - 'packages/@brix/enterprise-host/*'
   
-  # Enterprise Solutions - Business application plugins
-  - 'packages/@brix/enterprise-solutions'
-  - 'packages/@brix/enterprise-solutions/*'
-  - 'packages/@brix/enterprise-solutions/*/*'  # A plugin's own packages, such as its web UI
+  # Enterprise Solutions - a business plugin's own packages, such as its web UI; no plugin has one now
+  - 'packages/@brix/enterprise-solutions/*/*'
 
   # ==================== Examples ====================
   - 'examples/*'

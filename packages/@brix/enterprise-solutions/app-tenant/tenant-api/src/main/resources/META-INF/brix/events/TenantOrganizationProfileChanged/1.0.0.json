@@ -1,0 +1,6 @@
+{
+  "eventType": "TenantOrganizationProfileChanged",
+  "version": "1.0.0",
+  "payload": "brix://schemas/app-tenant/tenant-organization-profile-changed/1.0.0",
+  "description": "a tenant's organization profile was created or changed; STANDARD, in that tenant"
+}
