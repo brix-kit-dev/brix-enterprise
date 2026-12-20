@@ -70,7 +70,7 @@
             <groupId>io.brix</groupId>
             <artifactId>runtime-manifest</artifactId>
         </dependency>
-        <!-- runtime-orchestrator 提供 DefaultCapabilityRegistry 和 RegistryDrivenRuntimeContext -->
+        <!-- runtime-orchestrator：运行时的引擎，启停插件，派发它们的调用和消息 -->
         <dependency>
             <groupId>io.brix</groupId>
             <artifactId>runtime-orchestrator</artifactId>

@@ -33,7 +33,7 @@
         - host-embedded：嵌入模式，轻量级能力组装
         
         Host 层职责：
-        1. 组装 RuntimeContext 实现
+        1. 组装运行时
         2. 集成基础设施适配器
         3. 提供 Spring Boot 自动配置
     </description>

@@ -109,8 +109,6 @@ spring:
 brix:
   capability:
     enabled: true
-    module-id: ${BRIX_MODULE_ID:enterprise-shell}
-    tenant-id: ${BRIX_TENANT_ID:default}
     auto-discovery: true
     validate-on-startup: true
     required:
@@ -322,7 +320,6 @@ brix:
           - io.runtime.sdk.capability.AuthCapability
           - io.runtime.sdk.capability.ObservabilityCapability
           - io.runtime.sdk.capability.ConfigStoreCapability
-          - io.runtime.sdk.capability.LifecycleCapability
         # 可选能力
         optional:
           - io.runtime.sdk.capability.SchedulingCapability
