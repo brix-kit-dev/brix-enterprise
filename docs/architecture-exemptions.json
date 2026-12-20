@@ -46,26 +46,25 @@
     },
     {
       "id": "EX-2026-004",
-      "title": "平台模块直接使用 Redis 的 6 个类在改经能力访问之前保留",
+      "title": "平台模块直接使用 Redis 的 3 个类在改经能力访问之前保留",
       "ruleIds": [
         "BRX-RS-LAYER-007",
         "architecture-guard CommonsProfile.noRedisDependency"
       ],
       "artifacts": [
         "brix platform-auth-reactive：io.brix.platform.auth.reactive.oauth2.OAuth2UserService",
-        "brix platform-gateway：io.brix.platform.gateway.config.GatewayRouteConfig、RedisRouteRefreshSubscriber、resilience.RedisResilienceConfig",
         "brix platform-observability：io.brix.platform.observability.health.HealthCheckAutoConfiguration、RedisHealthIndicator"
       ],
-      "owner": "platform-auth-reactive / platform-gateway / platform-observability",
-      "reason": "守卫的 platform-commons 规则以前指向不存在的包根 io.brix.commons，从未检查过平台模块；2026-11-02 标准链路第 1 点改到 io.brix.platform 后才发现这 6 个类直接使用 spring-data-redis。改经能力访问 Redis 要分别改网关路由刷新与 Redis 连接配置、OAuth2 用户缓存和 Redis 健康检查，不在第 1 点范围内。",
-      "risk": "基础设施客户端留在 L2C 适配器之外（BRX-RS-LAYER-007）：更换或去掉 Redis 要改这三个平台模块。",
+      "owner": "platform-auth-reactive / platform-observability",
+      "reason": "守卫的 platform-commons 规则以前指向不存在的包根 io.brix.commons，从未检查过平台模块；2026-11-02 标准链路第 1 点改到 io.brix.platform 后才发现 6 个类直接使用 spring-data-redis；platform-gateway 的 3 个 2026-12-20 随模块删除（收敛清单 45d-3，D295）。剩下的改经能力访问 Redis 要分别改 OAuth2 用户缓存和 Redis 健康检查，不在第 1 点范围内。",
+      "risk": "基础设施客户端留在 L2C 适配器之外（BRX-RS-LAYER-007）：更换或去掉 Redis 要改这两个平台模块。",
       "compensatingControls": [
         "清单之外的平台类一旦直接使用 Redis，CommonsProfile.noRedisDependency 让构建失败",
         "清单按模块放在测试资源 META-INF/brix/guard/platform-redis-clients.txt，只减不增",
         "Kafka、RabbitMQ 的同类规则没有存量，对全部平台类生效"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "6 个类改经能力访问 Redis 或不再使用 Redis；三个模块的清单清空并删除，本豁免移除。",
+      "exitCriteria": "3 个类改经能力访问 Redis 或不再使用 Redis；两个模块的清单清空并删除，本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-11-02:standard-link-point-1",
@@ -267,14 +266,14 @@
     },
     {
       "id": "EX-2026-017",
-      "title": "插件模块和运维模块之外的 34 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
+      "title": "插件模块和运维模块之外的 32 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
       "ruleIds": [
         "A-14",
         "BRX-RS-MANIFEST-033"
       ],
       "artifacts": [
-        "brix 16 个适配器（infra-adapter-*）：config、dataaccess、database、email-smtp、fallback、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、resilience、simple、webhook",
-        "brix platform-commons 的 8 个库：platform-auth-reactive、platform-auth-servlet、platform-common、platform-common-starter、platform-config、platform-gateway、platform-notification、platform-observability",
+        "brix 15 个适配器（infra-adapter-*）：config、dataaccess、database、email-smtp、fallback、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、resilience、simple",
+        "brix platform-commons 的 7 个库：platform-auth-reactive、platform-auth-servlet、platform-common、platform-common-starter、platform-config、platform-notification、platform-observability",
         "brix runtime-sdk 的 4 个模块：runtime-sdk-api、runtime-orchestrator、runtime-manifest、runtime-contract-generator",
         "brix 4 个工具：architecture-guard、architecture-governance、clean-baseline-scan、key-export-tool",
         "brix-enterprise 2 个 Host：host-shell-embedded、host-shell-standalone"
@@ -283,8 +282,8 @@
       "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
       "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 6 个适配器什么档案都不跑（config、email-smtp、identity-provider、outbox、persistence-jpa、resilience，其中 email-smtp、identity-provider、outbox、persistence-jpa 在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
       "compensatingControls": [
-        "这 34 个构件都在两仓之内，没有仓外的使用方",
-        "21 个跑与角色相符的守卫档案：10 个适配器跑 adapterProfile()，8 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
+        "这 32 个构件都在两仓之内，没有仓外的使用方",
+        "19 个跑与角色相符的守卫档案：9 个适配器跑 adapterProfile()，7 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
         "插件模块和运维模块照旧由门禁按元数据核对 kind 和档案；插件根下有主代码却没有 kind 的模块让门禁失败（第 25 项 25c、25f）"
       ],
       "expiresOn": "2027-02-28",
