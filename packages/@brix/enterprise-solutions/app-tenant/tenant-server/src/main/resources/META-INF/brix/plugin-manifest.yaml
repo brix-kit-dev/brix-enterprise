@@ -43,7 +43,7 @@ endpoints:
         permissions:
           - app-tenant:organization-profile:read
         decision: all
-        resourcePolicyRef: app-tenant-organization-profile-read
+        resourcePolicyRef: granted-scope
       tenantContext:
         mode: required
         sourcePolicyRef: authenticated-tenant
@@ -67,7 +67,7 @@ endpoints:
         permissions:
           - app-tenant:organization-profile:update
         decision: all
-        resourcePolicyRef: app-tenant-organization-profile-update
+        resourcePolicyRef: granted-scope
       tenantContext:
         mode: required
         sourcePolicyRef: authenticated-tenant

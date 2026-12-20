@@ -95,9 +95,16 @@ class TenantHost {
         }
     }
 
-    /** The bearer of an actor access token: a member in their tenant, or an identity in none. */
+    /**
+     * The bearer of an actor access token, a member in their tenant; or of the identity token a login transaction
+     * accepts an invitation with, an identity in none.
+     */
     private record Caller(String getUserId, String getTenantId, String getTenantRoleType)
             implements AuthenticatedPrincipal {
+
+        private boolean aMember() {
+            return getTenantId != null;
+        }
 
         @Override
         public String getName() {
@@ -111,17 +118,23 @@ class TenantHost {
 
         @Override
         public String getTokenRole() {
+            // An identity token names no role, which the host's token filter reports as an actor's.
             return "actor";
         }
 
         @Override
         public String getTokenType() {
-            return "access";
+            return aMember() ? "access" : "identity";
         }
 
         @Override
         public String getTokenScope() {
-            return "actor";
+            return aMember() ? "actor" : "identity";
+        }
+
+        @Override
+        public Set<String> getAllowedActions() {
+            return aMember() ? Set.of() : Set.of("first_owner_accept");
         }
     }
 }
