@@ -16,12 +16,11 @@
 package io.brix.host.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 
 import org.junit.jupiter.api.Test;
-import tools.jackson.databind.ObjectMapper;
 
-import io.runtime.orchestrator.manifest.UIManifestLoader;
+import io.runtime.orchestrator.plugin.ClasspathPluginRuntimeDescriptorResolver;
+import io.runtime.orchestrator.plugin.ServiceLoaderPluginDiscovery;
 
 /**
  * Every plugin descriptor the Host carries passes the schema check the runtime makes when
@@ -33,10 +32,10 @@ class PluginManifestSchemaContractTest {
 
     @Test
     void theDescriptorsPassTheRuntimesStartupSchemaCheck() {
-        UIManifestLoader loader = new UIManifestLoader(new ObjectMapper());
+        ClasspathPluginRuntimeDescriptorResolver descriptors = new ClasspathPluginRuntimeDescriptorResolver();
 
-        assertThatCode(loader::loadManifests).doesNotThrowAnyException();
-        assertThat(loader.getAllManifests())
-            .containsKeys("platform-identity", "platform-tenant", "platform-audit", "app-tenant");
+        assertThat(new ServiceLoaderPluginDiscovery().discover())
+            .extracting(plugin -> descriptors.resolve(plugin).orElseThrow().identity().pluginId())
+            .containsExactlyInAnyOrder("platform-identity", "platform-tenant", "platform-audit", "app-tenant");
     }
 }
