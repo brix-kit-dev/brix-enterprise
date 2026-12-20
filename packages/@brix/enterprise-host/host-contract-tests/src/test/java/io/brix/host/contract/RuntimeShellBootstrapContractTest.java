@@ -40,6 +40,7 @@ import io.brix.platform.identity.internal.PlatformIdentityAdministration;
 import io.brix.platform.tenant.internal.TenantAdministration;
 import io.runtime.orchestrator.bootstrap.HostBootstrapCoordinator;
 import io.runtime.orchestrator.bootstrap.HostRuntimeOperationalView;
+import io.runtime.orchestrator.bootstrap.ModuleMetrics;
 import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
 import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrapHandle;
 import io.runtime.orchestrator.capability.DefaultCapabilityRegistry;
@@ -94,8 +95,14 @@ class RuntimeShellBootstrapContractTest {
 
     private static final String PLATFORM_ADMIN_MODULE_ID = "platform-admin";
     private static final String PLATFORM_AUTH_FLOW_MODULE_ID = "platform-auth-flow";
+    private static final String PLATFORM_AUDIT_PLUGIN_ID = "platform-audit";
     private static final String PLATFORM_IDENTITY_PLUGIN_ID = "platform-identity";
     private static final String PLATFORM_TENANT_PLUGIN_ID = "platform-tenant";
+
+    /** The platform's plugins the standalone Host requires: platform-admin takes the contracts of all three. */
+    private static final List<String> PLATFORM_PLUGIN_IDS =
+        List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_AUDIT_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID);
+
     private static final OwnerPersistenceProvider OWNER_PERSISTENCE = new OwnerPersistenceProvider() {
         @Override
         public Optional<PersistenceCapability> forOwner(String ownerId) {
@@ -114,7 +121,7 @@ class RuntimeShellBootstrapContractTest {
         DefaultPluginEndpointDispatcher dispatcher = dispatcher();
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher,
-            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID),
+            PLATFORM_PLUGIN_IDS,
             List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
             OWNER_PERSISTENCE);
 
@@ -167,7 +174,7 @@ class RuntimeShellBootstrapContractTest {
         DefaultPluginEndpointDispatcher dispatcher = dispatcher();
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher,
-            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID),
+            PLATFORM_PLUGIN_IDS,
             List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
             OWNER_PERSISTENCE);
         bootstrap.start();
@@ -250,7 +257,7 @@ class RuntimeShellBootstrapContractTest {
     void identityRequiresItsOwnerPersistenceUnit() {
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher(),
-            List.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID),
+            PLATFORM_PLUGIN_IDS,
             List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
             OwnerPersistenceProvider.none());
 
@@ -290,7 +297,8 @@ class RuntimeShellBootstrapContractTest {
                 runtimeView),
             dispatcher,
             runtimeView,
-            ignored -> { }));
+            ignored -> { },
+            ModuleMetrics.NOOP));
     }
 
     private static PluginRuntimeManager runtimeManager(
@@ -349,8 +357,7 @@ class RuntimeShellBootstrapContractTest {
             RuntimeShellBootstrapContractTest::internalContractProviders,
             internalContracts,
             runtimeView,
-            requiredOperationalModules,
-            "3.2.0");
+            requiredOperationalModules);
     }
 
     private static DefaultCapabilityRegistry registryWithHostRequiredCapabilities() {
@@ -383,7 +390,7 @@ class RuntimeShellBootstrapContractTest {
     }
 
     private static boolean ownsData(String ownerId) {
-        return Set.of(PLATFORM_IDENTITY_PLUGIN_ID, PLATFORM_TENANT_PLUGIN_ID).contains(ownerId);
+        return PLATFORM_PLUGIN_IDS.contains(ownerId);
     }
 
     private static <T> T throwingProxy(Class<T> contractType) {
@@ -400,8 +407,8 @@ class RuntimeShellBootstrapContractTest {
     }
 
     /**
-     * Owner persistence for platform-identity and platform-tenant. Event handler factories take their
-     * repositories when the plugin starts; Phase 1 bootstrap never calls them.
+     * Owner persistence for the platform's plugins. Event handler factories take their repositories when the plugin
+     * starts; Phase 1 bootstrap never calls them.
      */
     private enum ContractOwnerPersistence implements PersistenceCapability, UnitOfWork {
         INSTANCE;

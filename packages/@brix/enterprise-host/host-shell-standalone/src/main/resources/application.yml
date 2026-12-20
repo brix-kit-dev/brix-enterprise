@@ -133,7 +133,6 @@ brix:
       worker-id: ${BRIX_IDGEN_WORKER_ID:1}
   runtime-shell:
     enabled: true
-    runtime-version: ${BRIX_RUNTIME_SHELL_VERSION:3.2.0}
     host-mode: STANDALONE
     fatal-exit-code: ${BRIX_RUNTIME_SHELL_FATAL_EXIT_CODE:70}
     endpoint-deadline-millis: ${BRIX_RUNTIME_ENDPOINT_DEADLINE_MILLIS:30000}

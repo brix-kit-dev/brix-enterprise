@@ -15,7 +15,8 @@
 #
 # 处理：管理端口 GET /actuator/events 列出停放的事件。原因消除后
 #       POST /actuator/events/{subscription}/{eventId} 重放一条，POST /actuator/events/{subscription}
-#       按停放顺序重放这个订阅的全部；无法重放的用 DELETE /actuator/events/{subscription}/{eventId} 丢弃。
+#       按停放顺序重放这个订阅的全部；无法重放的用 DELETE /actuator/events/{subscription}/{eventId} 丢弃，
+#       丢弃以后重发也不再处理。
 #       都要带操作人和原因（请求体 {"operator": ..., "reason": ...}，DELETE 用查询参数），先写平台审计
 #       再生效，审计写不进去时拒绝（D33）。eventId 不变，已提交过的订阅方靠 Inbox 跳过。
 # 前提：Prometheus 抓取 Host 管理端口的 /actuator/prometheus（host-shell:9081）
@@ -33,7 +34,7 @@ groups:
           category: reliability
         annotations:
           summary: "订阅 {{ $labels.subscription }} 有停放的事件"
-          description: "事件重试耗尽或遇到永久错误，已不再投给这个订阅。到日志查 event=event.parked 看错误码；原因消除后在管理端口 POST /actuator/events/{subscription}/{eventId} 重放，无法重放的用 DELETE 丢弃，都要填操作人和原因。"
+          description: "事件重试耗尽或遇到永久错误，已不再投给这个订阅。到日志查 event=event.parked 看错误码；原因消除后在管理端口 POST /actuator/events/{subscription}/{eventId} 重放，无法重放的用 DELETE 丢弃，丢弃以后重发也不再处理；都要填操作人和原因。"
       # 队首事件一直失败、还没到停放的次数，同一分区后面的事件都在等它。
       - alert: BrixEventDeliveryStalled
         expr: max by (subscription) (brix_event_subscription_stalled_age_seconds) > 900

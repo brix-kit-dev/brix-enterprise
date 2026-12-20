@@ -1,0 +1,52 @@
+# promtool test rules modules.test.yml
+rule_files:
+  - modules.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 两台主机里有一台没有加载 sample-orders：5 分钟后告警一次。两台都加载了的 app-tenant 不告警。
+  - interval: 1m
+    input_series:
+      - series: 'brix_module_loaded{module="sample-orders",instance="host-a"}'
+        values: '1x10'
+      - series: 'brix_module_loaded{module="sample-orders",instance="host-b"}'
+        values: '0x10'
+      - series: 'brix_module_loaded{module="app-tenant",instance="host-a"}'
+        values: '1x10'
+      - series: 'brix_module_loaded{module="app-tenant",instance="host-b"}'
+        values: '1x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: BrixModuleNotLoaded
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: BrixModuleNotLoaded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              module: sample-orders
+            exp_annotations:
+              summary: "有主机没有加载模块 sample-orders"
+              description: "这个可选模块在主机启动时失败，主机没有加载它：它的接口、查询和任务都没有，这台主机上发给它的命令当场被拒绝，它以前在任何一台主机上运行过的话，发给它的事件留在 Kafka 里，超过主题的保留时间（默认 7 天）就没有了。到各主机的日志查 event=module.not_loaded，看是哪一台、什么原因，消除后重启那台主机。"
+
+  # 消除原因、重启主机后告警消失。
+  - interval: 1m
+    input_series:
+      - series: 'brix_module_loaded{module="sample-orders",instance="host-a"}'
+        values: '0x10 1x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: BrixModuleNotLoaded
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              module: sample-orders
+            exp_annotations:
+              summary: "有主机没有加载模块 sample-orders"
+              description: "这个可选模块在主机启动时失败，主机没有加载它：它的接口、查询和任务都没有，这台主机上发给它的命令当场被拒绝，它以前在任何一台主机上运行过的话，发给它的事件留在 Kafka 里，超过主题的保留时间（默认 7 天）就没有了。到各主机的日志查 event=module.not_loaded，看是哪一台、什么原因，消除后重启那台主机。"
+      - eval_time: 12m
+        alertname: BrixModuleNotLoaded
+        exp_alerts: []
