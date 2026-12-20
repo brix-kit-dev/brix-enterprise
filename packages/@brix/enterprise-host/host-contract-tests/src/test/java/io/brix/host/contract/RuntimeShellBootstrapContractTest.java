@@ -305,7 +305,6 @@ class RuntimeShellBootstrapContractTest {
             registry,
             requiredPlugins,
             dispatcher,
-            ignored -> { },
             RuntimeShellBootstrapContractTest::internalContractProviders,
             internalContracts,
             ownerPersistence,
