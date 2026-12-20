@@ -363,6 +363,7 @@
         "45c-3，brix runtime-sdk-api（L2A）的 AuthFlowCapability.MfaVerifyCommand：多一个可以为 null 的 clientIp，删不带它的构造函数 (String, String)。没有标过弃用：留着它，第二步就照旧把登录来源清空。内部契约 brix.internal.platform.auth-flow 随之升 2.0.0（同 D267、D269）",
         "45c-4，brix runtime-sdk-api（L2A）的 TotpCapability：删抽象方法 validateCode(String, String)，matchTimeStep(String, String) 从缺省方法改成抽象方法。没有标过弃用：旧方法只答对不对，不说是哪个时间步，用它的地方记不下用过的码，那正是本点修的缺陷；缺省的写法什么码都不认，实现的人漏写了它，要到登录时才发现",
         "45c-5，brix runtime-sdk-api（L2A）的 EndpointInvocation：多一个可以为空的 callerAddress，删不带它的完整构造函数（15 个参数）。没有标过弃用：只有运行时用完整的构造函数；测试用的较短的构造函数都还在",
+        "45g，brix runtime-sdk-api（L2A）的能力别名：删注解 Capability 的成员 aliases()、CapabilityDescriptor 的 getAliases() 和它的 Builder.aliases(Set)。没有标过弃用：别名让同一个能力有好几个名字，插件能不能启动就要看主机装了哪个适配器，那正是本点去掉的；适配器的改法是删掉注解里的这个成员",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
