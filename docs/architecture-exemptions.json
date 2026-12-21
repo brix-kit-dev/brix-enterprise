@@ -369,6 +369,7 @@
         "45k-3，brix runtime-sdk-api（L2A）的 ManagedTask：删标过弃用的缺省方法 run()，execute(TaskInvocation) 从缺省方法改成抽象方法，和根蓝图 MANIFEST-027 写的一样；只写了 run() 或两个都没写的任务编译不过，按旧版本编译、只写了 run() 的任务第一次运行就失败。run() 原定 4.0.0 删；execute 改成抽象方法没有经过弃用期：它的缺省实现正是回落到 run() 的那条路",
         "45l，brix runtime-sdk-api（L2A）的 EndpointInvocation：headers() 不再带调用的请求头，每个入口都是空的；签名不变。没有标过弃用：处理器原来读得到调用方或代理写的 x-forwarded-for、x-real-ip 和运行时自己写的 x-auth-*，setup-token 入口还读得到 authorization。运行时验过的值已有类型化的字段，装机入口从请求的字段（查询参数或请求体）取令牌；插件读这些头正是根 MANIFEST-022 不许的，也是本点去掉的",
         "45m-1，brix runtime-sdk-api（L2A）的 AuthenticatedPrincipal 和 CallerIdentity：身份令牌的 getTokenRole() 是 null，principalRole() 是空的，不再是 actor；签名不变。没有标过弃用：主机原来把不写角色的令牌当作 actor 的，把不写类型的当作访问令牌；身份令牌本来就不写角色（多租户 §8），运行时的身份令牌策略也不看角色。不写类型、或除身份令牌外不写角色的令牌，现在验证时就拒收",
+        "45m-3，brix runtime-sdk-api（L2A）的 JwtIssuerCapability、TenantCapability 和 ViewModeCapability：令牌的租户只写在 tid 里，actor 和 subject 令牌不再同时带 tenant_id，平台管理员的查看令牌用 tid 代替 tenant_id，主机只从 tid 读租户；签名不变，改的是说明和签出的令牌。没有标过弃用：多租户 §8 只有 tid，签发方从 2026-07 起就在 actor、subject 令牌里同时写两者；查看令牌没有调用方（45v 删）",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
