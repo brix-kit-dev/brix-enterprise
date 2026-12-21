@@ -118,8 +118,8 @@ class TenantHost {
 
         @Override
         public String getTokenRole() {
-            // An identity token names no role, which the host's token filter reports as an actor's.
-            return "actor";
+            // An identity token names no role, and the host's token filter reports none (convergence list point 45m-1).
+            return aMember() ? "actor" : null;
         }
 
         @Override
