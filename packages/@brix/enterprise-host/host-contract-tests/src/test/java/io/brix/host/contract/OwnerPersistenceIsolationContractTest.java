@@ -16,8 +16,11 @@
 package io.brix.host.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -26,6 +29,7 @@ import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.orm.jpa.SharedEntityManagerCreator;
 
 import io.brix.enterprise.app.tenant.core.TenantOrganizationProfile;
 import io.brix.platform.audit.core.entity.PlatformAuditLog;
@@ -37,6 +41,11 @@ import io.infra.adapter.persistence.jpa.config.TenantStatementVerifierAutoConfig
 import io.runtime.orchestrator.persistence.OwnerPersistenceProvider;
 import io.runtime.orchestrator.persistence.PolicyAuditWriter;
 import io.runtime.orchestrator.persistence.TenantAccessPolicy;
+import io.runtime.sdk.capability.PersistenceCapability;
+import io.runtime.sdk.capability.PersistenceCapabilityException;
+
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
 
 /**
  * The platform modules and the plugin of the Host that declare owner persistence start under the tenant
@@ -76,6 +85,32 @@ class OwnerPersistenceIsolationContractTest {
             // The entity lives in platform-audit-core; the owner's manifest in -server lists that artifact.
             assertThat(owners.forOwner("platform-audit")).isPresent();
             assertThat(owners.forOwner("app-tenant")).isPresent();
+        });
+    }
+
+    /**
+     * The owners share one persistence unit, and the check of an owner's repositories at start keeps its queries to
+     * its own entities. Behind it the adapter knows the tables of every owner and refuses the statement itself, before
+     * it reaches the database, which has no table here (brix point 45r-1).
+     */
+    @Test
+    void anOwnersStatementThatReadsAnotherOwnersTableIsRefused() {
+        runner.run(context -> {
+            PersistenceCapability identities =
+                context.getBean(OwnerPersistenceProvider.class).forOwner("platform-identity").orElseThrow();
+            EntityManager unit =
+                SharedEntityManagerCreator.createSharedEntityManager(context.getBean(EntityManagerFactory.class));
+            String audited = "select i.id from " + Identity.class.getName() + " i where exists (select 1 from "
+                + PlatformAuditLog.class.getName() + " a where a.id = i.id)";
+
+            Throwable refused = catchThrowable(() -> identities.unitOfWork()
+                .readOnly(() -> unit.createQuery(audited, Long.class).getResultList()));
+
+            assertThat(Stream.iterate(refused, Objects::nonNull, Throwable::getCause)
+                    .filter(PersistenceCapabilityException.class::isInstance)
+                    .map(cause -> ((PersistenceCapabilityException) cause).code()))
+                .as("%s", refused)
+                .containsOnly(PersistenceCapabilityException.Code.TENANT_SCOPE_VIOLATION);
         });
     }
 
