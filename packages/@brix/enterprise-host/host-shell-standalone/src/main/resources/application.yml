@@ -64,10 +64,10 @@ spring:
         format_sql: true
 
   # ==================== Flyway 数据库迁移 ====================
-  # Multi-module migration is now managed by infra-adapter-database (Layer 2C).
-  # Module list is configured via brix.infra.database.migration.modules below.
+  # infra-adapter-database runs the migrations that the manifests on the class path declare (data.migrationLocation,
+  # root blueprint BRX-RS-DATA-031) and stops the host when one fails; there is nothing to set here.
   flyway:
-    enabled: false  # Disable default Flyway — per-module migration handled by infra-adapter-database
+    enabled: false  # Spring Boot's own Flyway, which knows no modules
 
   # ==================== Kafka 配置 ====================
   kafka:
@@ -221,20 +221,6 @@ brix:
     # OpenTelemetry 在 Docker 环境下禁用（使用 Fallback ObservabilityCapability）
     otel:
       enabled: false
-    # ==================== Multi-module Flyway Migration (Layer 2C) ====================
-    # Configured here in YAML — no Java code in Host layer. The migration engine resides
-    # in infra-adapter-database, respecting the Ultra-Thin Host principle (Constraint 6).
-    database:
-      migration:
-        enabled: true
-        fail-on-error: true
-        modules:
-          # Platform foundation, in this order. The migrations of a business plugin are the ones its manifest
-          # declares (data.migrationLocation); they run after these and are not listed here (root BRX-RS-DATA-031).
-          - platform-auth        # creates auth_user / auth_role / auth_permission
-          - platform-identity    # owns sys_identity / sys_platform_admin / sys_bootstrap_state; created sys_platform_audit_log
-          - platform-audit       # owns sys_platform_audit_log since 2026-10-28 (adopts the table, then expands it)
-          - platform-tenant      # creates sys_tenant / sys_identity / sys_tenant_member etc.
     email:
       smtp:
         enabled: ${BRIX_INFRA_EMAIL_SMTP_ENABLED:true}

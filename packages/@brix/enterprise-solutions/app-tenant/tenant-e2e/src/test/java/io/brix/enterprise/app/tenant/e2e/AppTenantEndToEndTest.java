@@ -61,7 +61,6 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
     "brix.runtime-shell.required-plugins[0]=platform-audit",
     "brix.runtime-shell.required-plugins[1]=platform-tenant",
     "brix.runtime-shell.required-plugins[2]=app-tenant",
-    "brix.infra.database.migration.fail-on-error=true",
     "brix.outbox.relay.enabled=true",
     "brix.outbox.relay.persistence.enabled=true",
     "brix.outbox.relay.owner=tenant-e2e",

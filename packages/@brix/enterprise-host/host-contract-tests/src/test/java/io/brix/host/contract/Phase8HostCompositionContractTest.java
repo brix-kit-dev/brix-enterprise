@@ -73,10 +73,11 @@ class Phase8HostCompositionContractTest {
             .contains("- platform-admin")
             .contains("required-plugins:")
             .contains("- platform-identity")
+            .contains("- platform-audit")
             .contains("- platform-tenant")
             .contains("- app-tenant")
-            .contains("- platform-identity    # owns sys_identity / sys_platform_admin / sys_bootstrap_state; created sys_platform_audit_log")
-            .contains("- platform-audit       # owns sys_platform_audit_log since 2026-10-28 (adopts the table, then expands it)")
+            // The manifests name the migrations; the Host lists none (standard-link plan point 45s-1, D337).
+            .doesNotContain("migration:")
             .contains("- io.brix.platform.audit.internal.PlatformAuditAdministration")
             .contains("- io.runtime.sdk.capability.IdGeneratorCapability")
             .contains("strategy: snowflake")
