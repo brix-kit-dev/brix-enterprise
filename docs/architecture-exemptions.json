@@ -195,45 +195,6 @@
       }
     },
     {
-      "id": "EX-2026-012",
-      "title": "platform-auth 的刷新令牌和选租户票据两个存储自己管理持久化，在改经 PersistenceCapability 之前保留",
-      "ruleIds": [
-        "A-13",
-        "BRX-RS-DATA-024",
-        "BRX-RS-DATA-025",
-        "BRX-RS-DATA-026",
-        "BRX-RS-DATA-027",
-        "BRX-RS-DATA-028",
-        "architecture-guard PluginProfile.noSpringTransactionApi",
-        "architecture-guard PluginProfile.noContainerManagedPersistence",
-        "architecture-guard PluginProfile.noPersistenceApiOutsideWhitelist"
-      ],
-      "artifacts": [
-        "brix platform-auth：io.brix.platform.auth.refresh.RefreshTokenCapabilityImpl、io.brix.platform.auth.ticket.ContextSelectionTicketService（Spring 的 @Transactional）",
-        "platform-auth 测试资源里的 META-INF/brix/guard/spring-transaction-users.txt：按类列出上面 2 个",
-        "brix platform-auth：io.brix.platform.auth.refresh.RefreshTokenAutoConfiguration、io.brix.platform.auth.ticket.ContextSelectionTicketAutoConfiguration（@EnableJpaRepositories、@EntityScan）",
-        "platform-auth 测试资源里的 META-INF/brix/guard/container-persistence-users.txt：按类列出这 2 个自动配置",
-        "brix platform-auth：上面 2 个自动配置的 @ConditionalOnClass(EntityManager.class)（EntityManager 在 DATA-024 白名单之外）",
-        "platform-auth 测试资源里的 META-INF/brix/guard/persistence-outside-whitelist-users.txt：按类列出这 2 个自动配置"
-      ],
-      "owner": "platform-auth",
-      "reason": "标准链路收尾第 23 项让插件档案查模块的每一个类（D185）：23f 拦 Spring 的事务 API 和 JTA，23g 拦容器建仓库、登记实体、扫组件，23h 只许 DATA-024 白名单里的持久化 API。platform-auth 的刷新令牌和选租户票据两个存储用自己的 Spring Data 仓库（由两个自动配置的 @EnableJpaRepositories 建，实体由 @EntityScan 登记）和 @Transactional，两个自动配置以 @ConditionalOnClass(EntityManager.class) 判断 JPA 在不在，清单不声明 PersistenceCapability。改经 PersistenceCapability 就进 Owner 持久化单元：auth_refresh_token 没有 tenant_id，也不在多租户 5.1.4 §6.1 的全局表清单里，Adapter 在启动期失败；auth_context_selection_ticket 有 tenant_id，登录时还没选定租户就要按票据 hash 读写。要先由多租户专项定这两张表的身份，超出第 23 项。负责人 2026-11-29 按推荐批准按类冻结并登记豁免（D188）。",
-      "risk": "这两个存储的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：不受它的截止时间、租户范围和 Owner 隔离约束，运行时创建仓库时的校验（DATA-026）也查不到；清单上的类里新加的同类用法，守卫查不到（清单按类放行）。",
-      "compensatingControls": [
-        "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence，persistence-outside-whitelist-users.txt 对 noPersistenceApiOutsideWhitelist），只减不增：platform-auth 的其他类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
-        "两仓主代码里没有代码再用这两个存储（用它们的旧密码登录 2026-12-22 删掉，收敛清单 45q-2），45q-3 删它们，本豁免随之关闭；每个存储只读写自己的一张表，没有跨 Owner 的读写",
-        "两个自动配置的 @EntityScan、@EnableJpaRepositories 用 basePackageClasses，各自只登记自己那个存储的一个包",
-        "这两张表只由 platform-auth 自己的版本化迁移建立和修改"
-      ],
-      "expiresOn": "2027-02-28",
-      "exitCriteria": "多租户专项定了 auth_refresh_token、auth_context_selection_ticket 在租户过滤里的身份之后，两个存储改经 PersistenceCapability（清单声明它，仓库经 persistence.repository 取得，实体由运行时按清单登记，事务经 unitOfWork）；或两个存储随旧平台登录（EX-2026-002，M1 切片 4）删除。三份清单清空并删除，本豁免移除。",
-      "approval": {
-        "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-11-29:standard-link-queue-item-23-d188",
-        "approvedAt": "2026-11-29T10:57:00+09:00"
-      }
-    },
-    {
       "id": "EX-2026-016",
       "title": "L2A 还没有标出契约类型：plugin-api 的守卫照旧用自己列的运行时一侧，门禁的资源检查照旧只拦登记文件和自动装配，在 L2A 的标记施工完成之前保留",
       "ruleIds": [
@@ -374,6 +335,7 @@
         "45n-2，brix runtime-sdk-api（L2A）的 CommandRequest、CommandEnvelope、IdempotencyContext 和 CommandCapability：运行时不再读 CommandRequest 的 idempotencyScope，命令业务键的幂等范围由运行时按发送方、租户和命令类型派生；处理方看到的 CommandEnvelope.idempotencyScope() 和 IdempotencyContext.scope() 是命令类型；已弃用的 CommandCapability.submit(CommandRequest) 照样能提交，但请求里写的范围不再算数；签名不变，改的是说明和行为。没有标过弃用：根蓝图 MESSAGE-014 第 1 项要求范围由运行时派生、发送方不能指定，生成的客户端一直传命令类型",
         "45q-1，brix runtime-sdk-api（L2A）的 OAuth2FederationCapability 和 ExternalHttpModules：两个接口删掉。没有标过弃用：OAuth2FederationCapability 只有 platform-auth 的 Google 登录一个实现，没有调用方，它要走的旧登录在运行时已经走不完（评审 A6）；ExternalHttpModules 让容器里的代码报出任何一个模块的名字，就能以那个模块的身份调它声明的外部服务，唯一的用户是这次一起删掉的 Google 公钥读取（评审 E21）。插件照旧从自己的 PluginContext 取 ExternalHttpCapability",
         "45q-2，brix runtime-sdk-api（L2A）的 AuthFlowCapability：删 login、loginActor、loginSubject、selectTenant、selectContext、refreshToken、changePassword 七个方法，随它们走的 SelectTenantCommand、SelectContextCommand、RefreshCommand、ChangePasswordCommand、TenantOption、LoginStatus.SELECT_TENANT、LoginResult 的 refreshToken 和 tenantOptions，不带来源地址的构造函数 LoginCommand(String, String)，AuthFlowException 的 8 个码（7 个只有它们抛，STALE_AUTHZ_VERSION 没人用）和带 cause 的构造函数。只有 loginActor 标过弃用：两仓都没有调用方，也拿不到租户的令牌了，每条路最后都要调租户模块里不带租户、被运行时拒绝的方法，或者问主机早已没有的当前租户（评审 A7），身份认证 IA-1 也不许有收下密码就返回令牌的接口。员工走托管登录，它有自己的一次性票据和刷新令牌。内部契约 brix.internal.platform.auth-flow 随之升 3.0.0（同 D267、D269）",
+        "45q-3，brix runtime-sdk-api（L2A）的 RefreshTokenCapability 和 JwtIssuerCapability.AUDIENCE_REFRESH：删掉。没有标过弃用：45q-2 删了旧的密码登录以后没有代码用 RefreshTokenCapability，AUDIENCE_REFRESH 从来没有代码用过（评审 E2、A7）；托管登录现在签的刷新令牌是它自己保管的随机值",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
