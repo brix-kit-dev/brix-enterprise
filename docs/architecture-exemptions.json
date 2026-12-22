@@ -328,7 +328,7 @@
         "BRX-RS-ERROR-012"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）的 AuthFlowCapability.AuthFlowException（3.2.0 起公开）：普通的 RuntimeException，不是 BrixException，带 15 个大写的码（AUTH_INVALID_CREDENTIALS、AUTH_ACCOUNT_LOCKED 等 14 个 AUTH_*，和 STALE_AUTHZ_VERSION），没有类别；platform-auth 的 AuthFlowCapabilityImpl、PlatformAdminMfaVerification、OAuth2FederationCapabilityImpl 抛它，OAuth2FederationCapability 的说明写着它。只有旧平台登录、TOTP 登录的两个 Handler 接住它，经 PlatformEndpointErrors 按码给状态（EX-2026-002）；OAuth2FederationCapability 在 platform-auth 之外没有调用方",
+        "brix runtime-sdk-api（L2A）的 AuthFlowCapability.AuthFlowException（3.2.0 起公开）：普通的 RuntimeException，不是 BrixException，带 15 个大写的码（AUTH_INVALID_CREDENTIALS、AUTH_ACCOUNT_LOCKED 等 14 个 AUTH_*，和 STALE_AUTHZ_VERSION），没有类别；platform-auth 的 AuthFlowCapabilityImpl、PlatformAdminMfaVerification 抛它。只有旧平台登录、TOTP 登录的两个 Handler 接住它，经 PlatformEndpointErrors 按码给状态（EX-2026-002）。原来也抛它的 Google 登录和 OAuth2FederationCapability 2026-12-22 删掉（收敛清单 45q-1）",
         "brix runtime-sdk-api（L2A）的 FirstOwnerInviteeIdentitySetupCapability.IdentitySetupException（3.2.0 起公开）：普通的 RuntimeException，不是 BrixException，带 6 个大写的码（FIRST_OWNER_IDENTITY_NOT_FOUND、FIRST_OWNER_INVITEE_IDENTITY_NOT_ACTIVE、FIRST_OWNER_INVITEE_IDENTITY_NOT_ELIGIBLE、NOTIFICATION_PROVIDER_MISSING、FIRST_OWNER_SETUP_BASE_URL_NOT_CONFIGURED、FIRST_OWNER_SETUP_BASE_URL_INVALID），没有类别；platform-identity 的 IdentityFirstOwnerInviteeSetupCapabilityImpl 抛它，只有 platform-tenant 的 FirstOwnerInvitationService 接住，按码换成自己声明了类别的 platform-tenant.* 码，原异常留作原因（39c）"
       ],
       "owner": "runtime-sdk-api / platform-auth / platform-identity",
@@ -372,6 +372,7 @@
         "45m-3，brix runtime-sdk-api（L2A）的 JwtIssuerCapability、TenantCapability 和 ViewModeCapability：令牌的租户只写在 tid 里，actor 和 subject 令牌不再同时带 tenant_id，平台管理员的查看令牌用 tid 代替 tenant_id，主机只从 tid 读租户；签名不变，改的是说明和签出的令牌。没有标过弃用：多租户 §8 只有 tid，签发方从 2026-07 起就在 actor、subject 令牌里同时写两者；查看令牌没有调用方（45v 删）",
         "45n-1，brix runtime-sdk-api（L2A）的 IntegrationEvent、EventBusCapability 和 EventPublishException：getRoutingKey() 为空或空白、getTimestamp() 为空的事件，发布时以 event.invalid 拒收，运行时不再拿事件 id 当分区键、不再拿发送的时刻当事件的时间；签名不变，改的是说明和发布时的拒收。没有标过弃用：根蓝图 MESSAGE-021 要求信封带 partitionKey，平台和 app-tenant 的六个事件类都给了",
         "45n-2，brix runtime-sdk-api（L2A）的 CommandRequest、CommandEnvelope、IdempotencyContext 和 CommandCapability：运行时不再读 CommandRequest 的 idempotencyScope，命令业务键的幂等范围由运行时按发送方、租户和命令类型派生；处理方看到的 CommandEnvelope.idempotencyScope() 和 IdempotencyContext.scope() 是命令类型；已弃用的 CommandCapability.submit(CommandRequest) 照样能提交，但请求里写的范围不再算数；签名不变，改的是说明和行为。没有标过弃用：根蓝图 MESSAGE-014 第 1 项要求范围由运行时派生、发送方不能指定，生成的客户端一直传命令类型",
+        "45q-1，brix runtime-sdk-api（L2A）的 OAuth2FederationCapability 和 ExternalHttpModules：两个接口删掉。没有标过弃用：OAuth2FederationCapability 只有 platform-auth 的 Google 登录一个实现，没有调用方，它要走的旧登录在运行时已经走不完（评审 A6）；ExternalHttpModules 让容器里的代码报出任何一个模块的名字，就能以那个模块的身份调它声明的外部服务，唯一的用户是这次一起删掉的 Google 公钥读取（评审 E21）。插件照旧从自己的 PluginContext 取 ExternalHttpCapability",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",

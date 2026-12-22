@@ -71,14 +71,6 @@ services:
       - BRIX_FALLBACK_AUTH_ENABLED=true
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=host-shell-standalone
-      # =====================================================
-      # Google OAuth2 Configuration
-      # =====================================================
-      # SECURITY: OAuth credentials must be provided via .env file.
-      # No default values are allowed to prevent credential exposure.
-      # Create a .env file with GOOGLE_CLIENT_ID.
-      # =====================================================
-      - IDENTITY_OAUTH2_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:?GOOGLE_CLIENT_ID is required. Create .env file with this value.}
       # Fallback Auth 配置（standalone 模式下启用 fallback 认证能力）
       - BRIX_FALLBACK_AUTH_ENABLED=true
       # =====================================================

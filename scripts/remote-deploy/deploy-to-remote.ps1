@@ -250,9 +250,6 @@ MINIO_ACCESS_KEY=minioadmin
 MINIO_SECRET_KEY=brix-minio-secret-2026
 MINIO_BUCKET_NAME=brix-storage
 
-# Google OAuth2 (optional)
-# GOOGLE_CLIENT_ID=your-client-id
-
 # Platform Admin setup-link delivery (dev default points at local frontend)
 BRIX_PLATFORM_MFA_ISSUER=Brix
 BRIX_PLATFORM_MFA_ENCRYPTION_KEY=$GeneratedMfaEncryptionKey

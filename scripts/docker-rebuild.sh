@@ -248,8 +248,6 @@ MINIO_ACCESS_KEY=minioadmin
 MINIO_SECRET_KEY=${minio_secret}
 MINIO_BUCKET_NAME=brix-storage
 
-GOOGLE_CLIENT_ID=local-dev-google-client-id
-
 BRIX_PLATFORM_MFA_ISSUER=Brix
 BRIX_PLATFORM_MFA_ENCRYPTION_KEY=${mfa_key}
 BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=http://localhost:3001/platform/setup
