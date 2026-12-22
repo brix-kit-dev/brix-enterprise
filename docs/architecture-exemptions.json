@@ -343,6 +343,7 @@
         "45t-4，brix runtime-sdk-api（L2A）的 IntegrationEvent：删 getCorrelationId、withCorrelationId、getCausationId、withCausationId、getTraceId、setTraceId 和 withTraceId；getEventId() 和 getTimestamp() 改成 final；eventTypeId() 和 payload() 从有缺省实现改成抽象方法。都没有标过弃用：信封里的追踪由运行时从它正在跑的调用取（根 MESSAGE-021、OTEL-002），关联号眼下就是消息自己的编号，只有身份审计事实自己写过追踪号，运行时本来就优先用调用的；编号和时间能被子类改写，去重的编号就可能是空的；缺省的类型取自类名、缺省的载荷只会抛异常，两仓的事件类都自己给了",
         "45t-5，brix runtime-sdk-api（L2A）的 EventPublishException、CommandSubmitException 和 CommandEnvelope：删错误码 event.send_failed、event.publish_failed 和 command.handler_offline，删收一段文字的三个 EventPublishException 构造函数和 getEventId()，删不带 actorId 的 CommandEnvelope 构造函数。收文字的构造函数和 getEventId() 标过弃用，原定 4.0.0 删；其余没有标过弃用：前两个码没有代码会抛，第三个只有那些构造函数用；不带 actorId 的信封只有测试在造。根 ERROR-012 把删错误码定为 Major 变更，本豁免因此加列这条规则（45q-2 删的 8 个码也在它名下）",
         "45t-6，brix runtime-sdk-api（L2A）的 CommandType：NAME 和 CommandType.of 只收 <插件 id>.<名字> 这种小写的命令名，和 QueryType 一样；签名不变，改的是能收的名字。没有标过弃用：契约生成器一直只写这样的名字，清单检查从这一点起也只收这样的，别的名字没有生成的类型可用，两仓唯一的命令 sample-orders.cancel-order 本来就合格",
+        "45u-1，brix runtime-sdk-api（L2A）的 PluginBootstrapContext：删 bindEndpoint、bindQueryHandler、bindCommandHandler 和 bindTask；另外四个登记工厂的方法从只会抛异常的缺省方法改成抽象方法。四个收处理器的方法标过弃用，原定 4.0.0 删：根 MANIFEST-011 只有五个登记工厂的方法，MANIFEST-013 不许在 configure 里建处理器。缺省方法没有标过弃用：它们只让照更早的 SDK 写的上下文还能编译，实现这个接口的只有运行时自己和两处测试",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
