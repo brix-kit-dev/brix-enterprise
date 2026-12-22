@@ -50,12 +50,11 @@ import jakarta.persistence.EntityManagerFactory;
  * The platform modules and the plugin of the Host that declare owner persistence start under the tenant
  * isolation of the reference persistence adapter (root {@code BRX-RS-DATA-040}, multi-tenant §6.1).
  *
- * <p>The adapter classifies every table an owner maps as a tenant table, a registered global table
- * or the owner's own outbox and inbox, and stops the Host when a table fits none of them. This
- * check runs where the Host composes the modules and takes the entities from their manifests, as the Host
- * does, so a new entity is caught by the build rather than at Host startup. It needs the mapping only, so no
- * schema is created. Run it with {@code verify}: the runtime knows the artifact of a plugin's core by its jar,
- * not by a {@code target/classes} directory.</p>
+ * <p>The adapter classifies every table an owner maps as a tenant table or a registered global table, and
+ * stops the Host when a table is neither. This check runs where the Host composes the modules and takes the
+ * entities from their manifests, as the Host does, so a new entity is caught by the build rather than at Host
+ * startup. It needs the mapping only, so no schema is created. Run it with {@code verify}: the runtime knows
+ * the artifact of a plugin's core by its jar, not by a {@code target/classes} directory.</p>
  *
  * <p>The same composition must let the runtime record every cross-tenant policy use in the
  * platform audit (root {@code BRX-RS-DATA-047}).</p>
