@@ -53,8 +53,8 @@ import jakarta.persistence.EntityManagerFactory;
  * <p>The adapter classifies every table an owner maps as a tenant table or a registered global table, and
  * stops the Host when a table is neither. This check runs where the Host composes the modules and takes the
  * entities from their manifests, as the Host does, so a new entity is caught by the build rather than at Host
- * startup. It needs the mapping only, so no schema is created. Run it with {@code verify}: the runtime knows
- * the artifact of a plugin's core by its jar, not by a {@code target/classes} directory.</p>
+ * startup. Hibernate makes the tables here, not the modules' migrations. Run it with {@code verify}: the
+ * runtime knows the artifact of a plugin's core by its jar, not by a {@code target/classes} directory.</p>
  *
  * <p>The same composition must let the runtime record every cross-tenant policy use in the
  * platform audit (root {@code BRX-RS-DATA-047}).</p>
@@ -71,8 +71,7 @@ class OwnerPersistenceIsolationContractTest {
             IdgenAutoConfiguration.class))
         .withPropertyValues(
             "spring.datasource.url=jdbc:h2:mem:owners-" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-            "spring.jpa.hibernate.ddl-auto=none",
-            "brix.persistence.schema-validation=false");
+            "spring.jpa.hibernate.ddl-auto=create-drop");
 
     @Test
     void theOwnersOfTheHostClassifyEveryTableTheyMap() {
@@ -95,8 +94,8 @@ class OwnerPersistenceIsolationContractTest {
 
     /**
      * The owners share one persistence unit, and the check of an owner's repositories at start keeps its queries to
-     * its own entities. Behind it the adapter knows the tables of every owner and refuses the statement itself, before
-     * it reaches the database, which has no table here (brix point 45r-1).
+     * its own entities. Behind it the adapter knows the tables of every owner and refuses the statement itself (brix
+     * point 45r-1).
      */
     @Test
     void anOwnersStatementThatReadsAnotherOwnersTableIsRefused() {
