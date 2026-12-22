@@ -26,9 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
-import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
 
 import io.brix.enterprise.app.tenant.core.TenantOrganizationProfile;
@@ -37,6 +35,7 @@ import io.brix.platform.identity.entity.Identity;
 import io.brix.platform.tenant.entity.Tenant;
 import io.infra.adapter.idgen.IdgenAutoConfiguration;
 import io.infra.adapter.persistence.jpa.config.JpaPersistenceAutoConfiguration;
+import io.infra.adapter.persistence.jpa.config.ManifestEntityScanAutoConfiguration;
 import io.infra.adapter.persistence.jpa.config.TenantStatementVerifierAutoConfiguration;
 import io.runtime.orchestrator.persistence.OwnerPersistenceProvider;
 import io.runtime.orchestrator.persistence.PolicyAuditWriter;
@@ -53,8 +52,10 @@ import jakarta.persistence.EntityManagerFactory;
  *
  * <p>The adapter classifies every table an owner maps as a tenant table, a registered global table
  * or the owner's own outbox and inbox, and stops the Host when a table fits none of them. This
- * check runs where the Host composes the modules, so a new entity is caught by the build rather
- * than at Host startup. It needs the mapping only, so no schema is created.</p>
+ * check runs where the Host composes the modules and takes the entities from their manifests, as the Host
+ * does, so a new entity is caught by the build rather than at Host startup. It needs the mapping only, so no
+ * schema is created. Run it with {@code verify}: the runtime knows the artifact of a plugin's core by its jar,
+ * not by a {@code target/classes} directory.</p>
  *
  * <p>The same composition must let the runtime record every cross-tenant policy use in the
  * platform audit (root {@code BRX-RS-DATA-047}).</p>
@@ -65,10 +66,10 @@ class OwnerPersistenceIsolationContractTest {
         .withConfiguration(AutoConfigurations.of(
             DataSourceAutoConfiguration.class,
             TenantStatementVerifierAutoConfiguration.class,
+            ManifestEntityScanAutoConfiguration.class,
             HibernateJpaAutoConfiguration.class,
             JpaPersistenceAutoConfiguration.class,
             IdgenAutoConfiguration.class))
-        .withUserConfiguration(Entities.class)
         .withPropertyValues(
             "spring.datasource.url=jdbc:h2:mem:owners-" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
             "spring.jpa.hibernate.ddl-auto=none",
@@ -85,6 +86,11 @@ class OwnerPersistenceIsolationContractTest {
             // The entity lives in platform-audit-core; the owner's manifest in -server lists that artifact.
             assertThat(owners.forOwner("platform-audit")).isPresent();
             assertThat(owners.forOwner("app-tenant")).isPresent();
+            // An owner without entities would have nothing to classify.
+            assertThat(context.getBean(EntityManagerFactory.class).getMetamodel().getEntities())
+                .extracting(entity -> entity.getJavaType().getName())
+                .contains(Tenant.class.getName(), Identity.class.getName(), PlatformAuditLog.class.getName(),
+                    TenantOrganizationProfile.class.getName());
         });
     }
 
@@ -127,11 +133,5 @@ class OwnerPersistenceIsolationContractTest {
                 policy.auditAction().ifPresent(action -> assertThat(writer.covers(action)).as(action).isTrue());
             }
         });
-    }
-
-    @Configuration(proxyBeanMethods = false)
-    @EntityScan(basePackageClasses = {Tenant.class, Identity.class, PlatformAuditLog.class,
-        TenantOrganizationProfile.class})
-    static class Entities {
     }
 }
