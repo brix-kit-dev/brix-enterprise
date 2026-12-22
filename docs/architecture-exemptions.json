@@ -221,7 +221,7 @@
       "risk": "这两个存储的仓库由容器建、实体由容器登记，事务由 Spring 管，不在运行时的 Owner 持久化单元和 Unit of Work 里：不受它的截止时间、租户范围和 Owner 隔离约束，运行时创建仓库时的校验（DATA-026）也查不到；清单上的类里新加的同类用法，守卫查不到（清单按类放行）。",
       "compensatingControls": [
         "每份清单只对一条规则有效（spring-transaction-users.txt 对 noSpringTransactionApi，container-persistence-users.txt 对 noContainerManagedPersistence，persistence-outside-whitelist-users.txt 对 noPersistenceApiOutsideWhitelist），只减不增：platform-auth 的其他类、别的插件模块的任何类用 Spring 的事务 API 或 JTA，或让容器建仓库、登记实体、扫组件，或用白名单之外的持久化 API，都让构建失败（PersistenceBoundaryRule，第 23 项 23f、23g、23h）",
-        "两仓主代码里只有 platform-auth 自己的登录流程（AuthFlowCapabilityImpl）用这两个存储；每个存储只读写自己的一张表，没有跨 Owner 的读写",
+        "两仓主代码里没有代码再用这两个存储（用它们的旧密码登录 2026-12-22 删掉，收敛清单 45q-2），45q-3 删它们，本豁免随之关闭；每个存储只读写自己的一张表，没有跨 Owner 的读写",
         "两个自动配置的 @EntityScan、@EnableJpaRepositories 用 basePackageClasses，各自只登记自己那个存储的一个包",
         "这两张表只由 platform-auth 自己的版本化迁移建立和修改"
       ],
@@ -328,7 +328,7 @@
         "BRX-RS-ERROR-012"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）的 AuthFlowCapability.AuthFlowException（3.2.0 起公开）：普通的 RuntimeException，不是 BrixException，带 15 个大写的码（AUTH_INVALID_CREDENTIALS、AUTH_ACCOUNT_LOCKED 等 14 个 AUTH_*，和 STALE_AUTHZ_VERSION），没有类别；platform-auth 的 AuthFlowCapabilityImpl、PlatformAdminMfaVerification 抛它。只有旧平台登录、TOTP 登录的两个 Handler 接住它，经 PlatformEndpointErrors 按码给状态（EX-2026-002）。原来也抛它的 Google 登录和 OAuth2FederationCapability 2026-12-22 删掉（收敛清单 45q-1）",
+        "brix runtime-sdk-api（L2A）的 AuthFlowCapability.AuthFlowException（3.2.0 起公开）：普通的 RuntimeException，不是 BrixException，带 7 个大写的码（AUTH_INVALID_CREDENTIALS、AUTH_ACCOUNT_LOCKED 等；另外 8 个 2026-12-22 随旧密码登录删掉，收敛清单 45q-2），没有类别；platform-auth 的 AuthFlowCapabilityImpl、PlatformAdminMfaVerification 抛它。只有旧平台登录、TOTP 登录的两个 Handler 接住它，经 PlatformEndpointErrors 按码给状态（EX-2026-002）。原来也抛它的 Google 登录和 OAuth2FederationCapability 2026-12-22 删掉（收敛清单 45q-1）",
         "brix runtime-sdk-api（L2A）的 FirstOwnerInviteeIdentitySetupCapability.IdentitySetupException（3.2.0 起公开）：普通的 RuntimeException，不是 BrixException，带 6 个大写的码（FIRST_OWNER_IDENTITY_NOT_FOUND、FIRST_OWNER_INVITEE_IDENTITY_NOT_ACTIVE、FIRST_OWNER_INVITEE_IDENTITY_NOT_ELIGIBLE、NOTIFICATION_PROVIDER_MISSING、FIRST_OWNER_SETUP_BASE_URL_NOT_CONFIGURED、FIRST_OWNER_SETUP_BASE_URL_INVALID），没有类别；platform-identity 的 IdentityFirstOwnerInviteeSetupCapabilityImpl 抛它，只有 platform-tenant 的 FirstOwnerInvitationService 接住，按码换成自己声明了类别的 platform-tenant.* 码，原异常留作原因（39c）"
       ],
       "owner": "runtime-sdk-api / platform-auth / platform-identity",
@@ -373,6 +373,7 @@
         "45n-1，brix runtime-sdk-api（L2A）的 IntegrationEvent、EventBusCapability 和 EventPublishException：getRoutingKey() 为空或空白、getTimestamp() 为空的事件，发布时以 event.invalid 拒收，运行时不再拿事件 id 当分区键、不再拿发送的时刻当事件的时间；签名不变，改的是说明和发布时的拒收。没有标过弃用：根蓝图 MESSAGE-021 要求信封带 partitionKey，平台和 app-tenant 的六个事件类都给了",
         "45n-2，brix runtime-sdk-api（L2A）的 CommandRequest、CommandEnvelope、IdempotencyContext 和 CommandCapability：运行时不再读 CommandRequest 的 idempotencyScope，命令业务键的幂等范围由运行时按发送方、租户和命令类型派生；处理方看到的 CommandEnvelope.idempotencyScope() 和 IdempotencyContext.scope() 是命令类型；已弃用的 CommandCapability.submit(CommandRequest) 照样能提交，但请求里写的范围不再算数；签名不变，改的是说明和行为。没有标过弃用：根蓝图 MESSAGE-014 第 1 项要求范围由运行时派生、发送方不能指定，生成的客户端一直传命令类型",
         "45q-1，brix runtime-sdk-api（L2A）的 OAuth2FederationCapability 和 ExternalHttpModules：两个接口删掉。没有标过弃用：OAuth2FederationCapability 只有 platform-auth 的 Google 登录一个实现，没有调用方，它要走的旧登录在运行时已经走不完（评审 A6）；ExternalHttpModules 让容器里的代码报出任何一个模块的名字，就能以那个模块的身份调它声明的外部服务，唯一的用户是这次一起删掉的 Google 公钥读取（评审 E21）。插件照旧从自己的 PluginContext 取 ExternalHttpCapability",
+        "45q-2，brix runtime-sdk-api（L2A）的 AuthFlowCapability：删 login、loginActor、loginSubject、selectTenant、selectContext、refreshToken、changePassword 七个方法，随它们走的 SelectTenantCommand、SelectContextCommand、RefreshCommand、ChangePasswordCommand、TenantOption、LoginStatus.SELECT_TENANT、LoginResult 的 refreshToken 和 tenantOptions，不带来源地址的构造函数 LoginCommand(String, String)，AuthFlowException 的 8 个码（7 个只有它们抛，STALE_AUTHZ_VERSION 没人用）和带 cause 的构造函数。只有 loginActor 标过弃用：两仓都没有调用方，也拿不到租户的令牌了，每条路最后都要调租户模块里不带租户、被运行时拒绝的方法，或者问主机早已没有的当前租户（评审 A7），身份认证 IA-1 也不许有收下密码就返回令牌的接口。员工走托管登录，它有自己的一次性票据和刷新令牌。内部契约 brix.internal.platform.auth-flow 随之升 3.0.0（同 D267、D269）",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
