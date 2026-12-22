@@ -214,7 +214,7 @@
       "compensatingControls": [
         "onlyContractTypes 照旧拦 JDK 的 java 包、L2A 和本模块之外的一切类型，包括框架、只提供注解的库和别的插件的类（第 24 项 24b，两仓存量 0）",
         "noRuntimeSide 照旧拦守卫列出的运行时一侧（第 24 项 24c，两仓存量 0）",
-        "两仓 api 现在用到的 L2A 类型都在契约一侧：query 包的 ContractSchema、GeneratedContractConstants、QueryType，command 包的 CommandType，capability 包的 TenantTarget，event 包的 IntegrationEvent、DomainEvent、SchemaVersion，page 包的 Page、PageRequest（RFC-017 §1.1）",
+        "两仓 api 现在用到的 L2A 类型都在契约一侧：query 包的 ContractSchema、GeneratedContractConstants、QueryType，command 包的 CommandType，capability 包的 TenantTarget（RFC-017 §1.1；2026-12-23 重查，event 和 page 包的类型 api 不再用）",
         "api 模块的 pom 和各级父 pom 在 test 以外只许依赖 runtime-sdk-api，api、core 模块带 ServiceLoader 登记或 Spring 自动装配让门禁失败（第 25 项 25d、25h）；两仓 api 模块的资源都在 META-INF/brix 的 schemas、queries、commands、events 下，或者没有资源（RFC-017 §3）"
       ],
       "expiresOn": "2027-02-28",
@@ -338,6 +338,7 @@
         "45q-3，brix runtime-sdk-api（L2A）的 RefreshTokenCapability 和 JwtIssuerCapability.AUDIENCE_REFRESH：删掉。没有标过弃用：45q-2 删了旧的密码登录以后没有代码用 RefreshTokenCapability，AUDIENCE_REFRESH 从来没有代码用过（评审 E2、A7）；托管登录现在签的刷新令牌是它自己保管的随机值",
         "45t-1，brix runtime-sdk-api（L2A）的 CommandCapability、CommandClient 和 CommandRequest：删 CommandCapability.submit(CommandRequest) 和类型 CommandRequest；client(CommandType) 和 CommandClient.status(String) 从缺省方法改成抽象方法。submit(CommandRequest) 标过弃用，原定 4.0.0 删：按字符串提交时，运行时要替发送方猜契约版本，也不核对请求的 Schema、提供方在不在、这个用户能不能发，那正是本点去掉的。两个缺省方法没有标过弃用：它们只会抛 UnsupportedOperationException，运行时给插件的实现早就各有自己的",
         "45t-2，brix runtime-sdk-api（L2A）的 EventBusCapability、DomainEvent 和 AbstractModule：删 EventBusCapability.publish(DomainEvent)、类型 DomainEvent 和 AbstractModule.publishEvent(DomainEvent)。前两个没有标过弃用：领域事件是插件内部的事，不成为平台契约（根 §6.1），运行时对每一个都以 event.invalid 拒收，从来没有发出去过。AbstractModule.publishEvent 标过弃用，原定 4.0.0 删",
+        "45t-3，brix runtime-sdk-api（L2A）的 IntegrationEvent、SchemaVersion、CriticalEvent、PrincipalJoinedEvent 和 PrincipalLeftEvent：IntegrationEvent 的四个构造函数换成两个，IntegrationEvent(long tenantId) 造租户事件、IntegrationEvent(EventScope.PLATFORM) 造平台事件；删 getSourceModule、getEventType、getVersion、getSchemaVersion 和它的两个设置方法、MIN_SUPPORTED_SCHEMA_VERSION、getTargetModules、getMetadata、setTenantId、withTenantId 和 Serializable，scope() 和 getTenantId() 改成 final；另外四个类型删掉。都没有标过弃用：除了租户，它们没有一处被运行时读过，生产者、版本、可靠级别和订阅方由运行时从插件和清单取（根 MESSAGE-021）；租户以前能事后改、能写成不是数字、忘了写就悄悄成了平台事件，现在漏写编译不过，写成别的范围创建时就抛异常",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",

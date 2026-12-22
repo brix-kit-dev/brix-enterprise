@@ -11,13 +11,10 @@ import io.runtime.sdk.event.IntegrationEvent;
  */
 final class OrganizationProfileChanged extends IntegrationEvent {
 
-    private static final long serialVersionUID = 1L;
-
     private final OrganizationProfileChangedPayload payload;
 
     OrganizationProfileChanged(TenantOrganizationProfile profile) {
-        // The tenant makes it a TENANT event; the runtime binds the publisher itself.
-        super(AppTenantEvents.PUBLISHER, String.valueOf(profile.tenantId()));
+        super(profile.tenantId());
         this.payload = new OrganizationProfileChangedPayload(profile.tenantId(), profile.contactMemberId(),
             profile.version());
     }

@@ -6,9 +6,6 @@ package io.brix.enterprise.app.tenant.api;
  */
 public final class AppTenantEvents {
 
-    /** The publishing plugin. */
-    public static final String PUBLISHER = "app-tenant";
-
     /**
      * A tenant's organization profile was created or changed: STANDARD, through the outbox; payload
      * {@link OrganizationProfileChangedPayload}.

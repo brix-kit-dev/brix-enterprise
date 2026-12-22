@@ -153,12 +153,14 @@ jobs:
             exit 1
           fi
 
-      - name: IntegrationEvent constructors must include tenant metadata
+      # An IntegrationEvent is made with its tenant's number, or with EventScope.PLATFORM. A business plugin has no reason
+      # to name EventScope at all, so the name is refused however the event is made (brix point 45t-3).
+      - name: A business plugin's events must belong to a tenant
         run: |
           set -euo pipefail
-          if grep -RInE 'super\((SOURCE_MODULE|"[^"]+")\);' \
-            packages/@brix/enterprise-solutions/*/*-api/src/main/java; then
-            echo "IntegrationEvent subclasses must call a tenant-aware super constructor."
+          if grep -RInw --include='*.java' 'EventScope' \
+            packages/@brix/enterprise-solutions/*/*/src/main/java; then
+            echo "A business plugin makes its IntegrationEvent with the tenant it belongs to: super(tenantId)."
             exit 1
           fi
 
