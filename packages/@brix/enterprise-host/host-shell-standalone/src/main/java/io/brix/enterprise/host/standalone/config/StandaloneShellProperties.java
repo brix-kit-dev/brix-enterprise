@@ -44,7 +44,7 @@ import io.brix.platform.starter.shell.AbstractShellProperties;
  *           - io.runtime.sdk.capability.StateStoreCapability
  *           - io.runtime.sdk.capability.AuthCapability
  *         optional:
- *           - io.runtime.sdk.capability.SchedulingCapability
+ *           - io.runtime.sdk.capability.LockCapability
  *         disabled:
  *           - io.runtime.sdk.capability.ResilienceCapability
  *       event-bus:

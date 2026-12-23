@@ -298,7 +298,6 @@ brix:
           - io.runtime.sdk.capability.ConfigStoreCapability
         # 可选能力
         optional:
-          - io.runtime.sdk.capability.SchedulingCapability
           - io.runtime.sdk.capability.LockCapability
           - io.runtime.sdk.capability.ResilienceCapability
         # 禁用能力
