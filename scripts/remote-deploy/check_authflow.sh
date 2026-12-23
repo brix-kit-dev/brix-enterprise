@@ -21,7 +21,7 @@ with zipfile.ZipFile(inner) as z2:
         import re
         # Class file: look for any string chunks
         s = data.decode('latin-1', errors='ignore')
-        for kw in ['ConditionalOnBean', 'AuthFlowCapability', 'IdentityTenantCapability', 'JwtIssuerCapability', 'PasswordCapability', 'authFlowCapability']:
+        for kw in ['ConditionalOnBean', 'AuthFlowCapability', 'JwtIssuerCapability', 'PasswordCapability', 'authFlowCapability']:
             cnt = s.count(kw)
             print(f"  occurrences of '{kw}': {cnt}")
     else:

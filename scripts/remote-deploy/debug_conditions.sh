@@ -34,5 +34,5 @@ sleep 5
 kill $DEBUG_PID 2>/dev/null || true
 docker stop brix-debug 2>/dev/null || true
 
-echo "=== AuthFlow / Password / IdentityTenant condition matches ==="
-grep -A 3 -B 1 -E "AuthFlowAutoConfiguration|PasswordCapabilityAutoConfiguration|JwtIssuerAutoConfiguration|IdentityTenantCapability" /tmp/debug-output.log | head -200
+echo "=== AuthFlow / Password / JwtIssuer condition matches ==="
+grep -A 3 -B 1 -E "AuthFlowAutoConfiguration|PasswordCapabilityAutoConfiguration|JwtIssuerAutoConfiguration" /tmp/debug-output.log | head -200
