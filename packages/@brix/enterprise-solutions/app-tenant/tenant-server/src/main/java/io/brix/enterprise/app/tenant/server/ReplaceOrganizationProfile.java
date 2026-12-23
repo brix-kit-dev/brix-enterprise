@@ -7,8 +7,8 @@ import java.util.concurrent.CompletionStage;
 import io.brix.enterprise.app.tenant.api.OrganizationProfile;
 import io.brix.enterprise.app.tenant.api.UpdateOrganizationProfileRequest;
 import io.brix.enterprise.app.tenant.core.OrganizationProfiles;
+import io.runtime.sdk.plugin.EndpointHandler;
 import io.runtime.sdk.plugin.EndpointInvocation;
-import io.runtime.sdk.plugin.TypedEndpointHandler;
 
 /**
  * {@code PUT /api/app-tenant/organization-profile}: replaces the organization profile of the caller's tenant and answers
@@ -19,7 +19,7 @@ import io.runtime.sdk.plugin.TypedEndpointHandler;
  * the kept answer, where the version it names would otherwise make it {@code app-tenant.profile_changed}.</p>
  */
 final class ReplaceOrganizationProfile
-        implements TypedEndpointHandler<UpdateOrganizationProfileRequest, OrganizationProfile> {
+        implements EndpointHandler<UpdateOrganizationProfileRequest, OrganizationProfile> {
 
     private final OrganizationProfiles profiles;
 

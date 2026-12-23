@@ -7,14 +7,14 @@ import java.util.concurrent.CompletionStage;
 import io.brix.enterprise.app.tenant.api.OrganizationProfile;
 import io.brix.enterprise.app.tenant.api.OrganizationProfileRequest;
 import io.brix.enterprise.app.tenant.core.OrganizationProfiles;
+import io.runtime.sdk.plugin.EndpointHandler;
 import io.runtime.sdk.plugin.EndpointInvocation;
-import io.runtime.sdk.plugin.TypedEndpointHandler;
 
 /**
  * {@code GET /api/app-tenant/organization-profile}: the organization profile of the caller's tenant, or
  * {@code app-tenant.profile_not_found} for a tenant that has none yet.
  */
-final class ShowOrganizationProfile implements TypedEndpointHandler<OrganizationProfileRequest, OrganizationProfile> {
+final class ShowOrganizationProfile implements EndpointHandler<OrganizationProfileRequest, OrganizationProfile> {
 
     private final OrganizationProfiles profiles;
 
