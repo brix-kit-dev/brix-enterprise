@@ -62,7 +62,6 @@
 | `DatabaseCapability` | 数据库连接管理 | 后端基础设施 |
 | `FileStorageCapability` | 文件存储（OSS/本地） | 后端 I/O |
 | `IdGeneratorCapability` | 分布式 ID 生成 | 后端雪花算法 |
-| `LifecycleCapability` | 插件生命周期管理 | 后端容器管理 |
 | `LockCapability` | 分布式锁 | 后端并发控制 |
 | `ObservabilityCapability` | 可观测性（metrics/tracing） | 后端 APM |
 | `ResilienceCapability` | 弹性（熔断/限流） | 后端 Resilience4j |

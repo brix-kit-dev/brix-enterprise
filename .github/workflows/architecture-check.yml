@@ -185,17 +185,6 @@ jobs:
             exit 1
           fi
 
-      # A plugin comes in as a BrixPlugin and gets what it declares from the runtime's contexts (root CAP-025). The
-      # guard's profiles have no rule against the older model's entry points.
-      - name: Plugins must not use the older runtime entry points
-        run: |
-          set -euo pipefail
-          if grep -RInwE --include='*.java' 'RuntimeContext|AbstractModule' \
-            packages/@brix/enterprise-solutions/*/*/src/main/java; then
-            echo "A plugin registers its handlers in its BrixPlugin; RuntimeContext and AbstractModule belong to the older model."
-            exit 1
-          fi
-
       # Root BRX-RS-MANIFEST-021, ERROR-018, ERROR-019: a handler's expected failure is a BrixException whose code
       # declares its category, and the runtime answers it by that category. With EndpointHandlingException the thrower
       # chose the status itself; it is deprecated for removal in 4.0.0 (standard-link plan D264). This repository's main

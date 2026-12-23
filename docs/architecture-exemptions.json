@@ -203,8 +203,8 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：15 个包、140 个顶层类型（2026-12-23，收敛清单 45u-2 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（70 个类型）和 annotation 包里契约类型与运行时类型混放",
-        "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 6 个包（plugin、internalcontract、capability.registry、context、support、host）、2 个注解（@Module、@EventHandler）和 capability 包里除 TenantTarget 以外的接口",
+        "brix runtime-sdk-api（L2A）：12 个包、128 个顶层类型（2026-12-23，收敛清单 45u-3 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（67 个类型）里契约类型与运行时类型混放",
+        "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
       ],
@@ -345,6 +345,7 @@
         "45t-6，brix runtime-sdk-api（L2A）的 CommandType：NAME 和 CommandType.of 只收 <插件 id>.<名字> 这种小写的命令名，和 QueryType 一样；签名不变，改的是能收的名字。没有标过弃用：契约生成器一直只写这样的名字，清单检查从这一点起也只收这样的，别的名字没有生成的类型可用，两仓唯一的命令 sample-orders.cancel-order 本来就合格",
         "45u-1，brix runtime-sdk-api（L2A）的 PluginBootstrapContext：删 bindEndpoint、bindQueryHandler、bindCommandHandler 和 bindTask；另外四个登记工厂的方法从只会抛异常的缺省方法改成抽象方法。四个收处理器的方法标过弃用，原定 4.0.0 删：根 MANIFEST-011 只有五个登记工厂的方法，MANIFEST-013 不许在 configure 里建处理器。缺省方法没有标过弃用：它们只让照更早的 SDK 写的上下文还能编译，实现这个接口的只有运行时自己和两处测试",
         "45u-2，brix runtime-sdk-api（L2A）的 CapabilityInvocation、CapabilityMetricsExporter（io.runtime.sdk.tracing 整个包）、PluginHealth、PluginStartException 和 @InternalApi：删掉。都没有标过弃用：两仓没有代码用它们，唯一的实现（infra-adapter-otel 的 OTelCapabilityMetricsExporter）也从来没有代码调过，随它们一起删",
+        "45u-3，brix runtime-sdk-api（L2A）的 3.0.0 模块模型：RuntimeContext（io.runtime.sdk.context 整个包），AbstractModule、ModuleState、ModuleInitializationException、ModuleStartupException（io.runtime.sdk.support 整个包），Host、HostType（io.runtime.sdk.host 整个包），@Module、io.runtime.sdk.annotation.EventHandler，LifecycleCapability、ModuleMetadata、HealthStatus：删掉。LifecycleCapability 标过弃用但没定删除版本，@EventHandler 和 RuntimeContext、Host、AbstractModule 上取总线、取调度的方法标过弃用、原定 4.0.0 删，其余没有标过：运行时那一半 45f 已删，照它们写的模块从来不会被启动，两仓没有代码用它们；插件的入口只有 BrixPlugin（根 MANIFEST-020），取能力只有 PluginContext（根 CAP-025）",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
