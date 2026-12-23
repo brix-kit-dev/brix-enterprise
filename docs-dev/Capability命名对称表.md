@@ -60,7 +60,6 @@
 | `IdGeneratorCapability` | 分布式 ID 生成 | 后端雪花算法 |
 | `LockCapability` | 分布式锁 | 后端并发控制 |
 | `ObservabilityCapability` | 可观测性（metrics/tracing） | 后端 APM |
-| `ResilienceCapability` | 弹性（熔断/限流） | 后端 Resilience4j |
 
 ### 3.2 TypeScript 前端专属
 

@@ -299,7 +299,6 @@ brix:
         # 可选能力
         optional:
           - io.runtime.sdk.capability.LockCapability
-          - io.runtime.sdk.capability.ResilienceCapability
         # 禁用能力
         disabled: []
         # 自动发现开关

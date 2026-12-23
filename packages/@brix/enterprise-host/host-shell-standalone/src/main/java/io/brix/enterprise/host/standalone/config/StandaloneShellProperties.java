@@ -46,7 +46,7 @@ import io.brix.platform.starter.shell.AbstractShellProperties;
  *         optional:
  *           - io.runtime.sdk.capability.LockCapability
  *         disabled:
- *           - io.runtime.sdk.capability.ResilienceCapability
+ *           - io.runtime.sdk.capability.NotificationCapability
  *       event-bus:
  *         type: kafka
  *       state-store:
