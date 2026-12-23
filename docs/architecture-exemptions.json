@@ -45,33 +45,6 @@
       }
     },
     {
-      "id": "EX-2026-004",
-      "title": "平台模块直接使用 Redis 的 3 个类在改经能力访问之前保留",
-      "ruleIds": [
-        "BRX-RS-LAYER-007",
-        "architecture-guard CommonsProfile.noRedisDependency"
-      ],
-      "artifacts": [
-        "brix platform-auth-reactive：io.brix.platform.auth.reactive.oauth2.OAuth2UserService",
-        "brix platform-observability：io.brix.platform.observability.health.HealthCheckAutoConfiguration、RedisHealthIndicator"
-      ],
-      "owner": "platform-auth-reactive / platform-observability",
-      "reason": "守卫的 platform-commons 规则以前指向不存在的包根 io.brix.commons，从未检查过平台模块；2026-11-02 标准链路第 1 点改到 io.brix.platform 后才发现 6 个类直接使用 spring-data-redis；platform-gateway 的 3 个 2026-12-20 随模块删除（收敛清单 45d-3，D295）。剩下的改经能力访问 Redis 要分别改 OAuth2 用户缓存和 Redis 健康检查，不在第 1 点范围内。",
-      "risk": "基础设施客户端留在 L2C 适配器之外（BRX-RS-LAYER-007）：更换或去掉 Redis 要改这两个平台模块。",
-      "compensatingControls": [
-        "清单之外的平台类一旦直接使用 Redis，CommonsProfile.noRedisDependency 让构建失败",
-        "清单按模块放在测试资源 META-INF/brix/guard/platform-redis-clients.txt，只减不增",
-        "Kafka、RabbitMQ 的同类规则没有存量，对全部平台类生效"
-      ],
-      "expiresOn": "2027-02-28",
-      "exitCriteria": "3 个类改经能力访问 Redis 或不再使用 Redis；两个模块的清单清空并删除，本豁免移除。",
-      "approval": {
-        "reviewer": "jsq",
-        "recordRef": "user-authorization:2026-11-02:standard-link-point-1",
-        "approvedAt": "2026-11-02T11:37:31+09:00"
-      }
-    },
-    {
       "id": "EX-2026-005",
       "title": "开 Bootstrap 会话的回答带会话令牌，交给 BFF 之前保留",
       "ruleIds": [
@@ -203,7 +176,7 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：12 个包、98 个顶层类型（2026-12-24，收敛清单 45v-11 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（39 个类型）里契约类型与运行时类型混放",
+        "brix runtime-sdk-api（L2A）：12 个包、96 个顶层类型（2026-12-24，收敛清单 45w-1 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（37 个类型）里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
@@ -227,28 +200,28 @@
     },
     {
       "id": "EX-2026-017",
-      "title": "插件模块和运维模块之外的 29 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
+      "title": "插件模块和运维模块之外的 25 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
       "ruleIds": [
         "A-14",
         "BRX-RS-MANIFEST-033"
       ],
       "artifacts": [
-        "brix 12 个适配器（infra-adapter-*）：config、database、email-smtp、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、simple",
-        "brix platform-commons 的 7 个库：platform-auth-reactive、platform-auth-servlet、platform-common、platform-common-starter、platform-config、platform-notification、platform-observability",
+        "brix 11 个适配器（infra-adapter-*）：database、email-smtp、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、simple",
+        "brix platform-commons 的 4 个库：platform-auth-servlet、platform-common、platform-common-starter、platform-notification",
         "brix runtime-sdk 的 4 个模块：runtime-sdk-api、runtime-orchestrator、runtime-manifest、runtime-contract-generator",
         "brix 4 个工具：architecture-guard、architecture-governance、clean-baseline-scan、key-export-tool",
         "brix-enterprise 2 个 Host：host-shell-embedded、host-shell-standalone"
       ],
       "owner": "infra-adapters / platform-commons / runtime-sdk / platform-devtools / enterprise-host",
       "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
-      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 5 个适配器什么档案都不跑（config、email-smtp、identity-provider、outbox、persistence-jpa，其中 email-smtp、identity-provider、outbox、persistence-jpa 在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
+      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 4 个适配器什么档案都不跑（email-smtp、identity-provider、outbox、persistence-jpa，都在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
       "compensatingControls": [
-        "这 29 个构件都在两仓之内，没有仓外的使用方",
-        "17 个跑与角色相符的守卫档案：7 个适配器跑 adapterProfile()，7 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
+        "这 25 个构件都在两仓之内，没有仓外的使用方",
+        "14 个跑与角色相符的守卫档案：7 个适配器跑 adapterProfile()，4 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
         "插件模块和运维模块照旧由门禁按元数据核对 kind 和档案；插件根下有主代码却没有 kind 的模块让门禁失败（第 25 项 25c、25f）"
       ],
       "expiresOn": "2027-02-28",
-      "exitCriteria": "两仓带主代码的构件按 MANIFEST-033 在 POM 写 brix.moduleKind（待办\"A-14 的 RFC 有结论时\"）：门禁核对每个带主代码的模块恰有一处 kind、kind 在根的表里、跑该 kind 的档案，插件模块和运维模块写了属性、Host 依赖 devtool 都让门禁失败；5 个适配器改跑 adapterProfile()；本豁免移除。",
+      "exitCriteria": "两仓带主代码的构件按 MANIFEST-033 在 POM 写 brix.moduleKind（待办\"A-14 的 RFC 有结论时\"）：门禁核对每个带主代码的模块恰有一处 kind、kind 在根的表里、跑该 kind 的档案，插件模块和运维模块写了属性、Host 依赖 devtool 都让门禁失败；4 个适配器改跑 adapterProfile()；本豁免移除。",
       "approval": {
         "reviewer": "jsq",
         "recordRef": "user-authorization:2026-12-06:standard-link-queue-item-26-d211",
@@ -361,6 +334,7 @@
         "45v-9，brix runtime-sdk-api（L2A）的 TenantAccessCapability：删掉单参数的 getActiveMemberships、getActivePrincipalships、findMembershipByContextId、findPrincipalshipByContextId、findPrincipalship、touchMemberAccess、touchPrincipalAccess，getActiveMemberships(Long, DiscoveryContext)、findMembershipByContext、findPrincipalshipByContext 不再回落到它们，由实现方提供；DiscoveryContext 必须写明用途和入口；IdentityAccountCapability 删掉 updatePasswordHash、incrementTokenVersion。五个 3.3.0 标过弃用，其余没有。单参数的 getActiveMemberships 查的是 multi-tenant §6.4 登记的登录发现，但不写来源；其余不带租户的查法不在登记里；别的没有代码调用。记最近访问的两对方法是 multi-tenant §9.3 更新 last_access_at 的写法，从来没有入口调用；这一条没做到的要求登记在标准链路收尾方案 §11.1 的待办里",
         "45v-10，brix runtime-sdk-api（L2A）的 JwtIssuerCapability：删掉 issuePlatformAdminViewToken 和 PlatformAdminViewTokenRequest（令牌带租户，违反 super-admin BRX-SA-AUTH-001）、issueSubjectAccessToken 和 SubjectTokenRequest、不带登录事件的 issueActorAccessToken(ActorTokenRequest)；ActorTokenRequest 去掉 permissions，IdentityTokenRequest 去掉 jti，删较短的构造函数；issueActorAccessToken、issueOidcIdToken、publicJwkSet 不再有缺省实现；各个请求缺了验令牌要用的字段就造不出来。没有标过弃用：都没有代码调用。C 端登录还没有做，subject 令牌做的时候按 multi-tenant §8 带上登录事件的四个声明再加回来；主机照旧验这种令牌",
         "45v-11，brix runtime-sdk-api（L2A）的 NotificationCapability：删掉 sendSetupLink，send 不再有回落到它的缺省实现，由实现方写明。没有标过弃用：没有代码调用，唯一的实现本来就自己写了 send",
+        "45w-1，brix runtime-sdk-api（L2A）的 ConfigStoreCapability 和 ConfigNotFoundException：删掉。没有标过弃用：唯一的实现在没有主机装的 infra-adapter-config 里，没有代码调用；它按名字读主机的任何设置，不看插件清单声明了什么。根能力目录里给插件读设置的是 ConfigCapability，还没有做；前端 SDK 的同名契约不动",
         "45w、45x 里还要删的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",

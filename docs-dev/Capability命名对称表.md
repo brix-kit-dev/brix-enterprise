@@ -12,7 +12,6 @@
 | # | Java 端名称 | TypeScript 端名称 | 差异类型 | 建议统一名称 | 优先级 |
 |---|------------|-------------------|---------|-------------|-------|
 | 1 | `StateStoreCapability` | `PluginStateCapability` | 语义差异 | `StateStoreCapability` | High |
-| 3 | `ConfigStoreCapability` | `ConfigStoreCapability` + `ConfigCapability` | TS 端有包装层 | `ConfigStoreCapability`（移除 ConfigCapability 别名） | Medium |
 
 ### 1.1 详细说明
 
@@ -23,13 +22,6 @@
 - **修正方向**: TS 端重命名为 `StateStoreCapability`（与 Java 对齐）
 - **影响范围**: runtime-sdk-api-web/types/state.ts + 所有消费者 import
 - **配套**: `PluginStateCapabilityConfig` → `StateStoreCapabilityConfig`
-
-#### #3 ConfigStore vs Config 包装层
-
-- **Java**: `ConfigStoreCapability` — 唯一接口
-- **TS**: `ConfigStoreCapability`（核心）+ `ConfigCapability`（便捷包装）
-- **修正方向**: 移除 `ConfigCapability` 别名，消费者直接使用 `ConfigStoreCapability`
-- **影响范围**: runtime-sdk-api-web/types/config.ts
 
 ---
 
@@ -65,6 +57,7 @@
 | `GovernedEventBusCapability` | 治理增强事件总线 | 前端事件治理扩展 |
 | `TenantCapability` | 当前租户和切换租户 | 后端由 Runtime 解析租户，插件从调用上下文取 |
 | `HttpCapability` | 页面的 Repository 调本主机的 API | 后端调外部服务用 `ExternalHttpCapability`，服务写在清单里 |
+| `ConfigStoreCapability` | 前端读配置 | 后端给插件读设置的能力还没有做，根能力目录里叫 `ConfigCapability` |
 
 ---
 
