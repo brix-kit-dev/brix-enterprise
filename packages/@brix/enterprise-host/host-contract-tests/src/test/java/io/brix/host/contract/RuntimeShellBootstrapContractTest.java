@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
@@ -70,7 +69,6 @@ import io.runtime.orchestrator.query.QuerySettings;
 import io.runtime.orchestrator.query.QueryTracing;
 import io.runtime.sdk.capability.AuthCapability;
 import io.runtime.sdk.capability.AuthFlowCapability;
-import io.runtime.sdk.capability.DataScope;
 import io.runtime.sdk.capability.EventBusCapability;
 import io.runtime.sdk.capability.IdGeneratorCapability;
 import io.runtime.sdk.capability.PersistenceCapability;
@@ -445,16 +443,6 @@ class RuntimeShellBootstrapContractTest {
         @Override
         public boolean hasPermission(String permission) {
             return permission != null && !permission.isBlank();
-        }
-
-        @Override
-        public boolean hasRole(String role) {
-            return role != null && !role.isBlank();
-        }
-
-        @Override
-        public Set<DataScope> getAuthorizedScopes() {
-            return Set.of(DataScope.all());
         }
     }
 }

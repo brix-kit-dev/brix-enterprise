@@ -12,7 +12,6 @@
 | # | Java 端名称 | TypeScript 端名称 | 差异类型 | 建议统一名称 | 优先级 |
 |---|------------|-------------------|---------|-------------|-------|
 | 1 | `StateStoreCapability` | `PluginStateCapability` | 语义差异 | `StateStoreCapability` | High |
-| 2 | `AuthContextCapability` | `AuthCapability` | Java 更具体 | `AuthCapability`（Java 端重命名） | High |
 | 3 | `ConfigStoreCapability` | `ConfigStoreCapability` + `ConfigCapability` | TS 端有包装层 | `ConfigStoreCapability`（移除 ConfigCapability 别名） | Medium |
 
 ### 1.1 详细说明
@@ -24,14 +23,6 @@
 - **修正方向**: TS 端重命名为 `StateStoreCapability`（与 Java 对齐）
 - **影响范围**: runtime-sdk-api-web/types/state.ts + 所有消费者 import
 - **配套**: `PluginStateCapabilityConfig` → `StateStoreCapabilityConfig`
-
-#### #2 AuthContext vs Auth
-
-- **Java**: `AuthContextCapability` — 强调"认证上下文"管理
-- **TS**: `AuthCapability` — 简洁但缺少 Context 语义
-- **修正方向**: Java 端重命名为 `AuthCapability`（与 TS 对齐，Context 为实现细节）
-- **影响范围**: runtime-sdk-api Java 接口 + 所有后端消费者
-- **注意**: Java 端同时存在 `AuthCapability`（无状态验证）和 `AuthContextCapability`（有状态上下文），需合并或明确区分
 
 #### #3 ConfigStore vs Config 包装层
 
@@ -47,6 +38,7 @@
 | Java 端 | TypeScript 端 | 状态 |
 |---------|--------------|------|
 | `EventBusCapability` | `EventBusCapability` | ✅ 对齐 |
+| `AuthCapability` | `AuthCapability` | ✅ 对齐 |
 
 ---
 
@@ -91,7 +83,6 @@
 | 步骤 | 内容 | 影响仓库 |
 |------|------|---------|
 | 1 | TS: `PluginStateCapability` → `StateStoreCapability` | brix + brix-enterprise |
-| 2 | Java: `AuthContextCapability` → `AuthCapability`（合并） | brix |
 | 3 | TS: 移除 `ConfigCapability` 别名 | brix |
 | 4 | 更新所有 import 和 capability-config 类型名 | 两个仓库 |
 | 5 | 全量构建验证 | 两个仓库 |

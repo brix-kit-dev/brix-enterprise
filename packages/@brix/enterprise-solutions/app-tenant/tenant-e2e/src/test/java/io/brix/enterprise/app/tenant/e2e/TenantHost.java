@@ -11,7 +11,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import io.runtime.sdk.capability.AuthCapability;
 import io.runtime.sdk.capability.AuthenticatedPrincipal;
-import io.runtime.sdk.capability.DataScope;
 import io.runtime.sdk.capability.FirstOwnerInviteeIdentitySetupCapability;
 
 /**
@@ -66,16 +65,6 @@ class TenantHost {
         @Override
         public boolean hasPermission(String permission) {
             return false;
-        }
-
-        @Override
-        public boolean hasRole(String role) {
-            return false;
-        }
-
-        @Override
-        public Set<DataScope> getAuthorizedScopes() {
-            return Set.of();
         }
 
         @Override
