@@ -57,7 +57,6 @@
 | 能力名称 | 说明 | 无 TS 对应原因 |
 |----------|------|---------------|
 | `DataAccessCapability` | 数据库访问抽象 | 后端 ORM 层 |
-| `DatabaseCapability` | 数据库连接管理 | 后端基础设施 |
 | `FileStorageCapability` | 文件存储（OSS/本地） | 后端 I/O |
 | `IdGeneratorCapability` | 分布式 ID 生成 | 后端雪花算法 |
 | `LockCapability` | 分布式锁 | 后端并发控制 |

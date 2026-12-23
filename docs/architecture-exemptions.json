@@ -203,7 +203,7 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：12 个包、109 个顶层类型（2026-12-23，收敛清单 45v-3 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（50 个类型）里契约类型与运行时类型混放",
+        "brix runtime-sdk-api（L2A）：12 个包、107 个顶层类型（2026-12-23，收敛清单 45v-4 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（48 个类型）里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
@@ -316,6 +316,7 @@
         "BRX-RS-CAP-019",
         "BRX-RS-CAP-022",
         "BRX-RS-CAP-023",
+        "BRX-RS-DATA-041",
         "BRX-RS-ERROR-012"
       ],
       "artifacts": [
@@ -352,6 +353,7 @@
         "45v-1，brix runtime-sdk-api（L2A）的 AuthorizationCapability、ObjectAccessDeniedException、BusinessObjectCapability、BusinessObjectSummary、IdentityTenantCapability、TenantCapability、TenantConfigCapability、TenantDirectoryCapability、TenantProvisioningCapability、TenantQuotaCapability、ViewModeCapability、ViewModeResolutionException、ViewModeSwitchDeniedException：删掉。IdentityTenantCapability 和 TenantDirectoryCapability 标过弃用，其余没有：两仓没有实现，也没有代码注入或调用，插件声明了就启动不了；根能力目录（CAP-001）里没有它们，多租户 CONTRACT-002 明写不设租户目录、租户配额、租户配置和业务对象四个。TenantQuotaCapability 里的 InstallationQuotaSnapshot 只有 platform-tenant 自己用，搬进它的包",
         "45v-2，brix runtime-sdk-api（L2A）的 HttpCapability（含 HttpResult）、HttpCapabilityException：删掉。3.3.0 标过弃用；它什么地址都能调，运行时没法把调用限在插件声明的服务里（ERROR-014），两仓没有代码用它。插件调外部服务用 ExternalHttpCapability，服务写在清单的 externalServices 里",
         "45v-3，brix runtime-sdk-api（L2A）的 SchedulingCapability、ScheduledTaskHandle：删掉。3.3.0 标过弃用；任务只来自清单的 tasks.provides，实现 ManagedTask，由运行时调度（MANIFEST-026），守卫早就不许插件用它；两仓没有代码用它，唯一的实现要 brix.infra.simple.enabled 才建，两台主机都没有设",
+        "45v-4，brix runtime-sdk-api（L2A）的 DatabaseCapability、DatabaseDialect：删掉。3.3.0 标过弃用；它把数据库的方言、库名和 schema 名告诉插件，背后的实现类还能取到连接池、执行原生 SQL；插件不许用，守卫早就拦它；两仓没有代码用它。DATA-041 定的是标注弃用、按 CAP-022 和 CAP-023 在后续 Major 移除，本条一并豁免。插件读写数据只有 PersistenceCapability",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
