@@ -4,12 +4,10 @@
   host-shell-standalone - 产品模式运行壳
   
   职责：
-  - 组装完整运行时能力（Kafka EventBus, Redis StateStore, OTel）
+  - 组装完整运行时能力（Kafka 消息、Redis 状态存储、PostgreSQL 持久化）
   - 装配平台模块，以及按现行插件契约写的业务插件
   - 提供 Spring Boot 可执行入口
   - 支持 Docker 容器化部署
-  
-  版本: 3.0.4-SNAPSHOT (产品模式完整功能)
   =========================================================
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -36,11 +34,10 @@
         ═══════════════════════════════════════════════════════════════════════
         
         提供完整的能力组装：
-        - Kafka EventBus（生产级别消息）
-        - Redis StateStore（分布式状态）
-        - Redis Lock（分布式锁）
-        - OpenTelemetry Observability（可观测性）
-        - Full Scheduling（定时任务）
+        - Kafka（事件和命令的传输）
+        - Redis StateStore、Lock（分布式状态和锁）
+        - PostgreSQL（各 Owner 的持久化）
+        - MinIO、SMTP、托管登录（各有开关）
         
         适用场景：
         - Brix Platform 标准产品部署
@@ -233,11 +230,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
         </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-configuration-processor</artifactId>
-            <optional>true</optional>
-        </dependency>
 
         <!-- ========== 数据库（PostgreSQL）========== -->
         <dependency>
@@ -310,33 +302,6 @@
                     <scope>runtime</scope>
                 </dependency>
             </dependencies>
-        </profile>
-
-        <profile>
-            <id>ci-runtime-shell-3.0.10</id>
-            <properties>
-                <brix.runtime-shell.model>3.0.10</brix.runtime-shell.model>
-            </properties>
-            <dependencies>
-                <dependency>
-                    <groupId>com.h2database</groupId>
-                    <artifactId>h2</artifactId>
-                    <scope>runtime</scope>
-                </dependency>
-            </dependencies>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-surefire-plugin</artifactId>
-                        <configuration>
-                            <systemPropertyVariables>
-                                <brix.runtime-shell.model>${brix.runtime-shell.model}</brix.runtime-shell.model>
-                            </systemPropertyVariables>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
         </profile>
     </profiles>
 </project>

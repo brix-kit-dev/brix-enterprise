@@ -1,87 +1,25 @@
-# JWT Keys Directory
+# JWT keys
 
-This directory should contain the JWT signing keys for the application.
+The host signs its access tokens with an RSA key and checks them with the public half (RS256). It reads two PEM files:
 
-**⚠️ SECURITY WARNING**: Never commit real keys to Git!
+| File | Setting | Environment variable | Default |
+|------|---------|----------------------|---------|
+| Private key (PKCS#8) | `platform.security.jwt.private-key-path` | `PLATFORM_SECURITY_JWT_PRIVATE_KEY_PATH` | `classpath:keys/private.pem` |
+| Public key | `platform.security.jwt.public-key-path` | `PLATFORM_SECURITY_JWT_PUBLIC_KEY_PATH` | `classpath:keys/public.pem` |
 
-## Required Files
+**Never commit a key, and never put one into an image.**
 
-| File | Purpose | How to Generate |
-|------|---------|-----------------|
-| `private.pem` | JWT signing key (RS256) | See below |
-| `public.pem` | JWT verification key (RS256) | See below |
-| `cert.pem` | SSL certificate (optional) | See below |
-| `jwt-keystore.p12` | Java KeyStore for JWT | See below |
-
-## Generate RSA Key Pair
+## Local development
 
 ```bash
-# Generate private key (2048-bit RSA)
-openssl genrsa -out private.pem 2048
-
-# Extract public key
-openssl rsa -in private.pem -outform PEM -pubout -out public.pem
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem
+openssl rsa -in private.pem -pubout -out public.pem
 ```
 
-## Generate Self-Signed Certificate (Development Only)
+Put both files into this directory, where git ignores them. With Docker, `scripts/docker-rebuild.sh --init-env` makes a
+pair, mounts it into the container and sets the two variables.
 
-```bash
-# Generate certificate
-openssl req -new -x509 -key private.pem -out cert.pem -days 365 \
-  -subj "/CN=localhost/O=Development/C=US"
-```
+## Production
 
-## Generate Java KeyStore (PKCS#12)
-
-```bash
-# IMPORTANT: Use a strong, unique password — never use default passwords like 'changeit'.
-# Store the password in an environment variable:
-export JWT_KEYSTORE_PASSWORD=$(openssl rand -base64 32)
-
-# Create PKCS#12 keystore from key pair
-openssl pkcs12 -export -in cert.pem -inkey private.pem \
-  -out jwt-keystore.p12 -name brix-jwt \
-  -password pass:${JWT_KEYSTORE_PASSWORD}
-
-echo "Keystore password: ${JWT_KEYSTORE_PASSWORD}"
-echo "Save this password securely — it is required for key export operations."
-```
-
-## Configuration
-
-**All sensitive values MUST be provided via environment variables.**
-Never use default or fallback passwords in production.
-
-```yaml
-# application.yml
-identity:
-  jwt:
-    private-key-path: ${JWT_PRIVATE_KEY_PATH:classpath:keys/private.pem}
-    issuer: ${JWT_ISSUER:brix-auth-center}
-    audience: ${JWT_AUDIENCE:brix-platform-api}
-    expiration: ${JWT_EXPIRATION:3600}
-```
-
-## Key Export Utility
-
-To export keys from the PKCS#12 keystore to PEM format, use the dedicated
-key-export-tool provided in `brix/packages/@brix/platform-devtools/key-export-tool/`.
-
-```bash
-# Set the keystore password environment variable
-export JWT_KEYSTORE_PASSWORD=<your-keystore-password>
-
-# Run the key-export-tool (from the brix repository root)
-cd packages/@brix/platform-devtools/key-export-tool
-mvn exec:java -Dexec.args="jwt-keystore.p12 ."
-```
-
-## Production Deployment
-
-In production:
-1. Generate keys using a secure key ceremony
-2. Store keys in a secrets manager (AWS Secrets Manager, HashiCorp Vault, etc.)
-3. Mount keys as environment variables or files at runtime
-4. Set required environment variables: `JWT_KEYSTORE_PASSWORD`, `JWT_PRIVATE_KEY_PATH`
-5. Never include keys in container images or deployment artifacts
-6. Rotate keys periodically according to your security policy
+Keep the pair in a secrets manager, mount it into the container as files, and set the two variables to where they are,
+for example `file:/run/secrets/brix-jwt/private.pem`. Rotate the pair by your security policy.

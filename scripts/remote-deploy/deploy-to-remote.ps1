@@ -141,7 +141,6 @@ function Assert-BootstrapV2Env {
         "BRIX_PLATFORM_MFA_ENCRYPTION_KEY",
         "BRIX_PLATFORM_ADMIN_SETUP_BASE_URL",
         "BRIX_IDENTITY_PROVIDER_ISSUER",
-        "BRIX_PLATFORM_ADMIN_SETUP_MAIL_FROM",
         "BRIX_INFRA_EMAIL_SMTP_FROM"
     )
     foreach ($name in $required) {
@@ -256,7 +255,6 @@ BRIX_PLATFORM_MFA_ENCRYPTION_KEY=$GeneratedMfaEncryptionKey
 BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=http://localhost:3001/platform/setup
 BRIX_IDENTITY_PROVIDER_ENABLED=true
 BRIX_IDENTITY_PROVIDER_ISSUER=http://localhost:3001
-BRIX_PLATFORM_ADMIN_SETUP_MAIL_FROM=platform-admin@brix.local
 BRIX_INFRA_EMAIL_SMTP_FROM=platform-admin@brix.local
 
 # Bootstrap v2: passwordless setup anchor

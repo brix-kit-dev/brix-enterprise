@@ -14,8 +14,8 @@ docker run --rm --name brix-debug \
   -e SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/brix \
   -e SPRING_DATASOURCE_USERNAME=brix \
   -e SPRING_DATASOURCE_PASSWORD=brix_dev_pass \
-  -e SPRING_REDIS_HOST=redis \
-  -e SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092 \
+  -e SPRING_DATA_REDIS_HOST=redis \
+  -e BRIX_INFRA_KAFKA_BOOTSTRAP_SERVERS=kafka:9092 \
   host-shell-standalone-host-shell:latest \
   sh -c 'java $JAVA_OPTS -jar app.jar --debug 2>&1 | head -2000' > /tmp/debug-output.log 2>&1 &
 DEBUG_PID=$!

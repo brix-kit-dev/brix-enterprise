@@ -39,20 +39,14 @@ services:
       # actuator 在管理端口 9081：监听容器网络，供 Prometheus 抓取和健康检查；不发布到宿主机
       - MANAGEMENT_SERVER_ADDRESS=0.0.0.0
       # 主机前面的代理，逗号分隔的 IP 或网段。请求次数、登录失败次数、登录记录和审计按它们报的调用方地址算；
-      # 没写进来的代理后面，所有人算作一个。代理在宿主机上时，这里填 brix-network 的网关（见 .env.template）
+      # 没写进来的代理后面，所有人算作一个。代理在宿主机上时，这里填 brix-network 的网关（见 .env.example）
       - BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/brix
       - SPRING_DATASOURCE_USERNAME=brix
       # 🔴 安全警告：密码通过 .env 文件或 secrets 管理
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
-      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - SPRING_DATA_REDIS_HOST=redis
       - SPRING_DATA_REDIS_PORT=6379
-      - REDIS_HOST=redis
-      - DB_HOST=postgres
-      - DB_NAME=brix
-      - KAFKA_BOOTSTRAP_SERVERS=kafka:9092
-      # Brix Kafka EventBus 配置（brix.infra.kafka.bootstrap-servers）
       - BRIX_INFRA_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       # Canonical Outbox Relay (Layer 2B Runtime + Layer 2C JDBC/Kafka adapters).
       - BRIX_OUTBOX_RELAY_ENABLED=${BRIX_OUTBOX_RELAY_ENABLED:-true}
@@ -66,8 +60,6 @@ services:
       - BRIX_INFRA_MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
       - BRIX_INFRA_MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
       - BRIX_INFRA_MINIO_BUCKET_NAME=${MINIO_BUCKET_NAME:-brix-storage}
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
-      - OTEL_SERVICE_NAME=host-shell-standalone
       # =====================================================
       # Platform Admin setup-link delivery and Bootstrap configuration
       # =====================================================
@@ -82,10 +74,6 @@ services:
       # surface (identity-auth BRX-IA-ONBOARD-002); they follow the issuer unless set here.
       - BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL=${BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL:-${BRIX_IDENTITY_PROVIDER_ISSUER:-}/auth/invitation}
       - BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL=${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:-${BRIX_IDENTITY_PROVIDER_ISSUER:-}/auth/setup}
-      - BRIX_PLATFORM_ADMIN_SETUP_MAIL_FROM=${BRIX_PLATFORM_ADMIN_SETUP_MAIL_FROM:-}
-      - BRIX_PLATFORM_ADMIN_SETUP_TOKEN_TTL_SECONDS=${BRIX_PLATFORM_ADMIN_SETUP_TOKEN_TTL_SECONDS:-86400}
-      - BRIX_PLATFORM_ADMIN_SETUP_RETURN_URL_FOR_DEV_ONLY=${BRIX_PLATFORM_ADMIN_SETUP_RETURN_URL_FOR_DEV_ONLY:-false}
-      - BRIX_PLATFORM_ADMIN_SETUP_LOGGING_NOTIFICATION_ENABLED=${BRIX_PLATFORM_ADMIN_SETUP_LOGGING_NOTIFICATION_ENABLED:-false}
       - BRIX_PLATFORM_NOTIFICATION_ENABLED=${BRIX_PLATFORM_NOTIFICATION_ENABLED:-true}
       - BRIX_PLATFORM_NOTIFICATION_DEFAULT_LOCALE=${BRIX_PLATFORM_NOTIFICATION_DEFAULT_LOCALE:-en-US}
       # Identity protocol surface: hosted login and BFF of the tenant console. The issuer is
@@ -110,9 +98,6 @@ services:
       - BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL=${BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL:?BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL is required. Create .env file with this value.}
       - BRIX_BOOTSTRAP_SUPER_ADMIN_USERNAME=${BRIX_BOOTSTRAP_SUPER_ADMIN_USERNAME:-Super Admin}
       - BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE=${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE:?BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE is required. Create .env file with this value.}
-      - BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=${BRIX_PLATFORM_ADMIN_SETUP_BASE_URL:?BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is required. Create .env file with this value.}
-      - BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL=${BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL:-${BRIX_IDENTITY_PROVIDER_ISSUER:-}/auth/invitation}
-      - BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL=${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:-${BRIX_IDENTITY_PROVIDER_ISSUER:-}/auth/setup}
       - BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE_TTL_SECONDS=${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE_TTL_SECONDS:-900}
       - BRIX_BOOTSTRAP_SUPER_ADMIN_SESSION_TTL_SECONDS=${BRIX_BOOTSTRAP_SUPER_ADMIN_SESSION_TTL_SECONDS:-300}
     depends_on:
@@ -242,6 +227,7 @@ services:
   # ============================================================
   # OpenTelemetry Collector（可观测性）
   # Profile: full - 非核心服务，可选部署
+  # 主机现在不往这里发：OTel 适配器没有打开，也还没有 OTLP 导出（根 OTEL-001），所以下面的 Jaeger 里也没有主机的链路。
   # ============================================================
   otel-collector:
     profiles: ["full"]

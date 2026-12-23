@@ -84,13 +84,12 @@ jobs:
       - name: Start host-shell-standalone
         run: |
           set -euo pipefail
-          echo "Starting host-shell-standalone in verify-capabilities mode..."
+          echo "Starting host-shell-standalone..."
           CI_MFA_KEY="$(openssl rand -base64 32)"
 
           mvn -B -ntp -Pci-runtime-shell spring-boot:run \
             -pl packages/@brix/enterprise-host/host-shell-standalone \
             -Dspring-boot.run.arguments="--spring.profiles.active=standalone \
-              --brix.verify-capabilities=true \
               --server.port=18080 \
               --management.server.port=18081 \
               --spring.datasource.url=jdbc:h2:mem:brix_ci_capability;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1 \
@@ -104,10 +103,8 @@ jobs:
               --brix.infra.minio.access-key=${CI_MINIO_ACCESS_KEY} \
               --brix.infra.minio.secret-key=${CI_MINIO_SECRET_KEY} \
               --brix.infra.minio.initialize-bucket-on-startup=false \
-              --brix.platform.admin.setup.logging-notification-enabled=true \
               --brix.platform.bootstrap.super-admin.enabled=false \
               --brix.platform.mfa.encryption-key=${CI_MFA_KEY} \
-              --management.health.kafka.enabled=false \
               --management.health.redis.enabled=false" \
             > host-shell-standalone.log 2>&1 &
           HOST_PID=$!

@@ -195,40 +195,41 @@ public class HostShellApplication {
 
 spring:
   application:
-    name: brix-host
-    
+    name: enterprise-shell
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
 # 运行壳配置
 brix:
   runtime-shell:
     required-plugins:
       - platform-tenant
-    
-# 基础设施配置
-redis:
-  host: ${REDIS_HOST:localhost}
-  port: ${REDIS_PORT:6379}
 ```
+
+每一项设置都要有代码读，compose 给主机的每个环境变量也是：`HostSettingsTest` 逐项核对，没人读的让构建失败。
 
 ### Docker 配置规范
 
 ```yaml
 # docker-compose.yml
 # 【安全说明】敏感配置通过环境变量注入
-version: '3.8'
-
 services:
   host-shell:
     build: .
     ports:
-      - "8080:8080"
+      - "0.0.0.0:8081:8081"
     environment:
-      - JWT_SECRET=${JWT_SECRET}          # 从 .env 或 CI/CD 注入
-      - REDIS_HOST=${REDIS_HOST:-redis}
-      - DATABASE_URL=${DATABASE_URL}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/brix
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}   # 从 .env 注入
+      - SPRING_DATA_REDIS_HOST=redis
     depends_on:
       - redis
       - postgres
 ```
+
+`.env` 里要写哪些变量，见 `host-shell-standalone/.env.example`。
 
 ---
 
