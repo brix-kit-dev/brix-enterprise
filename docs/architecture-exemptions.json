@@ -203,7 +203,7 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：12 个包、98 个顶层类型（2026-12-23，收敛清单 45v-8 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（39 个类型）里契约类型与运行时类型混放",
+        "brix runtime-sdk-api（L2A）：12 个包、98 个顶层类型（2026-12-24，收敛清单 45v-9 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（39 个类型）里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
@@ -358,6 +358,7 @@
         "45v-6，brix runtime-sdk-api（L2A）的 ResilienceCapability、CircuitBreakerState、CircuitBreakerOpenException、RateLimitExceededException：删掉，连同整个 infra-adapter-resilience 模块。没有标过弃用；不在根能力目录（CAP-001）里；两仓没有代码用它，也没有主机装那个模块，主机带的是什么都放行的替身（RESILIENCE-005 不许）。查询和外部调用的时限、重试、熔断由运行时自己做",
         "45v-7，brix runtime-sdk-api（L2A）的 CapabilityLevel.FALLBACK：删掉，连同整个 infra-adapter-fallback 模块。没有标过弃用，也没有实现标过这一级；主机缺了能力不再拿替身顶上（BOOT-003、RESILIENCE-005），必需能力缺了就启动失败",
         "45v-8，brix runtime-sdk-api（L2A）的 AuthContextCapability、DataScope、TenantAwarePrincipal 和 AuthCapability 的 hasRole、getAuthorizedScopes：删掉。AuthContextCapability 3.2.0、hasRole 3.3.0 标过弃用，其余没有；授权只看权限码（超管 BRX-SA-AUTH-006、多租户 T-29），数据范围由运行时随访问判定交给处理器（CONTRACT-007），getAuthorizedScopes 一直是空的。AuthenticatedPrincipal 自己写上 getUserId、getTenantId，直接继承 Principal",
+        "45v-9，brix runtime-sdk-api（L2A）的 TenantAccessCapability：删掉单参数的 getActiveMemberships、getActivePrincipalships、findMembershipByContextId、findPrincipalshipByContextId、findPrincipalship、touchMemberAccess、touchPrincipalAccess，getActiveMemberships(Long, DiscoveryContext)、findMembershipByContext、findPrincipalshipByContext 不再回落到它们，由实现方提供；DiscoveryContext 必须写明用途和入口；IdentityAccountCapability 删掉 updatePasswordHash、incrementTokenVersion。五个 3.3.0 标过弃用，其余没有。单参数的 getActiveMemberships 查的是 multi-tenant §6.4 登记的登录发现，但不写来源；其余不带租户的查法不在登记里；别的没有代码调用。记最近访问的两对方法是 multi-tenant §9.3 更新 last_access_at 的写法，从来没有入口调用；这一条没做到的要求登记在标准链路收尾方案 §11.1 的待办里",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
