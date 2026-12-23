@@ -203,7 +203,7 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：12 个包、113 个顶层类型（2026-12-23，收敛清单 45v-1 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（54 个类型）里契约类型与运行时类型混放",
+        "brix runtime-sdk-api（L2A）：12 个包、111 个顶层类型（2026-12-23，收敛清单 45v-2 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（52 个类型）里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
@@ -350,6 +350,7 @@
         "45u-5，brix runtime-sdk-api（L2A）的 EndpointResponse：删掉，运行时在自己的包里另有一个。没有标过弃用：处理器用它自己选 HTTP 状态，根 §5.4 不许；从 45k-2a 起运行时按清单声明的状态回答，处理器返回的它被当成回答的正文：声明 204 的入口不看它，别的入口除非回答的 Schema 放得过 status 和 body 两个成员，都答 500；两仓没有处理器用它",
         "45u-6，brix runtime-sdk-api（L2A）的 EndpointInvocation、CommandInvocation、AccessDecision 和 TaskInvocation：EndpointInvocation 删 pathVariables()、queryParameters()、headers() 和 withBody，只剩规范构造函数，另外四个较短的删掉；CommandInvocation 和 AccessDecision 各删一个较短的构造函数；四个类型都不再把 null 换成缺省值，改为拒收。都没有标过弃用：较短的构造函数是为 3.3.0 以前的运行时留的，主代码只有运行时造它们；处理器从 body() 就读得到路径变量和查询参数，headers() 从 45l 起一直是空的，写操作的查询参数没有人校验却读得到，正是根 §5.4 不许的。platform-admin 的两个邀请处理器改从请求里读租户 id",
         "45v-1，brix runtime-sdk-api（L2A）的 AuthorizationCapability、ObjectAccessDeniedException、BusinessObjectCapability、BusinessObjectSummary、IdentityTenantCapability、TenantCapability、TenantConfigCapability、TenantDirectoryCapability、TenantProvisioningCapability、TenantQuotaCapability、ViewModeCapability、ViewModeResolutionException、ViewModeSwitchDeniedException：删掉。IdentityTenantCapability 和 TenantDirectoryCapability 标过弃用，其余没有：两仓没有实现，也没有代码注入或调用，插件声明了就启动不了；根能力目录（CAP-001）里没有它们，多租户 CONTRACT-002 明写不设租户目录、租户配额、租户配置和业务对象四个。TenantQuotaCapability 里的 InstallationQuotaSnapshot 只有 platform-tenant 自己用，搬进它的包",
+        "45v-2，brix runtime-sdk-api（L2A）的 HttpCapability（含 HttpResult）、HttpCapabilityException：删掉。3.3.0 标过弃用；它什么地址都能调，运行时没法把调用限在插件声明的服务里（ERROR-014），两仓没有代码用它。插件调外部服务用 ExternalHttpCapability，服务写在清单的 externalServices 里",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",

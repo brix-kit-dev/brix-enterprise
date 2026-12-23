@@ -47,7 +47,6 @@
 | Java 端 | TypeScript 端 | 状态 |
 |---------|--------------|------|
 | `EventBusCapability` | `EventBusCapability` | ✅ 对齐 |
-| `HttpCapability` | `HttpCapability` | ✅ 对齐 |
 
 ---
 
@@ -77,6 +76,7 @@
 | `ThemeCapability` | 主题/设计令牌 | 前端 CSS 变量 |
 | `GovernedEventBusCapability` | 治理增强事件总线 | 前端事件治理扩展 |
 | `TenantCapability` | 当前租户和切换租户 | 后端由 Runtime 解析租户，插件从调用上下文取 |
+| `HttpCapability` | 页面的 Repository 调本主机的 API | 后端调外部服务用 `ExternalHttpCapability`，服务写在清单里 |
 
 ---
 
