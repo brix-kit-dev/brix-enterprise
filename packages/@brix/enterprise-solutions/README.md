@@ -68,7 +68,7 @@ class ArchitectureTest {
 }
 ```
 
-api 模块跑 `pluginApiProfile()`，core 跑 `pluginProfile()` 或 `coreProfileV2()`，server 跑 `pluginProfile()`。模块的 kind 只看元数据，不看名字：插件的 `src/main/resources/META-INF/brix/plugin-manifest.yaml` 在 `modules[]` 里写每个模块的坐标和 moduleKind。没有这份清单的插件，门禁直接不通过。
+api 模块跑 `pluginApiProfile()`，core 和 server 跑 `pluginProfile()`。模块的 kind 只看元数据，不看名字：插件的 `src/main/resources/META-INF/brix/plugin-manifest.yaml` 在 `modules[]` 里写每个模块的坐标和 moduleKind。没有这份清单的插件，门禁直接不通过。
 
 api 模块的 pom 和它的父 pom（profiles 里的也算）在 test 范围之外只许依赖 `io.brix:runtime-sdk-api`：api 声明的依赖会传给每个用它编译的插件，框架依赖放进 core 或 server，或者改成 test 范围。api 和 core 模块的 `src/main/resources` 里不放 ServiceLoader 登记（`META-INF/services`）和 Spring 自动配置（`META-INF/spring.factories`、`META-INF/spring/`），插件的 provider 只由 server 模块发布。
 

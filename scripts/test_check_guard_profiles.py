@@ -218,7 +218,7 @@ class CheckGuardProfilesTest(unittest.TestCase):
             manifest(
                 server, "booking-api as plugin-api", "booking-core as plugin-core", "booking-server as plugin-server"
             )
-            test(core, "@Disabled\n" + guard_test("coreProfileV2"))
+            test(core, "@Disabled\n" + guard_test("pluginProfile"))
             test(
                 server,
                 guard_test("pluginProfile").replace(
@@ -236,7 +236,7 @@ class CheckGuardProfilesTest(unittest.TestCase):
             )
 
             test(api, guard_test("pluginApiProfile"))
-            test(core, guard_test("coreProfileV2"))
+            test(core, guard_test("pluginProfile"))
             test(server, guard_test("pluginProfile"))
             result = GUARD.scan(repository)
             self.assertEqual([], result.problems)
@@ -438,7 +438,7 @@ class CheckGuardProfilesTest(unittest.TestCase):
             test(
                 core,
                 "/** Never {@code @Disabled} // nor {@code @ArchIgnore}. */\n"
-                + guard_test("coreProfileV2").replace(
+                + guard_test("pluginProfile").replace(
                     "{\n",
                     "{\n    static final String WHY = \"not @ArchIgnore'd, not // @Disabled\";\n    char c = '\"';\n",
                     1,

@@ -11,8 +11,8 @@ their entries name no module here (D196).
 
 Each module has a test under src/test/java that imports its own classes with
 @AnalyzeClasses(locations = ModuleClasses.class), is neither @Disabled nor @ArchIgnore'd and calls a profile of its
-kind: pluginApiProfile() for plugin-api, pluginProfile() or coreProfileV2() for plugin-core, pluginProfile() for
-plugin-server, operationalProfile() for platform-operational. No test of the module calls the profile of another kind;
+kind: pluginApiProfile() for plugin-api, pluginProfile() for plugin-core and plugin-server, operationalProfile() for
+platform-operational. No test of the module calls the profile of another kind;
 commonsProfile() may come on top. The check reads the sources without comments, strings and character literals; the
 tests themselves run in the build. Test resources, build output, hidden directories and templates hold no module (D197).
 
@@ -52,7 +52,7 @@ OPERATIONAL = "platform-operational"
 # The profiles a module of each kind may run, at least one of them (D197).
 PROFILES = {
     "plugin-api": ("pluginApiProfile",),
-    "plugin-core": ("pluginProfile", "coreProfileV2"),
+    "plugin-core": ("pluginProfile",),
     "plugin-server": ("pluginProfile",),
     OPERATIONAL: ("operationalProfile",),
 }
@@ -84,9 +84,8 @@ PROFILE_GUIDANCE = (
     "        @ArchTest\n"
     "        static final ArchTests PROFILE = BrixArchitectureRules.pluginProfile();\n"
     "    }\n\n"
-    "with pluginApiProfile() for plugin-api, pluginProfile() or coreProfileV2() for plugin-core, "
-    "pluginProfile() for plugin-server and operationalProfile() for platform-operational (see the Testing "
-    "guide of brix):"
+    "with pluginApiProfile() for plugin-api, pluginProfile() for plugin-core and plugin-server, and "
+    "operationalProfile() for platform-operational (see the Testing guide of brix):"
 )
 DEPENDENCY_GUIDANCE = (
     f"An api module (moduleKind plugin-api) declares no dependency but {CONTRACT} outside test scope, in its pom "
