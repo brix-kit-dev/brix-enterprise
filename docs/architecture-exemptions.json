@@ -203,7 +203,7 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：12 个包、98 个顶层类型（2026-12-24，收敛清单 45v-10 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（39 个类型）里契约类型与运行时类型混放",
+        "brix runtime-sdk-api（L2A）：12 个包、98 个顶层类型（2026-12-24，收敛清单 45v-11 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（39 个类型）里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
@@ -360,7 +360,8 @@
         "45v-8，brix runtime-sdk-api（L2A）的 AuthContextCapability、DataScope、TenantAwarePrincipal 和 AuthCapability 的 hasRole、getAuthorizedScopes：删掉。AuthContextCapability 3.2.0、hasRole 3.3.0 标过弃用，其余没有；授权只看权限码（超管 BRX-SA-AUTH-006、多租户 T-29），数据范围由运行时随访问判定交给处理器（CONTRACT-007），getAuthorizedScopes 一直是空的。AuthenticatedPrincipal 自己写上 getUserId、getTenantId，直接继承 Principal",
         "45v-9，brix runtime-sdk-api（L2A）的 TenantAccessCapability：删掉单参数的 getActiveMemberships、getActivePrincipalships、findMembershipByContextId、findPrincipalshipByContextId、findPrincipalship、touchMemberAccess、touchPrincipalAccess，getActiveMemberships(Long, DiscoveryContext)、findMembershipByContext、findPrincipalshipByContext 不再回落到它们，由实现方提供；DiscoveryContext 必须写明用途和入口；IdentityAccountCapability 删掉 updatePasswordHash、incrementTokenVersion。五个 3.3.0 标过弃用，其余没有。单参数的 getActiveMemberships 查的是 multi-tenant §6.4 登记的登录发现，但不写来源；其余不带租户的查法不在登记里；别的没有代码调用。记最近访问的两对方法是 multi-tenant §9.3 更新 last_access_at 的写法，从来没有入口调用；这一条没做到的要求登记在标准链路收尾方案 §11.1 的待办里",
         "45v-10，brix runtime-sdk-api（L2A）的 JwtIssuerCapability：删掉 issuePlatformAdminViewToken 和 PlatformAdminViewTokenRequest（令牌带租户，违反 super-admin BRX-SA-AUTH-001）、issueSubjectAccessToken 和 SubjectTokenRequest、不带登录事件的 issueActorAccessToken(ActorTokenRequest)；ActorTokenRequest 去掉 permissions，IdentityTokenRequest 去掉 jti，删较短的构造函数；issueActorAccessToken、issueOidcIdToken、publicJwkSet 不再有缺省实现；各个请求缺了验令牌要用的字段就造不出来。没有标过弃用：都没有代码调用。C 端登录还没有做，subject 令牌做的时候按 multi-tenant §8 带上登录事件的四个声明再加回来；主机照旧验这种令牌",
-        "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
+        "45v-11，brix runtime-sdk-api（L2A）的 NotificationCapability：删掉 sendSetupLink，send 不再有回落到它的缺省实现，由实现方写明。没有标过弃用：没有代码调用，唯一的实现本来就自己写了 send",
+        "45w、45x 里还要删的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",
       "reason": "负责人 2026-12-19 定收敛清单：只保留标准消息链路最佳实践的代码和设计，为旧插件留下的兼容代码全部清掉；同日就\"已弃用的公开 Java 类型，现在就删，还是留到 4.0.0\"答\"现在就删\"。这套 Java SDK 从没发布过：两仓没有版本标签和 GitHub Release，Maven 中央仓库里没有 io.brix 的任何构件，也没有发布它的工作流，2026-12-19 查过。所以弃用期没有要保护的调用方，留着只会让新插件照旧写法写。之前定的\"留到 4.0.0 再删\"（D249、D251、D257、D260、D264、D267）由这个决定取代。",
