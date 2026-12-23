@@ -66,13 +66,8 @@ services:
       - BRIX_INFRA_MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
       - BRIX_INFRA_MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?MINIO_SECRET_KEY is required}
       - BRIX_INFRA_MINIO_BUCKET_NAME=${MINIO_BUCKET_NAME:-brix-storage}
-      # Fallback Auth (dev-only stand-in until production OAuth Adapter is wired —
-      # required by Capability Contract; gated to !production profile by Adapter)
-      - BRIX_FALLBACK_AUTH_ENABLED=true
       - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       - OTEL_SERVICE_NAME=host-shell-standalone
-      # Fallback Auth 配置（standalone 模式下启用 fallback 认证能力）
-      - BRIX_FALLBACK_AUTH_ENABLED=true
       # =====================================================
       # Platform Admin setup-link delivery and Bootstrap configuration
       # =====================================================

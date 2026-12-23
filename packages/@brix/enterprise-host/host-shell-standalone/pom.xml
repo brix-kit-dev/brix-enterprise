@@ -102,15 +102,6 @@
             <groupId>io.brix</groupId>
             <artifactId>infra-adapter-otel</artifactId>
         </dependency>
-        <!--
-          Architecture fix: Fallback capability adapter providing default implementations.
-                    Declared by dependency so Spring Boot auto-configuration discovery can assemble
-                    fallback capabilities without host-side scan rules or marker references.
-        -->
-        <dependency>
-            <groupId>io.brix</groupId>
-            <artifactId>infra-adapter-fallback</artifactId>
-        </dependency>
         <!-- ✅ 红线 R1 修复：数据库能力适配器（PostgreSQL + HikariCP） -->
         <dependency>
             <groupId>io.brix</groupId>

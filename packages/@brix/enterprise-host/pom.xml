@@ -148,11 +148,6 @@
             </dependency>
             <dependency>
                 <groupId>io.brix</groupId>
-                <artifactId>infra-adapter-fallback</artifactId>
-                <version>${infra-adapters.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix</groupId>
                 <artifactId>infra-adapter-database</artifactId>
                 <version>${infra-adapters.version}</version>
             </dependency>

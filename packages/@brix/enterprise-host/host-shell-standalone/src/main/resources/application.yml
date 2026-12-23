@@ -108,8 +108,6 @@ brix:
     required:
       - io.runtime.sdk.capability.StateStoreCapability
       - io.runtime.sdk.capability.AuthCapability
-      - io.runtime.sdk.capability.ObservabilityCapability
-      - io.runtime.sdk.capability.ConfigStoreCapability
       - io.brix.platform.tenant.internal.TenantAdministration
       - io.brix.platform.identity.internal.PlatformBootstrapAdministration
       - io.brix.platform.identity.internal.PlatformIdentityAdministration
@@ -180,16 +178,6 @@ brix:
       # 各 Owner 的 Outbox 表由插件 manifest 的 data.outbox 声明，Relay 逐个读取，这里不配置表名。
       persistence:
         enabled: ${BRIX_OUTBOX_RELAY_PERSISTENCE_ENABLED:true}
-  # Fallback Adapter — provides dev/test stand-ins for required capabilities that
-  # have no production-grade Adapter wired yet (auth, observability, etc.).
-  # Triple-gated by infra-adapter-fallback (Profile != production AND explicit
-  # opt-in AND @ConditionalOnMissingBean), so enabling here is safe for dev only.
-  # Production deployments MUST replace these with real Adapters
-  # (e.g. infra-adapter-simple DelegatedAuthContextCapability backed by an OAuth
-  # introspection endpoint) per Blueprint v3.0.x §3 Capability Contract.
-  fallback:
-    auth:
-      enabled: ${BRIX_FALLBACK_AUTH_ENABLED:true}
   # MinIO Adapter — provides FileStorageCapability to the plugins that declare it; since 2026-12-19
   # none on this Host does. Connection params are environment-driven so the same JAR runs locally /
   # Docker / production without code change. BRIX_INFRA_MINIO_ENABLED=false leaves it out.
@@ -218,7 +206,7 @@ brix:
       access-key: ${BRIX_INFRA_MINIO_ACCESS_KEY:minioadmin}
       secret-key: ${BRIX_INFRA_MINIO_SECRET_KEY:}
       bucket-name: ${BRIX_INFRA_MINIO_BUCKET_NAME:brix-storage}
-    # OpenTelemetry 在 Docker 环境下禁用（使用 Fallback ObservabilityCapability）
+    # OpenTelemetry 缺省不开。ObservabilityCapability 只由它提供：清单要求这个能力的插件，要先打开它才能启动。
     otel:
       enabled: false
     email:
@@ -294,8 +282,6 @@ brix:
         required:
           - io.runtime.sdk.capability.StateStoreCapability
           - io.runtime.sdk.capability.AuthCapability
-          - io.runtime.sdk.capability.ObservabilityCapability
-          - io.runtime.sdk.capability.ConfigStoreCapability
         # 可选能力
         optional:
           - io.runtime.sdk.capability.LockCapability

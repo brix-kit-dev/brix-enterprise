@@ -203,7 +203,7 @@
         "A-28"
       ],
       "artifacts": [
-        "brix runtime-sdk-api（L2A）：12 个包、101 个顶层类型（2026-12-23，收敛清单 45v-6 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（42 个类型）里契约类型与运行时类型混放",
+        "brix runtime-sdk-api（L2A）：12 个包、101 个顶层类型（2026-12-23，收敛清单 45v-7 以后；原来 17 个包、154 个），没有一个标为契约类型；capability 包（42 个类型）里契约类型与运行时类型混放",
         "brix architecture-guard ApiContractRule：onlyContractTypes 放行 L2A（io.runtime.sdk）的全部类型；noRuntimeSide 拦自己列的 3 个包（plugin、internalcontract、capability.registry）和 capability 包里除 TenantTarget 以外的接口",
         "两仓门禁的资源检查（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）：api、core 模块只拦 META-INF/services、spring.factories 和 META-INF/spring/ 下的登记文件，还不核对资源只有 META-INF/brix 下的契约描述",
         "受它们约束的 plugin-api：brix 5 个（platform-audit-api、platform-auth-api、platform-tenant-api、sample-orders-api、sample-shipping-api）和脚手架的 api 模板，企业仓 1 个（tenant-api）"
@@ -227,13 +227,13 @@
     },
     {
       "id": "EX-2026-017",
-      "title": "插件模块和运维模块之外的 30 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
+      "title": "插件模块和运维模块之外的 29 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
       "ruleIds": [
         "A-14",
         "BRX-RS-MANIFEST-033"
       ],
       "artifacts": [
-        "brix 13 个适配器（infra-adapter-*）：config、database、email-smtp、fallback、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、simple",
+        "brix 12 个适配器（infra-adapter-*）：config、database、email-smtp、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、simple",
         "brix platform-commons 的 7 个库：platform-auth-reactive、platform-auth-servlet、platform-common、platform-common-starter、platform-config、platform-notification、platform-observability",
         "brix runtime-sdk 的 4 个模块：runtime-sdk-api、runtime-orchestrator、runtime-manifest、runtime-contract-generator",
         "brix 4 个工具：architecture-guard、architecture-governance、clean-baseline-scan、key-export-tool",
@@ -243,8 +243,8 @@
       "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
       "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 5 个适配器什么档案都不跑（config、email-smtp、identity-provider、outbox、persistence-jpa，其中 email-smtp、identity-provider、outbox、persistence-jpa 在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
       "compensatingControls": [
-        "这 30 个构件都在两仓之内，没有仓外的使用方",
-        "18 个跑与角色相符的守卫档案：8 个适配器跑 adapterProfile()，7 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
+        "这 29 个构件都在两仓之内，没有仓外的使用方",
+        "17 个跑与角色相符的守卫档案：7 个适配器跑 adapterProfile()，7 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
         "插件模块和运维模块照旧由门禁按元数据核对 kind 和档案；插件根下有主代码却没有 kind 的模块让门禁失败（第 25 项 25c、25f）"
       ],
       "expiresOn": "2027-02-28",
@@ -356,6 +356,7 @@
         "45v-4，brix runtime-sdk-api（L2A）的 DatabaseCapability、DatabaseDialect：删掉。3.3.0 标过弃用；它把数据库的方言、库名和 schema 名告诉插件，背后的实现类还能取到连接池、执行原生 SQL；插件不许用，守卫早就拦它；两仓没有代码用它。DATA-041 定的是标注弃用、按 CAP-022 和 CAP-023 在后续 Major 移除，本条一并豁免。插件读写数据只有 PersistenceCapability",
         "45v-5，brix runtime-sdk-api（L2A）的 DataAccessCapability、DataAccessRecordBuilder：删掉，连同整个 infra-adapter-dataaccess 模块。没有标过弃用；不在根能力目录（CAP-001）里；它在插件里面判权限，和 MANIFEST-022、多租户 CONTRACT-007 相反：权限由运行时在进入处理器之前判。两仓没有代码用它，也没有主机装它",
         "45v-6，brix runtime-sdk-api（L2A）的 ResilienceCapability、CircuitBreakerState、CircuitBreakerOpenException、RateLimitExceededException：删掉，连同整个 infra-adapter-resilience 模块。没有标过弃用；不在根能力目录（CAP-001）里；两仓没有代码用它，也没有主机装那个模块，主机带的是什么都放行的替身（RESILIENCE-005 不许）。查询和外部调用的时限、重试、熔断由运行时自己做",
+        "45v-7，brix runtime-sdk-api（L2A）的 CapabilityLevel.FALLBACK：删掉，连同整个 infra-adapter-fallback 模块。没有标过弃用，也没有实现标过这一级；主机缺了能力不再拿替身顶上（BOOT-003、RESILIENCE-005），必需能力缺了就启动失败",
         "第 5 组（45t、45u、45v）和第 1～4 组里随旧代码走的公开类型：各点删的时候，在同一次改动里逐个加进本条"
       ],
       "owner": "runtime-sdk-api / runtime-orchestrator",

@@ -144,12 +144,6 @@ docker run -p 8080:8080 brix-host-standalone:latest
 
 ---
 
-## ⚠️ 已知问题
-
-**DefaultCapabilitiesConfig 违规**：当前 `host-shell-standalone` 包含默认能力实现，需要迁移到 `infra-adapter-fallback` 模块。
-
----
-
 ## 📄 License
 
 Apache License 2.0 - 详见 [LICENSE](LICENSE)

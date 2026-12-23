@@ -191,7 +191,7 @@ public class HostShellApplication {
 ```yaml
 # application.yml - 外部化配置
 # 【架构红线 R6 合规】
-# 宿主和平台的配置项都在此处定义；插件不注入 Spring 配置，需要设置时在清单里声明 ConfigStoreCapability，用 PluginContext.require(...) 取
+# 宿主和平台的配置项都在此处定义；插件不注入 Spring 配置。给插件读设置的能力（根 §4.7 的 ConfigCapability）还没有做，第一个要它的插件接入之前先做
 
 spring:
   application:
