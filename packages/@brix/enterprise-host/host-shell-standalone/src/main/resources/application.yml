@@ -394,31 +394,6 @@ otel:
 
 ---
 # ============================================================
-# dev profile — Development-only Configuration
-# ============================================================
-# Phase 5.4: Slow query logging via datasource-proxy.
-# Activated ONLY when spring.profiles.active includes "dev".
-# Zero overhead in production — the auto-configuration is
-# gated behind @Profile("dev").
-# ============================================================
-spring:
-  config:
-    activate:
-      on-profile: dev
-
-brix:
-  datasource:
-    slow-query:
-      enabled: true
-      threshold-millis: 500
-      log-all-queries: false
-
-logging:
-  level:
-    io.brix.platform.slowquery: WARN
-
----
-# ============================================================
 # prod / production profile — Kafka production baseline
 # ============================================================
 # 每个事件、命令主题至少 12 个分区：同一订阅最多 12 台主机并行处理。副本 3 个，每次写入至少 2 个副本确认
