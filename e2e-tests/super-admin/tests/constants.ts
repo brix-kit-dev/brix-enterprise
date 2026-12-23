@@ -55,14 +55,11 @@ export const TEST_IDS = {
   TENANT_CREATE_NEXT: 'tenant-create-next',
   TENANT_CREATE_SUBMIT: 'tenant-create-submit',
   TENANT_ROW_VIEW: 'tenant-row-view',
-  TENANT_ROW_VIEW_AS: 'tenant-row-view-as',
   MEMBER_INVITE_OPEN: 'member-invite-open',
   MEMBER_INVITE_EMAIL: 'member-invite-email',
   MEMBER_INVITE_ROLE: 'member-invite-role',
   MEMBER_INVITE_ROLE_OPTION_OWNER: 'member-invite-role-option-owner',
   MEMBER_INVITE_SUBMIT: 'member-invite-submit',
-  VIEW_MODE_BANNER: 'view-mode-banner',
-  VIEW_MODE_EXIT: 'view-mode-exit',
 } as const;
 
 /**

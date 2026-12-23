@@ -18,9 +18,7 @@ e2e-tests/super-admin/
 │  ├─ fixtures.ts              # Authenticated `superAdminPage` fixture
 │  ├─ 01-platform-admin-login.spec.ts
 │  ├─ 02-create-tenant.spec.ts
-│  ├─ 03-invite-owner.spec.ts
-│  ├─ 04-switch-view-mode.spec.ts
-│  └─ 05-exit-view-mode.spec.ts
+│  └─ 03-invite-owner.spec.ts
 └─ package.json
 ```
 
