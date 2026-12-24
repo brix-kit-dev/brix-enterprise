@@ -70,7 +70,7 @@ class ArchitectureTest {
 
 api 模块跑 `pluginApiProfile()`，core 和 server 跑 `pluginProfile()`。模块的 kind 只看元数据，不看名字：插件的 `src/main/resources/META-INF/brix/plugin-manifest.yaml` 在 `modules[]` 里写每个模块的坐标和 moduleKind。没有这份清单的插件，门禁直接不通过。
 
-api 模块的 pom 和它的父 pom（profiles 里的也算）在 test 范围之外只许依赖 `io.brix:runtime-sdk-api`：api 声明的依赖会传给每个用它编译的插件，框架依赖放进 core 或 server，或者改成 test 范围。api 和 core 模块的 `src/main/resources` 里不放 ServiceLoader 登记（`META-INF/services`）和 Spring 自动配置（`META-INF/spring.factories`、`META-INF/spring/`），插件的 provider 只由 server 模块发布。
+api 模块的 pom 和它的父 pom（profiles 里的也算）在 test 范围之外只许依赖 `io.brix:runtime-sdk-api`：api 声明的依赖会传给每个用它编译的插件，框架依赖放进 core 或 server，或者改成 test 范围。api 和 core 模块的 `src/main/resources` 里不放 ServiceLoader 登记（`META-INF/services`）和 Spring 自动配置（`META-INF/spring.factories`、`META-INF/spring/`），插件的 provider 只由 server 模块发布。server 模块也不登记 Spring 自动配置，类里不用 `@AutoConfiguration`、`@Bean` 这些装配类型：插件由运行时按清单和 `BrixPlugin` 装配，登记了守卫档案就不通过。
 
 每次推送，Architecture Baseline 都用 `scripts/check_guard_profiles.py` 核对：插件根下有主代码的模块都有 kind，每个模块都有上面那样的测试，测试没有 `@Disabled`、`@ArchIgnore`，也不调别的 kind 的档案；api 模块的依赖和 api、core 模块的登记文件也按上一段核对。仓库里每个模块（主机的也算）声明测试包（`<type>test-jar</type>` 或 `<classifier>tests</classifier>`）都要自己写上 `<scope>test</scope>`，`<dependencies>`、`<dependencyManagement>` 和 profiles 里的都一样：测试包里是测试代码，比如 runtime-orchestrator 的进程内传输，只给自动化测试当替身，不能进任何模块的 jar，更不能进主机（标准链路收尾方案 D250、D253）。
 
