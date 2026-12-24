@@ -43,19 +43,28 @@ import io.runtime.orchestrator.bootstrap.ModuleMetrics;
 import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
 import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrapHandle;
 import io.runtime.orchestrator.capability.DefaultCapabilityRegistry;
+import io.runtime.orchestrator.endpoint.ContractWrites;
 import io.runtime.orchestrator.endpoint.DefaultPluginEndpointDispatcher;
 import io.runtime.orchestrator.endpoint.EndpointAccessDeniedException;
-import io.runtime.orchestrator.endpoint.EndpointInvocationBoundary;
 import io.runtime.orchestrator.endpoint.EndpointMetrics;
 import io.runtime.orchestrator.endpoint.EndpointPolicies;
 import io.runtime.orchestrator.endpoint.EndpointTracing;
 import io.runtime.orchestrator.endpoint.OwnerEndpointIdempotency;
+import io.runtime.orchestrator.external.ExternalHttpGateway;
+import io.runtime.orchestrator.external.ExternalHttpMetrics;
+import io.runtime.orchestrator.external.ExternalHttpProperties;
+import io.runtime.orchestrator.external.ExternalHttpRuntime;
+import io.runtime.orchestrator.external.ExternalHttpTracing;
+import io.runtime.orchestrator.external.ExternalServiceDirectory;
+import io.runtime.orchestrator.external.ExternalTargetPolicy;
+import io.runtime.orchestrator.external.JdkExternalHttpTransport;
 import io.runtime.orchestrator.internalcontract.InternalContractBinder;
 import io.runtime.orchestrator.internalcontract.ServiceLoaderInternalContractProviderDiscovery;
 import io.runtime.orchestrator.operational.OperationalModuleRuntimeManager;
 import io.runtime.orchestrator.operational.OperationalRuntimeException;
 import io.runtime.orchestrator.operational.ServiceLoaderOperationalModuleDiscovery;
 import io.runtime.orchestrator.persistence.OwnerPersistenceProvider;
+import io.runtime.orchestrator.persistence.OwnerUnitOfWorkEndpointBoundary;
 import io.runtime.orchestrator.plugin.ClasspathPluginRuntimeDescriptorResolver;
 import io.runtime.orchestrator.plugin.PluginRuntimeException;
 import io.runtime.orchestrator.plugin.PluginRuntimeManager;
@@ -67,6 +76,7 @@ import io.runtime.orchestrator.query.QueryMetrics;
 import io.runtime.orchestrator.query.QueryRuntime;
 import io.runtime.orchestrator.query.QuerySettings;
 import io.runtime.orchestrator.query.QueryTracing;
+import io.runtime.orchestrator.task.TaskProperties;
 import io.runtime.sdk.capability.AuthCapability;
 import io.runtime.sdk.capability.AuthFlowCapability;
 import io.runtime.sdk.capability.EventBusCapability;
@@ -213,12 +223,11 @@ class RuntimeShellBootstrapContractTest {
 
     @Test
     void requiredTenantProviderMissingFromCompositionFailsFast() {
-        RuntimeShellBootstrap bootstrap = new RuntimeShellBootstrap(runtimeManager(
-            registryWithHostRequiredCapabilities(),
-            List.of("missing-required-plugin"),
+        RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher(),
-            null,
-            OWNER_PERSISTENCE));
+            List.of("missing-required-plugin"),
+            List.of(),
+            OWNER_PERSISTENCE);
 
         assertThatThrownBy(bootstrap::start)
             .isInstanceOf(PluginRuntimeException.class)
@@ -268,8 +277,8 @@ class RuntimeShellBootstrapContractTest {
     private static DefaultPluginEndpointDispatcher dispatcher() {
         OwnerEndpointIdempotency answers = throwingProxy(OwnerEndpointIdempotency.class);
         return new DefaultPluginEndpointDispatcher(EndpointPolicies.Limits.defaults(Duration.ofSeconds(30)),
-            EndpointInvocationBoundary.direct(), JsonMapper.builder().build(), EndpointTracing.NOOP, EndpointMetrics.NOOP,
-            () -> answers);
+            new OwnerUnitOfWorkEndpointBoundary(OwnerPersistenceProvider.none()), JsonMapper.builder().build(),
+            EndpointTracing.NOOP, EndpointMetrics.NOOP, () -> answers);
     }
 
     private static RuntimeShellBootstrap hostBootstrap(
@@ -278,16 +287,12 @@ class RuntimeShellBootstrapContractTest {
             List<String> requiredOperationalModules,
             OwnerPersistenceProvider ownerPersistence) {
         DefaultCapabilityRegistry registry = registryWithHostRequiredCapabilities();
-        InternalContractBinder internalContracts = new InternalContractBinder(
-            registry,
-            registry,
-            RuntimeShellBootstrapContractTest.class.getClassLoader(),
-            ownerPersistence);
+        InternalContractBinder internalContracts = internalContracts(registry, ownerPersistence);
         HostRuntimeOperationalView runtimeView = new HostRuntimeOperationalView(requiredModules(
             requiredPlugins,
             requiredOperationalModules));
         return new RuntimeShellBootstrap(new HostBootstrapCoordinator(
-            runtimeManager(registry, requiredPlugins, dispatcher, internalContracts, ownerPersistence),
+            runtimeManager(registry, requiredPlugins, internalContracts, ownerPersistence),
             operationalManager(
                 registry,
                 new ServiceLoaderOperationalModuleDiscovery()::discover,
@@ -300,10 +305,20 @@ class RuntimeShellBootstrapContractTest {
             ModuleMetrics.NOOP));
     }
 
+    private static InternalContractBinder internalContracts(
+            DefaultCapabilityRegistry registry,
+            OwnerPersistenceProvider ownerPersistence) {
+        return new InternalContractBinder(
+            registry,
+            registry,
+            RuntimeShellBootstrapContractTest.class.getClassLoader(),
+            ownerPersistence,
+            new ContractWrites(() -> null, JsonMapper.builder().build()));
+    }
+
     private static PluginRuntimeManager runtimeManager(
             DefaultCapabilityRegistry registry,
             List<String> requiredPlugins,
-            DefaultPluginEndpointDispatcher dispatcher,
             InternalContractBinder internalContracts,
             OwnerPersistenceProvider ownerPersistence) {
         return new PluginRuntimeManager(
@@ -311,11 +326,19 @@ class RuntimeShellBootstrapContractTest {
             new ClasspathPluginRuntimeDescriptorResolver(),
             registry,
             requiredPlugins,
-            dispatcher,
             RuntimeShellBootstrapContractTest::internalContractProviders,
             internalContracts,
             ownerPersistence,
-            hostQueries(ownerPersistence));
+            hostQueries(ownerPersistence),
+            new TaskProperties().limits(),
+            noExternalServices());
+    }
+
+    /** The external calls of a host whose directory names no service. */
+    private static ExternalHttpRuntime noExternalServices() {
+        return new ExternalHttpRuntime(ExternalServiceDirectory.of(Map.of(), false),
+            new ExternalHttpGateway(new ExternalHttpProperties().limits(), new JdkExternalHttpTransport(),
+                new ExternalTargetPolicy(List.of()), ExternalHttpTracing.NOOP, ExternalHttpMetrics.NOOP));
     }
 
     /**
@@ -337,10 +360,7 @@ class RuntimeShellBootstrapContractTest {
             registry,
             discovery,
             requiredOperationalModules,
-            new InternalContractBinder(
-                registry,
-                registry,
-                RuntimeShellBootstrapContractTest.class.getClassLoader()),
+            internalContracts(registry, OwnerPersistenceProvider.none()),
             new HostRuntimeOperationalView(requiredOperationalModules));
     }
 
