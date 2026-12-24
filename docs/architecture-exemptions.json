@@ -200,7 +200,7 @@
     },
     {
       "id": "EX-2026-017",
-      "title": "插件模块和运维模块之外的 25 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
+      "title": "插件模块和运维模块之外的 24 个构件还没有声明 moduleKind，门禁照旧只核对插件模块和运维模块，在 A-14 的施工完成之前保留",
       "ruleIds": [
         "A-14",
         "BRX-RS-MANIFEST-033"
@@ -209,14 +209,14 @@
         "brix 11 个适配器（infra-adapter-*）：database、email-smtp、identity-provider、idgen、kafka-core、minio、otel、outbox、persistence-jpa、redis、simple",
         "brix platform-commons 的 4 个库：platform-auth-servlet、platform-common、platform-common-starter、platform-notification",
         "brix runtime-sdk 的 4 个模块：runtime-sdk-api、runtime-orchestrator、runtime-manifest、runtime-contract-generator",
-        "brix 4 个工具：architecture-guard、architecture-governance、clean-baseline-scan、key-export-tool",
+        "brix 3 个工具：architecture-guard、architecture-governance、key-export-tool",
         "brix-enterprise 2 个 Host：host-shell-embedded、host-shell-standalone"
       ],
       "owner": "infra-adapters / platform-commons / runtime-sdk / platform-devtools / enterprise-host",
       "reason": "根 3.5.0 按 RFC-018 要求每个 Brix 自有、带 Java 主代码的 JVM 构件在且只在一处声明 moduleKind（A-14）：插件模块和运维模块之外的构件写在 POM 属性 brix.moduleKind 里，kind 取 MANIFEST-033 表里的六种，门禁按声明的 kind 核对构件跑的守卫档案。两仓现在没有一个 POM 写这个属性，第 25 项的门禁（brix RepositoryGuardProfilesTest，企业仓 scripts/check_guard_profiles.py）只能核对插件模块和运维模块。写属性、扩展门禁、让不跑档案的适配器改跑 adapterProfile()，都排在待办\"A-14 的 RFC 有结论时\"（D206），不在第 26 项；主机 jar 里内嵌 jar 的 POM 会变，要按部署规则回归后部署。负责人 2026-12-06 批准 RFC-018，取方案 a：整份进 3.5.0，施工完成之前登记本豁免（D210）；条目文字由 D211 批准。",
-      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 4 个适配器什么档案都不跑（email-smtp、identity-provider、outbox、persistence-jpa，都在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、4 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
+      "risk": "门禁看不见这些构件选的档案，一个构件选错档案或不再跑档案，构建不失败。现在有 4 个适配器什么档案都不跑（email-smtp、identity-provider、outbox、persistence-jpa，都在主机 jar 里）；runtime-orchestrator、runtime-manifest（runtime）和 runtime-contract-generator、3 个工具（devtool）不查自己的类，这两种 kind 还没有规则，按 MANIFEST-033 只核对声明。Host 打包工具（MANIFEST-033 不许）也没有门禁拦，现在的主机 jar 里没有工具。",
       "compensatingControls": [
-        "这 25 个构件都在两仓之内，没有仓外的使用方",
+        "这 24 个构件都在两仓之内，没有仓外的使用方",
         "14 个跑与角色相符的守卫档案：7 个适配器跑 adapterProfile()，4 个平台库跑 commonsProfile()，runtime-sdk-api 跑 sdkProfile()，2 个 Host 跑 hostProfile()",
         "插件模块和运维模块照旧由门禁按元数据核对 kind 和档案；插件根下有主代码却没有 kind 的模块让门禁失败（第 25 项 25c、25f）"
       ],
