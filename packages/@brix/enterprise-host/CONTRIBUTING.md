@@ -10,7 +10,6 @@
 |---|---|
 | `host-shell-standalone/` | 独立部署的主机：`pom.xml` 列出装哪些模块，`application.yml` 是配置，`docker-compose.yml` 带上数据库、Kafka、Redis 和监控 |
 | `host-shell-standalone-web/`、`standalone-web-runtime-profile/` | 控制台的前端主机和它的运行配置 |
-| `host-shell-embedded/` | 嵌入式主机，没有部署 |
 | `host-contract-tests/` | 契约测试：组装、清单、启动和持久化隔离 |
 
 ## 主机怎样组装

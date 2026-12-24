@@ -28,9 +28,7 @@
     <description>
         Brix Host Assembly - 运行壳组装层
         
-        提供两种 Host 模式：
-        - host-standalone：独立产品模式，完整能力组装
-        - host-embedded：嵌入模式，轻量级能力组装
+        host-shell-standalone：独立部署的主机，完整能力组装
         
         Host 层职责：
         1. 组装运行时
@@ -50,7 +48,6 @@
     <modules>
         <!-- ========== 运行壳（能力组装 + 可运行）========== -->
         <module>host-shell-standalone</module>
-        <module>host-shell-embedded</module>
         <!-- 前端运行壳 -->
         <module>host-shell-standalone-web</module>
         <!-- Contract tests (R4.2 compliance) -->
@@ -134,11 +131,6 @@
             <dependency>
                 <groupId>io.brix</groupId>
                 <artifactId>infra-adapter-redis</artifactId>
-                <version>${infra-adapters.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.brix</groupId>
-                <artifactId>infra-adapter-simple</artifactId>
                 <version>${infra-adapters.version}</version>
             </dependency>
             <dependency>

@@ -1,147 +1,24 @@
 # Brix Enterprise Host
 
-> **版本**: 3.0.0-SNAPSHOT  
-> **许可**: Apache License 2.0
+运行壳组装层（Layer 3）：把运行时、适配器、平台模块和插件装成一个可以部署的应用。这里只有依赖、配置和检查它们的测试，没有业务代码，也没有能力的实现。
 
----
+| 目录 | 是什么 |
+|---|---|
+| `host-shell-standalone/` | 独立部署的主机：`pom.xml` 列出装哪些模块，`application.yml` 是配置，`docker-compose.yml` 带上数据库、Kafka、Redis 和监控 |
+| `host-shell-standalone-web/`、`standalone-web-runtime-profile/` | 控制台的前端主机和它的运行配置 |
+| `host-contract-tests/` | 契约测试：组装、清单、启动和持久化隔离 |
 
-## 架构定位
+怎样组装、怎样加一个插件、改完怎样检查，见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-**Layer 3: 运行壳组装层（Host Assembly）**
-
-本仓库是运行壳的**组装层**，负责将各能力实现组合成完整的可部署运行壳。
-
-```text
-Layer 4: 售卖层                   ← 产品包装
-    ↓
-Layer 3: 运行壳组装层 ★ 本仓库 ★   ← 组装能力
-    ↓
-Layer 2.5: 能力实现层            ← 引用（infra-adapters + platform-commons）
-    ↓
-Layer 2: 能力契约层              ← 引用（runtime-sdk-api）
-```
-
-### 🔴 架构红线（严格遵守）
-
-| 规则 | 说明 |
-|------|------|
-| ❌ **禁止包含任何 Capability 实现代码** | Host 只做组装，不做实现 |
-| ❌ 禁止包含 `implements XxxCapability` | 所有实现应在 infra-adapters 或 platform-commons |
-| ❌ 禁止包含业务逻辑 | 业务逻辑在 enterprise-solutions |
-| ✅ 只做依赖注入和能力编排 | Spring 配置、条件装配 |
-| ✅ 引用 infra-adapters | 选择具体的适配器实现 |
-| ✅ 引用 platform-commons | 选择平台能力实现 |
-
----
-
-## 📦 模块结构
-
-```
-enterprise-host/
-├── pom.xml                      # 父 POM（依赖管理）
-├── host-shell-standalone/       # 产品模式运行壳
-│   ├── pom.xml
-│   ├── Dockerfile
-│   ├── docker-compose.yml       # 完整基础设施编排
-│   └── src/main/
-│       ├── java/.../            # Spring Boot 入口 + 配置
-│       └── resources/
-│           └── application.yml
-│
-├── host-shell-embedded/         # 嵌入模式运行壳
-│   ├── pom.xml
-│   ├── Dockerfile
-│   └── src/main/
-│
-└── host-shell-standalone-web/   # 前端运行壳
-    ├── package.json
-    ├── rspack.config.mjs
-    └── src/
-```
-
----
-
-## Host 模式对比
-
-| 模式 | 仓库模块 | 能力组装 | 适用场景 |
-|------|----------|----------|----------|
-| **Standalone** | host-shell-standalone | Kafka + Redis + OTel | 完整产品部署 |
-| **Embedded** | host-shell-embedded | InMemory；没有事件总线（D256） | 嵌入客户系统 |
-| **Web** | host-shell-standalone-web | 路由 + Auth + EventBus | 浏览器端 Host |
-
----
-
-## 能力组装示例
-
-### Standalone Host 组装
-
-```yaml
-# application.yml
-brix:
-  capability:
-    auto-discovery: true
-    validate-on-startup: true
-    required:   # 不写 EventBusCapability：主机没有自己的事件总线，插件只用自己的 Owner 总线（D249、D259）
-      - io.runtime.sdk.capability.StateStoreCapability
-      - io.runtime.sdk.capability.AuthCapability
-```
-
-### 依赖引用（仅引用，不实现）
-
-```xml
-<!-- Host 层 pom.xml -->
-<dependencies>
-    <!-- 能力契约 -->
-    <dependency>
-        <groupId>io.brix</groupId>
-        <artifactId>runtime-sdk-api</artifactId>
-    </dependency>
-    
-    <!-- 适配器实现（选择性引入） -->
-    <dependency>
-        <groupId>io.brix</groupId>
-        <artifactId>infra-adapter-kafka</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>io.brix</groupId>
-        <artifactId>infra-adapter-redis</artifactId>
-    </dependency>
-    
-    <!-- 平台能力 -->
-    <dependency>
-        <groupId>io.brix.platform</groupId>
-        <artifactId>platform-common-starter</artifactId>
-    </dependency>
-</dependencies>
-```
-
----
-
-## 🚀 快速启动
-
-### 本地开发
+## 本地启动
 
 ```bash
-# 启动基础设施
-docker-compose -f host-shell-standalone/docker-compose.yml up -d
-
-# 启动 Host
-cd host-shell-standalone
-mvn spring-boot:run
+# 在仓库根目录：主机、PostgreSQL、Kafka、Redis 一起启动
+scripts/docker-start.sh
 ```
 
-### 容器部署
+业务端口是 8081。健康检查和指标在管理端口 9081，只在容器网络里。要先写哪些变量，见 `host-shell-standalone/.env.example`。
 
-```bash
-# 构建镜像
-docker build -t brix-host-standalone:latest ./host-shell-standalone
-
-# 运行容器
-docker run -p 8080:8080 brix-host-standalone:latest
-```
-
----
-
-## 📄 License
+## 许可
 
 Apache License 2.0 - 详见 [LICENSE](LICENSE)

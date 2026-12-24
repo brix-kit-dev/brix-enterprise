@@ -134,14 +134,12 @@ class Phase8HostCompositionContractTest {
      */
     @Test
     void proxiesInFrontOfTheHostAreNamedAndNameTheirCallers() throws IOException {
-        for (String host : new String[] {"host-shell-standalone", "host-shell-embedded"}) {
-            Path dir = MODULE_DIR.resolve("../" + host).normalize();
-            assertThat(read(dir.resolve("src/main/resources/application.yml")))
-                .contains("trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}");
-            assertThat(read(dir.resolve("docker-compose.yml")))
-                .contains("- BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}")
-                .containsPattern("ports:\\R(\\s*#.*\\R)*\\s*- \"\\d+(\\.\\d+){3}:808[12]:808[12]\"");
-        }
+        Path host = MODULE_DIR.resolve("../host-shell-standalone").normalize();
+        assertThat(read(host.resolve("src/main/resources/application.yml")))
+            .contains("trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}");
+        assertThat(read(host.resolve("docker-compose.yml")))
+            .contains("- BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}")
+            .containsPattern("ports:\\R(\\s*#.*\\R)*\\s*- \"\\d+(\\.\\d+){3}:8081:8081\"");
         String devServer = read(MODULE_DIR.resolve("../host-shell-standalone-web/rspack.config.mjs").normalize());
         assertThat(devServer.split("target: backendUrl,", -1)).hasSameSizeAs(devServer.split("xfwd: true,", -1));
     }
