@@ -331,7 +331,8 @@ class RuntimeShellBootstrapContractTest {
             ownerPersistence,
             hostQueries(ownerPersistence),
             new TaskProperties().limits(),
-            noExternalServices());
+            noExternalServices(),
+            () -> true);
     }
 
     /** The external calls of a host whose directory names no service. */
