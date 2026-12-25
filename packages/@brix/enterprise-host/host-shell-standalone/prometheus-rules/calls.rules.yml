@@ -1,0 +1,37 @@
+# ============================================================
+# Prometheus 告警规则：到了期限没有结束的调用
+# ============================================================
+#
+# 用途：一次调用（端点、查询）到了期限还没有结束，主机中断它的线程，2 秒后收回它的数据库连接，行锁跟着放开。
+#       线程本身收不回来：处理程序不返回，就一直少一个线程（根 BRX-RS-LIFE-006；等待与数据库连接设计方案 §2、D386）。
+#       没有这条告警，就没人知道哪个插件在一个一个地占住线程。
+# 指标：brix_call_threads_stuck{module,kind,entry}：到期 5 秒左右还没有回来的线程，回来了就减掉
+#       brix_call_taken_back_total{module,kind,entry}：被收回连接的调用次数
+# 标签：module（插件或运维模块 id，平台自己的是 host）、kind（http 端点、query 查询、audit 审计、admission 校验令牌）、
+#       entry（端点 id、查询类型），取值都是有限集合
+#
+# 处理：到那台主机的日志查 event=call.thread_stuck，后面带着线程栈，看它停在哪一行：
+#       1. 停在插件的代码里（join()、等锁、死循环）：修插件，发新版本，重启主机。只重启的话，以后还会再来。
+#       2. 栈里有 com.zaxxer.hikari：还在等连接池给连接。数据库刚停住时，池要把闲着的连接一条一条试过去，
+#          每条 1 秒，试完线程就回来了。一直不回来，先看数据库。
+#       kind 是 audit 或 admission 的，是平台自己的一步，没有插件可修：先看数据库。
+#       brix_call_taken_back_total 在涨、却没有线程没回来：语句跑得比期限还久，先看数据库慢不慢。
+#       连接池偶尔会多一行警告 "Attempt to remove an object from the bag that was not borrowed or reserved"：
+#       收回的那条连接已经不在池里了，无害。
+# 前提：Prometheus 抓取 Host 管理端口的 /actuator/prometheus（host-shell:9081）
+# 测试：promtool test rules calls.test.yml
+# ============================================================
+
+groups:
+  - name: brix-calls
+    rules:
+      # 按主机分开看：线程是那一台主机的，日志也在那一台。
+      - alert: BrixCallThreadStuck
+        expr: sum by (instance, module, kind, entry) (brix_call_threads_stuck) > 0
+        for: 1m
+        labels:
+          severity: critical
+          category: reliability
+        annotations:
+          summary: "{{ $labels.module }} 有 {{ $value }} 个线程一分钟没有回来（{{ $labels.entry }}）"
+          description: "主机 {{ $labels.instance }} 上，{{ $labels.module }} 的 {{ $labels.entry }}（{{ $labels.kind }}）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。{{ if or (eq $labels.kind `audit`) (eq $labels.kind `admission`) }}这是平台自己的一步，等的是数据库：先看数据库。{{ else }}要修这个插件，再重启主机；只重启，以后还会再来。{{ end }}"

@@ -28,7 +28,7 @@ tests:
               outcome: rejected
             exp_annotations:
               summary: "通知 tenant.owner.invitation.initial 发送失败（rejected）"
-              description: "这次写入已经回滚，调用方拿到 notification.delivery.failed。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
+              description: "这次写入已经回滚，调用方拿到 notification.delivery.failed，调用的期限先到时是 endpoint.deadline_exceeded。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
       - eval_time: 25m
         alertname: BrixNotificationDeliveryFailing
         exp_alerts: []
@@ -51,7 +51,7 @@ tests:
               outcome: timeout
             exp_annotations:
               summary: "通知 platform.admin.setup.initial 发送失败（timeout）"
-              description: "这次写入已经回滚，调用方拿到 notification.delivery.failed。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
+              description: "这次写入已经回滚，调用方拿到 notification.delivery.failed，调用的期限先到时是 endpoint.deadline_exceeded。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
           - exp_labels:
               severity: warning
               category: reliability
@@ -59,4 +59,4 @@ tests:
               outcome: failed
             exp_annotations:
               summary: "通知 tenant.owner.setup.initial 发送失败（failed）"
-              description: "这次写入已经回滚，调用方拿到 notification.delivery.failed。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
+              description: "这次写入已经回滚，调用方拿到 notification.delivery.failed，调用的期限先到时是 endpoint.deadline_exceeded。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"

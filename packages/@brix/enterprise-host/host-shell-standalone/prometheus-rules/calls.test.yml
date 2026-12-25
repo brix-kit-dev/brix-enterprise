@@ -1,0 +1,74 @@
+# promtool test rules calls.test.yml
+rule_files:
+  - calls.rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  # 一个线程一直没回来：一分钟后告警，写明是谁、在哪台主机。另一个 40 秒后自己回来的不告警。
+  - interval: 15s
+    input_series:
+      - series: 'brix_call_threads_stuck{instance="host-a",module="sample-orders",kind="http",entry="sample-orders.place-order.v1"}'
+        values: '0x4 1x40'
+      - series: 'brix_call_threads_stuck{instance="host-a",module="sample-orders",kind="query",entry="sample-orders.find-order"}'
+        values: '0x4 1x2 0x40'
+    alert_rule_test:
+      - eval_time: 105s
+        alertname: BrixCallThreadStuck
+        exp_alerts: []
+      - eval_time: 150s
+        alertname: BrixCallThreadStuck
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a
+              module: sample-orders
+              kind: http
+              entry: sample-orders.place-order.v1
+            exp_annotations:
+              summary: "sample-orders 有 1 个线程一分钟没有回来（sample-orders.place-order.v1）"
+              description: "主机 host-a 上，sample-orders 的 sample-orders.place-order.v1（http）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
+
+  # 平台自己的一步没有插件可修。
+  - interval: 15s
+    input_series:
+      - series: 'brix_call_threads_stuck{instance="host-a",module="host",kind="admission",entry="admission"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: BrixCallThreadStuck
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a
+              module: host
+              kind: admission
+              entry: admission
+            exp_annotations:
+              summary: "host 有 1 个线程一分钟没有回来（admission）"
+              description: "主机 host-a 上，host 的 admission（admission）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。这是平台自己的一步，等的是数据库：先看数据库。"
+
+  # 它回来以后，或者主机重启以后，告警消失。
+  - interval: 15s
+    input_series:
+      - series: 'brix_call_threads_stuck{instance="host-a",module="sample-orders",kind="http",entry="sample-orders.place-order.v1"}'
+        values: '1x12 0x20'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: BrixCallThreadStuck
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a
+              module: sample-orders
+              kind: http
+              entry: sample-orders.place-order.v1
+            exp_annotations:
+              summary: "sample-orders 有 1 个线程一分钟没有回来（sample-orders.place-order.v1）"
+              description: "主机 host-a 上，sample-orders 的 sample-orders.place-order.v1（http）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
+      - eval_time: 4m
+        alertname: BrixCallThreadStuck
+        exp_alerts: []
