@@ -2,13 +2,14 @@
 # Prometheus 告警规则：到了期限没有结束的调用
 # ============================================================
 #
-# 用途：一次调用（端点、查询）到了期限还没有结束，主机中断它的线程，2 秒后收回它的数据库连接，行锁跟着放开。
-#       线程本身收不回来：处理程序不返回，就一直少一个线程（根 BRX-RS-LIFE-006；等待与数据库连接设计方案 §2、D386）。
+# 用途：一次调用（端点、查询、事件和命令的处理、定时任务）到了期限还没有结束，主机中断它的线程，2 秒后收回它的数据库连接，
+#       行锁跟着放开。线程本身收不回来：处理程序不返回，它就一直占着（根 BRX-RS-LIFE-006；等待与数据库连接设计方案 §2、D386）。
+#       端点和查询因此少一个线程；事件、命令和任务由主机另起一个线程接着做，所以占住的会越来越多（D387）。
 #       没有这条告警，就没人知道哪个插件在一个一个地占住线程。
 # 指标：brix_call_threads_stuck{module,kind,entry}：到期 5 秒左右还没有回来的线程，回来了就减掉
 #       brix_call_taken_back_total{module,kind,entry}：被收回连接的调用次数
-# 标签：module（插件或运维模块 id，平台自己的是 host）、kind（http 端点、query 查询、audit 审计、admission 校验令牌）、
-#       entry（端点 id、查询类型），取值都是有限集合
+# 标签：module（插件或运维模块 id，平台自己的是 host）、kind（http 端点、query 查询、event 事件、command 命令、task 任务、
+#       audit 审计、admission 校验令牌）、entry（端点 id、查询类型、处理程序 id、任务 id），取值都是有限集合
 #
 # 处理：到那台主机的日志查 event=call.thread_stuck，后面带着线程栈，看它停在哪一行：
 #       1. 停在插件的代码里（join()、等锁、死循环）：修插件，发新版本，重启主机。只重启的话，以后还会再来。
@@ -34,4 +35,4 @@ groups:
           category: reliability
         annotations:
           summary: "{{ $labels.module }} 有 {{ $value }} 个线程一分钟没有回来（{{ $labels.entry }}）"
-          description: "主机 {{ $labels.instance }} 上，{{ $labels.module }} 的 {{ $labels.entry }}（{{ $labels.kind }}）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。{{ if or (eq $labels.kind `audit`) (eq $labels.kind `admission`) }}这是平台自己的一步，等的是数据库：先看数据库。{{ else }}要修这个插件，再重启主机；只重启，以后还会再来。{{ end }}"
+          description: "主机 {{ $labels.instance }} 上，{{ $labels.module }} 的 {{ $labels.entry }}（{{ $labels.kind }}）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。{{ if or (eq $labels.kind `event`) (eq $labels.kind `command`) }}这条消息已经停放，后面的由另一个线程接着做；同一个订阅有过 4 次，这台主机就退出那个订阅。{{ else if eq $labels.kind `task` }}别的任务由另一个线程接着做；这个任务在这台主机上先不跑，等它回来。{{ else }}每一个都让主机少一个线程，这个入口也少一个并发名额。{{ end }}到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。{{ if or (eq $labels.kind `audit`) (eq $labels.kind `admission`) }}这是平台自己的一步，等的是数据库：先看数据库。{{ else }}要修这个插件，再重启主机；只重启，以后还会再来。{{ end }}"

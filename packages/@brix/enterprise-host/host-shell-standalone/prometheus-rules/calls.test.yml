@@ -28,7 +28,39 @@ tests:
               entry: sample-orders.place-order.v1
             exp_annotations:
               summary: "sample-orders 有 1 个线程一分钟没有回来（sample-orders.place-order.v1）"
-              description: "主机 host-a 上，sample-orders 的 sample-orders.place-order.v1（http）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
+              description: "主机 host-a 上，sample-orders 的 sample-orders.place-order.v1（http）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
+
+  # 事件、命令和任务的线程由另一个顶上，说的是另外的后果。
+  - interval: 15s
+    input_series:
+      - series: 'brix_call_threads_stuck{instance="host-a",module="sample-shipping",kind="event",entry="sample-shipping.order-placed.v1"}'
+        values: '1x40'
+      - series: 'brix_call_threads_stuck{instance="host-a",module="sample-orders",kind="task",entry="sample-orders.heartbeat.v1"}'
+        values: '1x40'
+    alert_rule_test:
+      - eval_time: 90s
+        alertname: BrixCallThreadStuck
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a
+              module: sample-shipping
+              kind: event
+              entry: sample-shipping.order-placed.v1
+            exp_annotations:
+              summary: "sample-shipping 有 1 个线程一分钟没有回来（sample-shipping.order-placed.v1）"
+              description: "主机 host-a 上，sample-shipping 的 sample-shipping.order-placed.v1（event）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。这条消息已经停放，后面的由另一个线程接着做；同一个订阅有过 4 次，这台主机就退出那个订阅。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a
+              module: sample-orders
+              kind: task
+              entry: sample-orders.heartbeat.v1
+            exp_annotations:
+              summary: "sample-orders 有 1 个线程一分钟没有回来（sample-orders.heartbeat.v1）"
+              description: "主机 host-a 上，sample-orders 的 sample-orders.heartbeat.v1（task）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。别的任务由另一个线程接着做；这个任务在这台主机上先不跑，等它回来。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
 
   # 平台自己的一步没有插件可修。
   - interval: 15s
@@ -48,7 +80,7 @@ tests:
               entry: admission
             exp_annotations:
               summary: "host 有 1 个线程一分钟没有回来（admission）"
-              description: "主机 host-a 上，host 的 admission（admission）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。这是平台自己的一步，等的是数据库：先看数据库。"
+              description: "主机 host-a 上，host 的 admission（admission）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。这是平台自己的一步，等的是数据库：先看数据库。"
 
   # 它回来以后，或者主机重启以后，告警消失。
   - interval: 15s
@@ -68,7 +100,7 @@ tests:
               entry: sample-orders.place-order.v1
             exp_annotations:
               summary: "sample-orders 有 1 个线程一分钟没有回来（sample-orders.place-order.v1）"
-              description: "主机 host-a 上，sample-orders 的 sample-orders.place-order.v1（http）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来，每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
+              description: "主机 host-a 上，sample-orders 的 sample-orders.place-order.v1（http）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。每一个都让主机少一个线程，这个入口也少一个并发名额。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。要修这个插件，再重启主机；只重启，以后还会再来。"
       - eval_time: 4m
         alertname: BrixCallThreadStuck
         exp_alerts: []

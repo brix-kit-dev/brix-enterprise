@@ -26,7 +26,7 @@ tests:
               subscription: platform-audit.identity-audit-fact-record.v1
             exp_annotations:
               summary: "订阅 platform-audit.identity-audit-fact-record.v1 有停放的事件"
-              description: "事件重试耗尽或遇到永久错误，已不再投给这个订阅。到日志查 event=event.parked 看错误码；原因消除后在管理端口 POST /actuator/events/{subscription}/{eventId} 重放，无法重放的用 DELETE 丢弃，丢弃以后重发也不再处理；都要填操作人和原因。"
+              description: "事件重试耗尽或遇到永久错误，已不再投给这个订阅。到日志查 event=event.parked 看错误码。以 _TIMED_OUT 结尾的可能是好消息，只是数据库慢：先看数据库，好了就重放，不要丢弃。原因消除后在管理端口 POST /actuator/events/{subscription}/{eventId} 重放，无法重放的用 DELETE 丢弃，丢弃以后重发也不再处理；都要填操作人和原因。"
       - eval_time: 5m
         alertname: BrixEventParked
         exp_alerts: []
@@ -98,10 +98,12 @@ tests:
 
   - interval: 1m
     input_series:
-      # 消费端 2 分钟时停了，起不来；另一订阅的消费端重启了一次，1 分钟后又在跑。
-      - series: 'brix_event_subscription_consumer_running{subscription="platform-audit.identity-audit-fact-record.v1"}'
+      # 消费端 2 分钟时停了，起不来，另一台主机上的还在跑；另一订阅的消费端重启了一次，1 分钟后又在跑。
+      - series: 'brix_event_subscription_consumer_running{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
         values: '1 1 0x10'
-      - series: 'brix_event_subscription_consumer_running{subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+      - series: 'brix_event_subscription_consumer_running{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '1x12'
+      - series: 'brix_event_subscription_consumer_running{instance="host-a:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
         values: '1 1 0 1x9'
     alert_rule_test:
       - eval_time: 6m
@@ -113,30 +115,34 @@ tests:
           - exp_labels:
               severity: critical
               category: reliability
+              instance: host-a:9081
               subscription: platform-audit.identity-audit-fact-record.v1
             exp_annotations:
-              summary: "订阅 platform-audit.identity-audit-fact-record.v1 的消费端停了"
-              description: "这个订阅收不到新事件。到日志查 event=event.consumer_failed 和 event=event.consumer_stopped；订阅组的健康检查（/actuator/health 的 eventSubscriptions）同时为 DOWN。"
+              summary: "主机 host-a:9081 上，订阅 platform-audit.identity-audit-fact-record.v1 的消费端停了"
+              description: "这台主机不再收这个订阅的事件；别的主机还在收的话由它们接着做，都不收了，事件留在 Kafka 里等着。到这台主机的日志查 event=event.consumer_failed 和 event=event.consumer_stopped；健康检查（/actuator/health 的 eventSubscriptions）这时为 DOWN。如果同时有 BrixEventSubscriptionLeft，是这台主机自己退出的，照那一条办，健康检查仍为 UP。"
 
   - interval: 1m
     input_series:
-      # 一次投递从 0 分钟起一直没有返回。
-      - series: 'brix_event_subscription_handling_age_seconds{subscription="platform-audit.identity-audit-fact-record.v1"}'
-        values: '0+60x15'
+      # 一台主机上处理程序每 2 分钟有一次不返回，6 分钟时到了第四次；另一台主机上只有过三次。
+      - series: 'brix_event_subscription_threads_given_up{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '1 1 2 2 3 3 4x10'
+      - series: 'brix_event_subscription_threads_given_up{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '3x16'
     alert_rule_test:
-      - eval_time: 10m
-        alertname: BrixEventHandlerHanging
+      - eval_time: 6m
+        alertname: BrixEventSubscriptionLeft
         exp_alerts: []
-      - eval_time: 11m
-        alertname: BrixEventHandlerHanging
+      - eval_time: 7m
+        alertname: BrixEventSubscriptionLeft
         exp_alerts:
           - exp_labels:
-              severity: warning
+              severity: critical
               category: reliability
+              instance: host-a:9081
               subscription: platform-audit.identity-audit-fact-record.v1
             exp_annotations:
-              summary: "订阅 platform-audit.identity-audit-fact-record.v1 的一次投递已处理超过 5 分钟"
-              description: "Handler 超过截止时间仍未返回，同一分区后面的事件在等它。查 Handler 是否阻塞在不可中断的调用上（线程栈：管理端口 /actuator/threaddump 若已开放，或 jstack）。"
+              summary: "主机 host-a:9081 退出了订阅 platform-audit.identity-audit-fact-record.v1"
+              description: "处理程序已经有 4 次不返回（线程后来回来了的，满一小时才不算）。为了不让它把线程一个一个占光，这台主机退出了这个订阅；别的主机还在收的话由它们接着做（看它们的 brix_event_subscription_consumer_running），没有别的主机时事件留在 Kafka 里等着，过了 Kafka 的保留期（缺省 7 天）才会被删。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着停在哪一行。要修插件、发新版本、重启主机；只重启，以后还会再来。那几条事件已经停放（EVENT_HANDLER_STUCK，命令是 COMMAND_HANDLER_STUCK），修好后重放。"
 
   - interval: 1m
     input_series:
