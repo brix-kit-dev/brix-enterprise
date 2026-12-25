@@ -1,5 +1,5 @@
 # ============================================================
-# Prometheus 告警规则：事件订阅（经中间件投递时）与 Relay 等待传输
+# Prometheus 告警规则：事件订阅（经中间件投递时）、Relay 等待传输与丢掉的 BEST_EFFORT 事件
 # ============================================================
 #
 # 用途：传输是 Kafka 时，每个订阅由 Runtime 的消费端接收。订阅停放了事件、
@@ -11,7 +11,10 @@
 #       brix_event_subscription_consumer_running{subscription}：消费端在跑为 1，停了为 0
 #       brix_event_subscription_handling_age_seconds{subscription}：当前这次投递已经处理了多久
 #       brix_outbox_relay_waiting{outbox}：Relay 因传输不能投递而暂停时为 1
-# 标签：subscription（插件 id.handlerId）、outbox（Owner 的 Outbox 表名），取值都是有限集合
+#       brix_event_best_effort_dropped_total{type,code}：丢掉的 BEST_EFFORT 事件数：没有等到 Kafka 确认，也不再补发
+#       brix_event_best_effort_oldest_age_seconds：主机手里最老的一条 BEST_EFFORT 事件等了多久，没有就是 0
+# 标签：subscription（插件 id.handlerId）、outbox（Owner 的 Outbox 表名）、type（事件类型）、code（丢弃的原因），
+#       取值都是有限集合
 #
 # 处理：管理端口 GET /actuator/events 列出停放的事件。原因消除后
 #       POST /actuator/events/{subscription}/{eventId} 重放一条，POST /actuator/events/{subscription}
@@ -84,3 +87,24 @@ groups:
         annotations:
           summary: "Outbox {{ $labels.outbox }} 的 Relay 在等传输"
           description: "传输不能投递（例如 Kafka 连不上，或插件没有启动），Relay 暂停认领，消息留在 Outbox 里不会丢，也不消耗重试次数。到日志查 event=outbox.relay_waiting 和 event=kafka.broker_reachability。"
+      # 这种事件允许丢，偶尔丢几条不告警；连着 5 分钟、每两分钟里都有丢的才告警（等待与数据库连接设计 §3.8）。
+      # 事件比这还少的主机看日志。
+      - alert: BrixBestEffortEventsDropped
+        expr: sum by (type, code) (increase(brix_event_best_effort_dropped_total[2m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "BEST_EFFORT 事件 {{ $labels.type }} 一直在丢（{{ $labels.code }}）"
+          description: "这些事件没有等到 Kafka 确认，也不会补发；业务数据不受影响，依赖它们的提示和动态会缺。KAFKA_ 开头的先查 Kafka 连不连得上、主题和 ACL；BEST_EFFORT_QUEUE_FULL 是主机手里没得到确认的已满 1,000 条或 16 MB，多半也是 Kafka 慢或不可达，或者一次提交发了几千条。到日志查 event=event.best_effort_dropped。"
+      # 正常时几毫秒就有回音，Kafka 停着时也最多几分钟就丢掉并计数。一直等着，只能是队列自己停了。
+      - alert: BrixBestEffortEventsStuck
+        expr: max by (instance) (brix_event_best_effort_oldest_age_seconds) > 300
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "主机 {{ $labels.instance }} 的 BEST_EFFORT 事件队列不动了"
+          description: "手里最老的一条已经等了 5 分钟以上。Kafka 停着时最多几分钟就会丢掉并计数，等这么久说明队列的发送线程或 Kafka 生产者的线程停了。这台主机上依赖这类事件的提示和动态都不会来；生产者停了的话，Relay 也发不出去（看 BrixOutboxDeliveryWaiting）。先存一份线程栈（jstack，或 kill -3 让它写进日志；看 brix-best-effort-events 和 kafka-producer-network-thread），再重启这台主机。"

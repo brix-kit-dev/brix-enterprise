@@ -137,3 +137,49 @@ tests:
             exp_annotations:
               summary: "订阅 platform-audit.identity-audit-fact-record.v1 的一次投递已处理超过 5 分钟"
               description: "Handler 超过截止时间仍未返回，同一分区后面的事件在等它。查 Handler 是否阻塞在不可中断的调用上（线程栈：管理端口 /actuator/threaddump 若已开放，或 jstack）。"
+
+  - interval: 1m
+    input_series:
+      # 从 2 分钟起 Kafka 不回应，每分钟丢 3 条；两分钟的窗口里第一次看得出增长是 2 分钟，再持续 5 分钟后告警。
+      - series: 'brix_event_best_effort_dropped_total{type="SampleOrderActivity",code="KAFKA_SEND_TIMEOUT"}'
+        values: '0 0 3+3x13'
+      # 另一种原因只丢过两次，隔三分钟，不告警。
+      - series: 'brix_event_best_effort_dropped_total{type="SampleOrderActivity",code="BEST_EFFORT_QUEUE_FULL"}'
+        values: '0 0 1 1 1 2x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: BrixBestEffortEventsDropped
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: BrixBestEffortEventsDropped
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              type: SampleOrderActivity
+              code: KAFKA_SEND_TIMEOUT
+            exp_annotations:
+              summary: "BEST_EFFORT 事件 SampleOrderActivity 一直在丢（KAFKA_SEND_TIMEOUT）"
+              description: "这些事件没有等到 Kafka 确认，也不会补发；业务数据不受影响，依赖它们的提示和动态会缺。KAFKA_ 开头的先查 Kafka 连不连得上、主题和 ACL；BEST_EFFORT_QUEUE_FULL 是主机手里没得到确认的已满 1,000 条或 16 MB，多半也是 Kafka 慢或不可达，或者一次提交发了几千条。到日志查 event=event.best_effort_dropped。"
+
+  - interval: 1m
+    input_series:
+      # 从 1 分钟起队列不动；另一台主机上 Kafka 停着，最老的一条不到一分钟就丢掉。
+      - series: 'brix_event_best_effort_oldest_age_seconds{instance="host-a:9081"}'
+        values: '0 0+60x15'
+      - series: 'brix_event_best_effort_oldest_age_seconds{instance="host-b:9081"}'
+        values: '30x16'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: BrixBestEffortEventsStuck
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: BrixBestEffortEventsStuck
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              instance: host-a:9081
+            exp_annotations:
+              summary: "主机 host-a:9081 的 BEST_EFFORT 事件队列不动了"
+              description: "手里最老的一条已经等了 5 分钟以上。Kafka 停着时最多几分钟就会丢掉并计数，等这么久说明队列的发送线程或 Kafka 生产者的线程停了。这台主机上依赖这类事件的提示和动态都不会来；生产者停了的话，Relay 也发不出去（看 BrixOutboxDeliveryWaiting）。先存一份线程栈（jstack，或 kill -3 让它写进日志；看 brix-best-effort-events 和 kafka-producer-network-thread），再重启这台主机。"
