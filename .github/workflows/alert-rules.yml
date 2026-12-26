@@ -1,0 +1,53 @@
+# ============================================================================
+# Alert Rules (standard-link plan §11.1, point 6a of the 22)
+# ============================================================================
+#
+# Prometheus' own promtool checks the alert rules of the standalone host and
+# runs their tests (prometheus-rules/*.test.yml), in the version that the
+# host's compose file deploys. Only people ran them before. A push that changes
+# neither the rules nor that file has nothing to check here.
+# ============================================================================
+
+name: Alert Rules
+
+on:
+  push:
+    paths:
+      - 'packages/@brix/enterprise-host/host-shell-standalone/prometheus-rules/**'
+      - 'packages/@brix/enterprise-host/host-shell-standalone/docker-compose.yml'
+      - '.github/workflows/alert-rules.yml'
+  pull_request:
+    paths:
+      - 'packages/@brix/enterprise-host/host-shell-standalone/prometheus-rules/**'
+      - 'packages/@brix/enterprise-host/host-shell-standalone/docker-compose.yml'
+      - '.github/workflows/alert-rules.yml'
+  workflow_dispatch:
+
+# Cancel superseded pull request runs; a push runs to the end, so each push has
+# a result of its own.
+concurrency:
+  group: alert-rules-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  alert-rules:
+    name: Alert rules (promtool)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check the rules and run their tests
+        working-directory: packages/@brix/enterprise-host/host-shell-standalone/prometheus-rules
+        run: |
+          set -euo pipefail
+          image=$(sed -n 's/^ *image: *\(prom\/prometheus:[^ ]*\) *$/\1/p' ../docker-compose.yml)
+          echo "Prometheus of the compose file: ${image:?no prom/prometheus image in docker-compose.yml}"
+          promtool() { docker run --rm --network none -v "$PWD:/rules:ro" -w /rules --entrypoint promtool "$image" "$@"; }
+          promtool check rules *.rules.yml
+          promtool test rules *.test.yml
