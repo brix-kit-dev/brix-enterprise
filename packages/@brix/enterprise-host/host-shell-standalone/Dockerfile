@@ -9,7 +9,7 @@
 #   docker build -t brix/host-shell-standalone:3.0.0 .
 #
 # 运行命令：
-#   docker run -p 8081:8081 brix/host-shell-standalone:3.0.0
+#   docker run -p 127.0.0.1:8081:8081 brix/host-shell-standalone:3.0.0
 #
 # ============================================================
 

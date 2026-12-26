@@ -235,6 +235,9 @@ export default defineConfig({
     new BrixFrontendReleaseArtifactPlugin(),
   ],
   devServer: {
+    // This machine only: whoever reaches this server from elsewhere is past the proxy that receives a whole request
+    // before it passes it on (standard-link plan §10.338). VITE_HOST=0.0.0.0 opens it to the network.
+    host: process.env.VITE_HOST || '127.0.0.1',
     port: Number.parseInt(process.env.VITE_PORT || '3001', 10),
     hot: false,
     liveReload: false,

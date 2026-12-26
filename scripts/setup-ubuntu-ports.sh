@@ -3,6 +3,7 @@ set -Eeuo pipefail
 
 PUBLIC_PORTS=(22 80 443 3000)
 LOCAL_ONLY_PORTS=(5432 6379 9092 9000 9001 1025 8025)
+BEHIND_PROXY_PORTS=(8081 3001)
 TRUSTED_CIDR=""
 ENABLE_UFW=true
 DRY_RUN=false
@@ -19,7 +20,7 @@ Usage:
 Default policy:
   - Open public ports: 22, 80 and 443 (the reverse proxy), 3000
   - Not 8081 (host) and 3001 (frontend dev server): callers reach them through the proxy, which receives a whole
-    request first. A port that an earlier run opened stays open; close it with: sudo ufw delete allow 8081/tcp
+    request first. A port that an earlier run opened stays open; the script then prints how to close it
   - Keep data/dev infra ports local-only: 5432, 6379, 9092, 9000, 9001, 1025, 8025
 
 Options:
@@ -41,6 +42,7 @@ EOF
 
 info() { printf '[INFO] %s\n' "$1"; }
 success() { printf '[ OK ] %s\n' "$1"; }
+warn() { printf '[WARN] %s\n' "$1" >&2; }
 fail() { printf '[FAIL] %s\n' "$1" >&2; }
 
 split_ports() {
@@ -119,6 +121,18 @@ check_ufw() {
   fi
 }
 
+warn_about_ports_past_the_proxy() {
+  [[ "$DRY_RUN" == true ]] && return 0
+  local port rule
+  for port in "${BEHIND_PROXY_PORTS[@]}"; do
+    [[ " ${PUBLIC_PORTS[*]} " == *" $port "* ]] && continue
+    rule="$(ufw show added | grep -oE -m1 "^ufw allow ${port}(/tcp)?( |$)" || true)"
+    if [[ -n "$rule" ]]; then
+      warn "Port $port is still open, so callers get past the proxy. Close it: sudo ufw delete ${rule#ufw }"
+    fi
+  done
+}
+
 main() {
   parse_args "$@"
   need_root "$@"
@@ -149,6 +163,7 @@ main() {
   fi
 
   run_cmd ufw status verbose
+  warn_about_ports_past_the_proxy
   success "Ubuntu port rules configured"
 }
 

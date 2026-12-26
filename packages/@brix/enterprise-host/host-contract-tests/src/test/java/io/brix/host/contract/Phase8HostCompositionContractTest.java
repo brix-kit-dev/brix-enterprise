@@ -20,8 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.Yaml;
 
 /**
  * Contract checks for the Phase 8 real Host composition and E2E script path.
@@ -139,10 +143,31 @@ class Phase8HostCompositionContractTest {
         assertThat(read(host.resolve("src/main/resources/application.yml")))
             .contains("trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}");
         assertThat(read(host.resolve("docker-compose.yml")))
-            .contains("- BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}")
-            .containsPattern("ports:\\R(\\s*#.*\\R)*\\s*- \"127\\.0\\.0\\.1:8081:8081\"");
+            .contains("- BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}");
         String devServer = read(MODULE_DIR.resolve("../host-shell-standalone-web/rspack.config.mjs").normalize());
         assertThat(devServer.split("target: backendUrl,", -1)).hasSameSizeAs(devServer.split("xfwd: true,", -1));
+    }
+
+    /**
+     * Nobody reaches the host past the proxy, which receives a whole request before it passes it on: this machine only
+     * reaches the host's port and the dev server, which passes requests on as they come (standard-link plan §10.338).
+     */
+    @Test
+    void onlyThisMachineReachesTheHostAndTheDevServer() throws IOException {
+        try (Stream<Path> files = Files.list(STANDALONE_DIR)) {
+            List<Path> composes = files.filter(file -> file.getFileName().toString().matches("docker-compose.*\\.ya?ml"))
+                .toList();
+            assertThat(composes).contains(STANDALONE_DIR.resolve("docker-compose.yml"));
+            for (Path compose : composes) {
+                Map<String, Map<String, Map<String, Object>>> file = new Yaml().load(read(compose));
+                Map<String, Object> host = file.get("services").getOrDefault("host-shell", Map.of());
+                assertThat(host).as(compose.toString()).doesNotContainKey("network_mode");
+                assertThat(host.get("ports")).as(compose.toString()).isEqualTo(
+                    compose.endsWith("docker-compose.yml") ? List.of("127.0.0.1:8081:8081") : null);
+            }
+        }
+        assertThat(read(MODULE_DIR.resolve("../host-shell-standalone-web/rspack.config.mjs").normalize()))
+            .contains("host: process.env.VITE_HOST || '127.0.0.1',");
     }
 
     @Test

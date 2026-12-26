@@ -47,7 +47,7 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
  * 
  * <h2>Docker Startup</h2>
  * <pre>
- * docker run -p 8081:8081 brix/host-shell-standalone:3.0.0-SNAPSHOT
+ * docker run -p 127.0.0.1:8081:8081 brix/host-shell-standalone:3.0.0-SNAPSHOT
  * </pre>
  * 
  * <h2>Configuration Priority</h2>

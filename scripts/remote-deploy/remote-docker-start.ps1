@@ -143,8 +143,8 @@ Write-Host "  Startup Complete!" -ForegroundColor Green
 Write-Host "============================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "Access URLs:" -ForegroundColor Yellow
-Write-Host "  - Host Shell API: http://${RemoteHost}:8081" -ForegroundColor White
-Write-Host "  - Health Check:   http://${RemoteHost}:8081/actuator/health" -ForegroundColor White
+Write-Host "  - Host Shell API: http://localhost:8081 on the server, for the proxy there" -ForegroundColor White
+Write-Host "  - Health Check:   docker inspect -f '{{.State.Health.Status}}' brix-host-shell-standalone on the server" -ForegroundColor White
 if ($DevSmtp) {
     Write-Host "  - Mailpit SMTP:   localhost:1025 after running .\tunnel.ps1" -ForegroundColor White
     Write-Host "  - Mailpit UI:     http://localhost:8025 after running .\tunnel.ps1" -ForegroundColor White
