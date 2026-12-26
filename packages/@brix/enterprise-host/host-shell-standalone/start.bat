@@ -60,7 +60,7 @@ echo.
 echo 📝 常用命令：
 echo    - 查看日志: docker compose logs -f host-shell
 echo    - 停止服务: docker compose down
-echo    - 重启服务: docker compose restart
+echo    - 重启服务: docker compose restart（改过 .env 就用 docker compose up -d，restart 不带上新的值）
 echo.
 
 endlocal

@@ -254,6 +254,9 @@ BRIX_IDENTITY_PROVIDER_ENABLED=true
 BRIX_IDENTITY_PROVIDER_ISSUER=http://localhost:3001
 BRIX_INFRA_EMAIL_SMTP_FROM=platform-admin@brix.local
 
+# Who may replay or discard a parked message: "Operators" in .env.example says how to name somebody.
+BRIX_RUNTIME_SHELL_OPERATORS=
+
 BRIX_OUTBOX_RELAY_ENABLED=true
 BRIX_OUTBOX_RELAY_OWNER=enterprise-shell
 BRIX_OUTBOX_RELAY_PERSISTENCE_ENABLED=true

@@ -112,6 +112,10 @@ brix:
     # comma-separated. All callers behind a proxy that is not named here count as one: for the limits on requests
     # and failed logins, in login records and in audits (standard-link plan point 45c-5, D290).
     trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}
+    # Who may change something through the management port, such as replaying a parked message: one entry per person,
+    # comma-separated, as name:SHA-256 of the random key only that person has. Empty: nobody. Reading needs no key.
+    # The platform's deployment guide says how to make one (standard-link plan §10.336, D399).
+    operators: ${BRIX_RUNTIME_SHELL_OPERATORS:}
     required-operational-modules:
       - platform-auth-flow
       - platform-admin
@@ -267,12 +271,13 @@ management:
   endpoint:
     # 停放消息：GET /actuator/outbox 列出，POST /actuator/outbox/{eventId} 重放，DELETE 丢弃；
     # 已发布的消息在保留期内 POST /actuator/outbox/{eventId}/republish 重发（P4 §3、Kafka 设计方案 D33、D34）。
-    # 每个操作都要操作人和原因，先写平台审计再生效。只在管理端口；该端口不发布到宿主机。
+    # 列出不用登录；每个操作都要运维人员自己的钥匙（brix.runtime-shell.operators）和原因，先写平台审计再生效。
+    # 只在管理端口；该端口不发布到宿主机。
     outbox:
       access: unrestricted
     # 订阅停放的事件：GET /actuator/events 列出，POST /actuator/events/{subscription}/{eventId} 重放一条，
     # POST /actuator/events/{subscription} 重放这个订阅的全部，DELETE /actuator/events/{subscription}/{eventId} 丢弃
-    # （Kafka 设计方案 D20、D33）；同样要操作人和原因并写平台审计。传输是 kafka 时才有内容；只在管理端口。
+    # （Kafka 设计方案 D20、D33）；同样要钥匙和原因并写平台审计。传输是 kafka 时才有内容；只在管理端口。
     events:
       access: unrestricted
     health:

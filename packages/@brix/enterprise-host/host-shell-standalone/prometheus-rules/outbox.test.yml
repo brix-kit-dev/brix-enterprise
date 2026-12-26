@@ -28,7 +28,7 @@ tests:
               outbox: platform_tenant_outbox
             exp_annotations:
               summary: "Outbox platform_tenant_outbox 有停放的消息"
-              description: "消息重试耗尽或遇到永久错误，已停止投递。到日志查 event=outbox.parked 看错误码；原因消除后在管理端口 POST /actuator/outbox/{eventId} 重放，无法重放的用 DELETE 丢弃，都要填操作人和原因。"
+              description: "消息重试耗尽或遇到永久错误，已停止投递。到日志查 event=outbox.parked 看错误码；原因消除后在管理端口 POST /actuator/outbox/{eventId} 重放，无法重放的用 DELETE 丢弃，都要用运维人员自己的钥匙，并写原因。主机的镜像里没有 curl，在主机的机器上借 Kafka 容器的，它会问钥匙。重放：docker exec -it brix-kafka curl -u 名字 -H 'Content-Type: application/json' -d '{\"reason\":\"原因\"}' http://host-shell:9081/actuator/outbox/{eventId} 。丢弃：docker exec -it brix-kafka curl -u 名字 -G -X DELETE --data-urlencode 'reason=原因' http://host-shell:9081/actuator/outbox/{eventId}"
       - eval_time: 5m
         alertname: BrixOutboxMessageParked
         exp_alerts: []
