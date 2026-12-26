@@ -17,7 +17,7 @@
 scripts/docker-start.sh
 ```
 
-业务端口是 8081。健康检查和指标在管理端口 9081，只在容器网络里。要先写哪些变量，见 `host-shell-standalone/.env.example`。
+业务端口是 8081，只在本机能连；别人从前面的代理进来，代理怎样配见 `.env.example`。健康检查和指标在管理端口 9081，只在容器网络里。要先写哪些变量，见 `host-shell-standalone/.env.example`。
 
 ## 许可
 

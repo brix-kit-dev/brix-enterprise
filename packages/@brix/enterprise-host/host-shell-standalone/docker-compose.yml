@@ -31,8 +31,10 @@ services:
       dockerfile: Dockerfile
     container_name: brix-host-shell-standalone
     ports:
-      # 只发布到 IPv4：经 IPv6 连进来的由 docker-proxy 转手，主机看到的来源是网关，和宿主机上的代理分不开
-      - "0.0.0.0:8081:8081"
+      # 只给这台机器上的代理：代理先收完整个请求再交进来，很多个发得慢的调用方才占不满请求线程（见 .env.example 的 Reverse proxy）。
+      # 代理在别的机器上时，换成这台机器在代理那个网络上的 IPv4 地址，不写 0.0.0.0。只发布到 IPv4：经 IPv6 连进来的由
+      # docker-proxy 转手，主机看到的来源是网关，和宿主机上的代理分不开
+      - "127.0.0.1:8081:8081"
     environment:
       - SPRING_PROFILES_ACTIVE=standalone
       - DEBUG=false

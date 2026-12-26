@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-PUBLIC_PORTS=(22 8081 3001 3000)
+PUBLIC_PORTS=(22 80 443 3000)
 LOCAL_ONLY_PORTS=(5432 6379 9092 9000 9001 1025 8025)
 TRUSTED_CIDR=""
 ENABLE_UFW=true
@@ -17,14 +17,16 @@ Usage:
   ./scripts/setup-ubuntu-ports.sh [options]
 
 Default policy:
-  - Open public app ports: 22, 8081, 3001, 3000
+  - Open public ports: 22, 80 and 443 (the reverse proxy), 3000
+  - Not 8081 (host) and 3001 (frontend dev server): callers reach them through the proxy, which receives a whole
+    request first. A port that an earlier run opened stays open; close it with: sudo ufw delete allow 8081/tcp
   - Keep data/dev infra ports local-only: 5432, 6379, 9092, 9000, 9001, 1025, 8025
 
 Options:
   --trusted-cidr CIDR    Also allow data/dev infra ports from this CIDR/IP.
                          Example: --trusted-cidr 203.0.113.10/32
   --public-ports LIST    Override public ports, comma-separated.
-                         Example: --public-ports 22,80,443,8081,3001
+                         Example: --public-ports 22,80,443
   --no-enable            Do not run 'ufw --force enable'.
   --dry-run              Print commands without changing firewall.
   --help, -h             Show this help.

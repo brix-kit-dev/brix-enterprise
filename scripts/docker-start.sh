@@ -43,7 +43,6 @@ Examples:
   ./scripts/docker-start.sh
   ./scripts/docker-start.sh --dev-smtp
   ./scripts/docker-start.sh --profile full
-  ./scripts/docker-start.sh --dev-smtp --app-url http://84.247.154.52:8081
 
 SMTP behavior:
   - Without --dev-smtp, .env must configure setup-link notification delivery:

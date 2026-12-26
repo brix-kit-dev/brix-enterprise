@@ -130,7 +130,8 @@ class Phase8HostCompositionContractTest {
     /**
      * The host takes a caller's address from the proxies it names, so each of them has to add the address it sees, and
      * nobody else may come from theirs: a call that comes in over IPv6 has the gateway's address, as a proxy on the
-     * Docker host has (standard-link plan point 45c-5, D290).
+     * Docker host has (standard-link plan point 45c-5, D290). The host's port is for that proxy only, which receives a
+     * whole request first: many slow callers would keep all request threads otherwise (item 5 of 22, D401).
      */
     @Test
     void proxiesInFrontOfTheHostAreNamedAndNameTheirCallers() throws IOException {
@@ -139,7 +140,7 @@ class Phase8HostCompositionContractTest {
             .contains("trusted-proxies: ${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:}");
         assertThat(read(host.resolve("docker-compose.yml")))
             .contains("- BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=${BRIX_RUNTIME_SHELL_TRUSTED_PROXIES:-}")
-            .containsPattern("ports:\\R(\\s*#.*\\R)*\\s*- \"\\d+(\\.\\d+){3}:8081:8081\"");
+            .containsPattern("ports:\\R(\\s*#.*\\R)*\\s*- \"127\\.0\\.0\\.1:8081:8081\"");
         String devServer = read(MODULE_DIR.resolve("../host-shell-standalone-web/rspack.config.mjs").normalize());
         assertThat(devServer.split("target: backendUrl,", -1)).hasSameSizeAs(devServer.split("xfwd: true,", -1));
     }
