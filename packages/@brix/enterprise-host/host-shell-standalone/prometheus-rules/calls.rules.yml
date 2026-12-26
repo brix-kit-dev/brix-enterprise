@@ -1,13 +1,17 @@
 # ============================================================
-# Prometheus 告警规则：到了期限没有结束的调用
+# Prometheus 告警规则：到了期限没有结束的调用、拿不到数据库连接的调用
 # ============================================================
 #
 # 用途：一次调用（端点、查询、事件和命令的处理、定时任务）到了期限还没有结束，主机中断它的线程，2 秒后收回它的数据库连接，
 #       行锁跟着放开。线程本身收不回来：处理程序不返回，它就一直占着（根 BRX-RS-LIFE-006；等待与数据库连接设计方案 §2、D386）。
 #       端点和查询因此少一个线程；事件、命令和任务由主机另起一个线程接着做，所以占住的会越来越多（D387）。
 #       没有这条告警，就没人知道哪个插件在一个一个地占住线程。
+#       给新工作的连接，一个端点最多用四分之一，一个插件最多用一半，后来的等不到就答 503（根 BRX-RS-RESILIENCE-003；
+#       同一份设计 §3.4、D389）。一个插件慢，受影响的是它自己的调用者；两个插件同时都慢，留给别人的就只剩一条，甚至没有。
+#       所以一直有人等不到就要告警。
 # 指标：brix_call_threads_stuck{module,kind,entry}：到期 5 秒左右还没有回来的线程，回来了就减掉
 #       brix_call_taken_back_total{module,kind,entry}：被收回连接的调用次数
+#       brix_persistence_connections_refused_total{module,kind,entry}：名额用满了、没有等到连接的调用次数
 # 标签：module（插件或运维模块 id，平台自己的是 host）、kind（http 端点、query 查询、event 事件、command 命令、task 任务、
 #       audit 审计、admission 校验令牌）、entry（端点 id、查询类型、处理程序 id、任务 id），取值都是有限集合
 #
@@ -19,6 +23,13 @@
 #       brix_call_taken_back_total 在涨、却没有线程没回来：语句跑得比期限还久，先看数据库慢不慢。
 #       连接池偶尔会多一行警告 "Attempt to remove an object from the bag that was not borrowed or reserved"：
 #       收回的那条连接已经不在池里了，无害。
+#       名额一直不够：到那台主机的日志查 event=connection_pool.quota_used_up，每个入口每 10 秒最多一行，limited 写着是哪一份用满了：
+#       endpoint 是这个端点的；plugin 是整个插件的；messages-and-tasks 是这个插件的消息和任务的，它们给自己的端点留四分之一；
+#       host 是这台主机上同时在等连接的请求满了 100 个，由等得最多的那个插件让出一个。
+#       1. 好几个插件一起：多半是数据库停了或者慢了，先看数据库（慢语句、锁等待）。排队的还没有去问连接池，
+#          hikaricp_connections_pending 不算它们，要看 brix_persistence_connections_waiting。
+#       2. 只有一个入口，或者一个插件：它自己慢了，或者忽然多了很多调用。端点看它的耗时（brix_endpoint_calls_seconds）。
+#       3. 都不慢、只是人多：加大连接池，名额按比例跟着变。
 # 前提：Prometheus 抓取 Host 管理端口的 /actuator/prometheus（host-shell:9081）
 # 测试：promtool test rules calls.test.yml
 # ============================================================
@@ -36,3 +47,15 @@ groups:
         annotations:
           summary: "{{ $labels.module }} 有 {{ $value }} 个线程一分钟没有回来（{{ $labels.entry }}）"
           description: "主机 {{ $labels.instance }} 上，{{ $labels.module }} 的 {{ $labels.entry }}（{{ $labels.kind }}）过了期限还没有结束。它的数据库连接和行锁已经收回，线程收不回来。{{ if or (eq $labels.kind `event`) (eq $labels.kind `command`) }}这条消息已经停放，后面的由另一个线程接着做；同一个订阅有过 4 次，这台主机就退出那个订阅。{{ else if eq $labels.kind `task` }}别的任务由另一个线程接着做；这个任务在这台主机上先不跑，等它回来。{{ else }}每一个都让主机少一个线程，这个入口也少一个并发名额。{{ end }}到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着它停在哪一行。{{ if or (eq $labels.kind `audit`) (eq $labels.kind `admission`) }}这是平台自己的一步，等的是数据库：先看数据库。{{ else }}要修这个插件，再重启主机；只重启，以后还会再来。{{ end }}"
+
+      # 偶尔一两次是一阵高峰，不告警；连着 5 分钟都有，是它慢了、数据库慢了，或者连接池小了。
+      # 按主机分开看：名额是那一台主机的，日志也在那一台。
+      - alert: BrixConnectionQuotaUsedUp
+        expr: sum by (instance, module, kind, entry) (increase(brix_persistence_connections_refused_total[2m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "{{ $labels.module }} 的数据库连接名额一直不够用（{{ $labels.entry }}）"
+          description: "主机 {{ $labels.instance }} 上，{{ $labels.entry }}（{{ $labels.kind }}）的调用连着 5 分钟都有等不到数据库连接的：给它的那一份，或者给整个 {{ $labels.module }} 的那一份，已经用满了。端点的调用者收到 503，等一会儿可以再试；消息会再投递，不扣次数；任务照它自己声明的重试。好几个插件一起报，多半是数据库停了或者慢了，先看数据库；只有它报，是它自己慢了，或者忽然多了很多调用；都不慢，就是连接池小了。这台主机的日志里，event=connection_pool.quota_used_up 写着是哪一份用满了。"

@@ -54,4 +54,4 @@ groups:
           category: capacity
         annotations:
           summary: "查询 {{ $labels.query }} 持续被拒绝"
-          description: "多数是并发上限已满（日志 reason=capacity）。查是否有调用方在循环里逐条调用（应改用按 ID 列表的查询），再评估 brix.query.standard-concurrency。"
+          description: "多数是并发上限已满（日志 reason=capacity）。查是否有调用方在循环里逐条调用（应改用按 ID 列表的查询），再评估 brix.query.standard-concurrency。日志 reason=connections 的不是提供方的事：发起查询的端点或插件用满了自己的数据库连接名额，看告警 BrixConnectionQuotaUsedUp。"

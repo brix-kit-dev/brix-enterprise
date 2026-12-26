@@ -104,3 +104,29 @@ tests:
       - eval_time: 4m
         alertname: BrixCallThreadStuck
         exp_alerts: []
+
+  # 名额一直不够：连着 5 分钟都有等不到连接的，才告警。只有一阵高峰的那个端点不告警。
+  # 计数器在第一次被拒绝时才出现，一出现就是 1 或更多。
+  - interval: 15s
+    input_series:
+      - series: 'brix_persistence_connections_refused_total{instance="host-a",module="sample-orders",kind="http",entry="sample-orders.show.v1"}'
+        values: '_x4 1+3x60'
+      - series: 'brix_persistence_connections_refused_total{instance="host-a",module="sample-shipping",kind="http",entry="sample-shipping.find-shipment.v1"}'
+        values: '_x4 7x60'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: BrixConnectionQuotaUsedUp
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: BrixConnectionQuotaUsedUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              instance: host-a
+              module: sample-orders
+              kind: http
+              entry: sample-orders.show.v1
+            exp_annotations:
+              summary: "sample-orders 的数据库连接名额一直不够用（sample-orders.show.v1）"
+              description: "主机 host-a 上，sample-orders.show.v1（http）的调用连着 5 分钟都有等不到数据库连接的：给它的那一份，或者给整个 sample-orders 的那一份，已经用满了。端点的调用者收到 503，等一会儿可以再试；消息会再投递，不扣次数；任务照它自己声明的重试。好几个插件一起报，多半是数据库停了或者慢了，先看数据库；只有它报，是它自己慢了，或者忽然多了很多调用；都不慢，就是连接池小了。这台主机的日志里，event=connection_pool.quota_used_up 写着是哪一份用满了。"
