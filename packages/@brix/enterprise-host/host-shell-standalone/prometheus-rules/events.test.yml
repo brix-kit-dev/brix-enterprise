@@ -33,7 +33,7 @@ tests:
 
   - interval: 1m
     input_series:
-      # 3 分钟起队首事件失败超过 15 分钟，持续 5 分钟后告警。
+      # 3 分钟起，失败最久的事件超过 15 分钟，持续 5 分钟后告警。
       - series: 'brix_event_subscription_stalled_age_seconds{subscription="platform-tenant.tenant-first-owner-projection.v1"}'
         values: '0 300 600 960 1020 1080 1140 1200 1260 1320'
     alert_rule_test:
@@ -49,7 +49,7 @@ tests:
               subscription: platform-tenant.tenant-first-owner-projection.v1
             exp_annotations:
               summary: "订阅 platform-tenant.tenant-first-owner-projection.v1 有事件超过 15 分钟投递不出去"
-              description: "队首的事件一直失败，同一分区后面的事件在等它。到日志查 event=event.retry_scheduled 和 event=event.delivery_failed。"
+              description: "有事件一直做不成，同一个键后面的事件在等它；别的键照常，除非大家等的是同一样东西。普通的失败几分钟就停放了，等这么久的多半是另外两种，到日志查：event=event.subscriber_waiting 是在等数据库或插件，先看数据库；event=event.park_failed 是要停放，可是 Kafka 没有收下。都不是就看 event=event.retry_scheduled 和 event=event.delivery_failed。"
 
   - interval: 1m
     input_series:
@@ -124,9 +124,9 @@ tests:
   - interval: 1m
     input_series:
       # 一台主机上处理程序每 2 分钟有一次不返回，6 分钟时到了第四次；另一台主机上只有过三次。
-      - series: 'brix_event_subscription_threads_given_up{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+      - series: 'brix_event_subscription_times_stuck{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
         values: '1 1 2 2 3 3 4x10'
-      - series: 'brix_event_subscription_threads_given_up{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+      - series: 'brix_event_subscription_times_stuck{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
         values: '3x16'
     alert_rule_test:
       - eval_time: 6m
@@ -142,7 +142,76 @@ tests:
               subscription: platform-audit.identity-audit-fact-record.v1
             exp_annotations:
               summary: "主机 host-a:9081 退出了订阅 platform-audit.identity-audit-fact-record.v1"
-              description: "处理程序已经有 4 次不返回（线程后来回来了的，满一小时才不算）。为了不让它把线程一个一个占光，这台主机退出了这个订阅；别的主机还在收的话由它们接着做（看它们的 brix_event_subscription_consumer_running），没有别的主机时事件留在 Kafka 里等着，过了 Kafka 的保留期（缺省 7 天）才会被删。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着停在哪一行。要修插件、发新版本、重启主机；只重启，以后还会再来。那几条事件已经停放（EVENT_HANDLER_STUCK，命令是 COMMAND_HANDLER_STUCK），修好后重放。"
+              description: "处理程序已经有 4 次不返回（同时卡住的几条算一次；线程后来回来了的，满一小时才不算）。为了不让它把线程一个一个占光，这台主机退出了这个订阅；别的主机还在收的话由它们接着做（看它们的 brix_event_subscription_consumer_running），没有别的主机时事件留在 Kafka 里等着，过了 Kafka 的保留期（缺省 7 天）才会被删。到这台主机的日志查 event=call.thread_stuck，后面的线程栈写着停在哪一行。要修插件、发新版本、重启主机；只重启，以后还会再来。它是在等一个没有回音的外部服务的话，服务恢复后重启这台主机，马上就能接着收，不用等满一小时。那几条事件已经停放（EVENT_HANDLER_STUCK，命令是 COMMAND_HANDLER_STUCK），修好后重放。"
+
+  - interval: 1m
+    input_series:
+      # 主机 a 上，审计的订阅 1 分钟时拉来 3 条，一条也不开始；另外三个有拉来的，但是在做、在等着再试、在等停放主题。
+      - series: 'brix_event_subscription_window{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0 3x10'
+      - series: 'brix_event_subscription_handling{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0x11'
+      - series: 'brix_event_subscription_stalled_age_seconds{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0x11'
+      - series: 'brix_event_subscription_parking_unread_age_seconds{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0x11'
+      - series: 'brix_event_subscription_window{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '3x11'
+      - series: 'brix_event_subscription_handling{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '1x11'
+      - series: 'brix_event_subscription_window{instance="host-a:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '3x11'
+      - series: 'brix_event_subscription_handling{instance="host-a:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '0x11'
+      - series: 'brix_event_subscription_stalled_age_seconds{instance="host-a:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '10+60x11'
+      - series: 'brix_event_subscription_window{instance="host-b:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '3x11'
+      - series: 'brix_event_subscription_handling{instance="host-b:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '0x11'
+      - series: 'brix_event_subscription_parking_unread_age_seconds{instance="host-b:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '10+60x11'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: BrixEventSubscriptionNotStarting
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: BrixEventSubscriptionNotStarting
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a:9081
+              subscription: platform-audit.identity-audit-fact-record.v1
+            exp_annotations:
+              summary: "主机 host-a:9081 上，订阅 platform-audit.identity-audit-fact-record.v1 有事件拉来了却不开始做"
+              description: "消息已经拉到这台主机，却 5 分钟没有一条进到处理程序里，也没有一条在等着再试，停放主题也读得到。正常时一条做完，最多几十秒就轮到下一条。先到这台主机的日志查 event=event.commit_failed：主机停顿过以后，要等 Kafka 收下一次位置才接着做，Kafka 好了就自己恢复。没有这一行，就是主机自己不分位置了：先存一份线程栈（jstack，或 kill -3 让它写进日志；看 brix-event- 和 brix-call-watch 开头的线程），再重启这台主机。消息不会丢，重启后接着做。"
+
+  - interval: 1m
+    input_series:
+      # 主机 a 从 2 分钟起读不到停放主题，过了 60 秒就告警，读到了就停；主机 b 只慢了几秒。
+      - series: 'brix_event_subscription_parking_unread_age_seconds{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0 0 30 90 150 0'
+      - series: 'brix_event_subscription_parking_unread_age_seconds{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0 0 5 0 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BrixEventParkingUnreadable
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BrixEventParkingUnreadable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a:9081
+              subscription: platform-audit.identity-audit-fact-record.v1
+            exp_annotations:
+              summary: "主机 host-a:9081 读不到订阅 platform-audit.identity-audit-fact-record.v1 停放了什么"
+              description: "停放的事件不能再投一遍，所以这台主机新接手的分区要等停放主题读完才开始；手里原有的分区照常做，别的订阅不受影响。主机刚重启的话，这个订阅的全部事件都在等。到这台主机的日志查 event=event.parking_topic_unreadable 和 event=event.parking_read_failed，看是 Kafka 连不上、主题 brix.parked.<订阅> 的分区没有首领，还是 ACL 不让读。原因消除后自己接着做，不用重启。"
+      - eval_time: 5m
+        alertname: BrixEventParkingUnreadable
+        exp_alerts: []
 
   - interval: 1m
     input_series:
