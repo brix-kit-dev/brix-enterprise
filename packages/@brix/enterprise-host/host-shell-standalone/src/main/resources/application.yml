@@ -181,6 +181,8 @@ brix:
       # 生产 Profile（prod、production）要求每个事件、命令主题至少 12 个分区、副本数 ≥ 3、min-insync-replicas ≥ 2，
       # 并要求客户端用 TLS 加客户端证书：在 brix.infra.kafka.client.* 下给出 security.protocol: SSL 和
       # ssl.keystore.*、ssl.truststore.*，否则启动失败（Kafka 设计方案 D35、§14 K24；标准链路收尾方案第 5 点）。
+      # broker 还要装 authorizer，并且只给主机的证书 brix.* 的权利，否则主机不收也不发，健康状态为 DOWN
+      # （标准链路收尾方案 D404；做法见作者手册 deployment 的 Rights at the Brokers 一节）。
       # 分区数、副本数的生产值写在文件末尾的 prod 段。共享环境不是生产 Profile，保持单节点、PLAINTEXT。
       events:
         partitions: ${BRIX_INFRA_KAFKA_EVENTS_PARTITIONS:3}
@@ -305,6 +307,8 @@ management:
 # 分区数上线后只能在积压清空后增加：已有主题少于 12 个分区时，这个主题的消息不收不发，健康状态为 DOWN，直到分区加够；别的主题照常。
 # 客户端证书与信任库是部署方的密钥，不在这里给默认值：在 brix.infra.kafka.client.* 下给出
 # security.protocol: SSL 和 ssl.keystore.*、ssl.truststore.*，否则主机启动失败。
+# 每台 broker 和 controller 都要装 authorizer（authorizer.class.name），并且只给主机的证书 brix.* 的权利。没有装，
+# 主机不收也不发，健康状态为 DOWN，日志为 event=kafka.access_control_missing，装好以后自己接着做。升级主机以前先查。
 # ============================================================
 spring:
   config:

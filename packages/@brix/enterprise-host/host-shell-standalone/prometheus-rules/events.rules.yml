@@ -75,7 +75,7 @@ groups:
           category: reliability
         annotations:
           summary: "主机 {{ $labels.instance }} 上，订阅 {{ $labels.subscription }} 没有在消费"
-          description: "这台主机不收这个订阅的事件：消费端停了，或者 Kafka 一直不让它开始，例如没有主题或消费组的权限、主题的分区太少。别的订阅照常。原因看健康检查（/actuator/health 的 eventSubscriptions，这时为 DOWN）的 failures，或者这台主机日志里的 event=event.consumer_failed。主机每 5 秒自己再试一次，原因去掉就接着收，不用重启；连着 30 秒没再出错，指标和健康检查才恢复。别的主机还在收的话由它们接着做，都不收了，事件留着等：在 Kafka 里，主题的分区太少时在发件表里。这个订阅要是新上的，先定好它从哪里收起，再去掉原因，不然会漏掉一部分事件：命令见作者手册 events-and-commands 的 Operating 一节。如果同时有 BrixEventSubscriptionLeft，是这台主机自己退出的，照那一条办，健康检查仍为 UP。"
+          description: "这台主机不收这个订阅的事件：消费端停了，或者 Kafka 一直不让它开始，例如没有主题或消费组的权限、主题的分区太少，或者生产环境的 broker 没有装 authorizer。别的订阅照常。原因看健康检查（/actuator/health 的 eventSubscriptions，这时为 DOWN）的 failures，或者这台主机日志里的 event=event.consumer_failed。主机每 5 秒自己再试一次，原因去掉就接着收，不用重启；连着 30 秒没再出错，指标和健康检查才恢复。别的主机还在收的话由它们接着做，都不收了，事件留着等：在 Kafka 里，主题的分区太少时在发件表里。这个订阅要是新上的，先定好它从哪里收起，再去掉原因，不然会漏掉一部分事件：命令见作者手册 events-and-commands 的 Operating 一节。如果同时有 BrixEventSubscriptionLeft，是这台主机自己退出的，照那一条办，健康检查仍为 UP。"
       # 按主机分开看：各停各的，日志也在那一台。没有拉来的事件就不响：没有可以试的，也没有谁在等。
       # 一部分事件一直坏的时候停停走走，不多响 15 分钟，一天要响一百来次。
       - alert: BrixEventSubscriptionPaused
@@ -133,7 +133,7 @@ groups:
           category: reliability
         annotations:
           summary: "Outbox {{ $labels.outbox }} 的 Relay 在等传输"
-          description: "传输不能投递（例如 Kafka 连不上，或插件没有启动），Relay 暂停认领，消息留在 Outbox 里不会丢，也不消耗重试次数。到日志查 event=outbox.relay_waiting 和 event=kafka.broker_reachability。"
+          description: "传输不能投递（例如 Kafka 连不上，生产环境的 broker 没有装 authorizer，或插件没有启动），Relay 暂停认领，消息留在 Outbox 里不会丢，也不消耗重试次数。到日志查 event=outbox.relay_waiting 和 event=kafka.broker_reachability。"
       # 这种事件允许丢，偶尔丢几条不告警；连着 5 分钟、每两分钟里都有丢的才告警（等待与数据库连接设计 §3.8）。
       # 事件比这还少的主机看日志。
       - alert: BrixBestEffortEventsDropped
