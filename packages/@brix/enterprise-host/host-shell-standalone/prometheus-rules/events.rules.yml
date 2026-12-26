@@ -3,8 +3,8 @@
 # ============================================================
 #
 # 用途：传输是 Kafka 时，每个订阅由 Runtime 的消费端接收。订阅停放了事件、
-#       有事件长时间投递不出去、积压过多、消费端停了、拉来的事件不开始做、主机因为 Handler 一再不返回而退出订阅、
-#       停放主题读不了，
+#       有事件长时间投递不出去、积压过多、消费端停了、拉来的事件不开始做、订阅因为一条接一条做不成而暂停、
+#       主机因为 Handler 一再不返回而退出订阅、停放主题读不了，
 #       或 Relay 因传输不可达而暂停时告警（事件总线收敛到 Kafka 设计方案 §4.5、§14 K10；等待与数据库连接设计方案 §3.8）。
 #       单个线程没回来由 calls.rules.yml 的 BrixCallThreadStuck 告警。
 # 指标：brix_event_subscription_parked{subscription}：订阅当前停放的事件数
@@ -15,6 +15,8 @@
 #       到 4 就退出这个订阅，线程回来而且满了一小时才减
 #       brix_event_subscription_window{subscription}：拉来了没做完的有几条
 #       brix_event_subscription_handling{subscription}：其中有几条正在处理程序里
+#       brix_event_subscription_paused{subscription}：连着 10 条不同的事件没做成，这台主机暂停了这个订阅，为 1；
+#       停满 24 小时还没好也是 1，做成一条才变 0
 #       brix_event_subscription_parking_unread_age_seconds{subscription}：这台主机读不到这个订阅停放了什么，已经多久
 #       brix_outbox_relay_waiting{outbox}：Relay 因传输不能投递而暂停时为 1
 #       brix_event_best_effort_dropped_total{type,code}：丢掉的 BEST_EFFORT 事件数：没有等到 Kafka 确认，也不再补发
@@ -53,7 +55,7 @@ groups:
           category: reliability
         annotations:
           summary: "订阅 {{ $labels.subscription }} 有事件超过 15 分钟投递不出去"
-          description: "有事件一直做不成，同一个键后面的事件在等它；别的键照常，除非大家等的是同一样东西。普通的失败几分钟就停放了，等这么久的多半是另外两种，到日志查：event=event.subscriber_waiting 是在等数据库或插件，先看数据库；event=event.park_failed 是要停放，可是 Kafka 没有收下。都不是就看 event=event.retry_scheduled 和 event=event.delivery_failed。"
+          description: "有事件一直做不成，同一个键后面的事件在等它；别的键照常，除非大家等的是同一样东西。同时有 BrixEventSubscriptionPaused 的，照那一条办。普通的失败几分钟就停放了，等这么久的多半是另外两种，到日志查：event=event.subscriber_waiting 是在等数据库或插件，先看数据库；event=event.park_failed 是要停放，可是 Kafka 没有收下。都不是就看 event=event.retry_scheduled 和 event=event.delivery_failed。"
       - alert: BrixEventConsumerLagging
         expr: max by (subscription) (brix_event_subscription_lag) > 1000
         for: 15m
@@ -62,7 +64,7 @@ groups:
           category: reliability
         annotations:
           summary: "订阅 {{ $labels.subscription }} 积压超过 1000 条"
-          description: "消费跟不上发布。查订阅方处理是否变慢（event=event.delivered 的间隔），或消费端是否在反复重启（event=event.consumer_failed）。"
+          description: "消费跟不上发布。同时有 BrixEventSubscriptionPaused 的，照那一条办。没有就查订阅方处理是否变慢（event=event.delivered 的间隔），或消费端是否在反复重启（event=event.consumer_failed）。"
       # 消费端出错后按退避重启，短暂为 0 不告警；持续 5 分钟说明它起不来（K10）。按主机分开看：停的是那一台。
       - alert: BrixEventConsumerStopped
         expr: min by (instance, subscription) (brix_event_subscription_consumer_running) == 0
@@ -73,13 +75,28 @@ groups:
         annotations:
           summary: "主机 {{ $labels.instance }} 上，订阅 {{ $labels.subscription }} 的消费端停了"
           description: "这台主机不再收这个订阅的事件；别的主机还在收的话由它们接着做，都不收了，事件留在 Kafka 里等着。到这台主机的日志查 event=event.consumer_failed 和 event=event.consumer_stopped；健康检查（/actuator/health 的 eventSubscriptions）这时为 DOWN。如果同时有 BrixEventSubscriptionLeft，是这台主机自己退出的，照那一条办，健康检查仍为 UP。"
-      # 有拉来的，却没有一条在做、在等着再试，也不是在等停放主题：分位置的那一段停了，别的规则都看不出来。
+      # 按主机分开看：各停各的，日志也在那一台。没有拉来的事件就不响：没有可以试的，也没有谁在等。
+      # 一部分事件一直坏的时候停停走走，不多响 15 分钟，一天要响一百来次。
+      - alert: BrixEventSubscriptionPaused
+        expr: |
+          max by (instance, subscription) (brix_event_subscription_paused) > 0
+          and max by (instance, subscription) (brix_event_subscription_window) > 0
+        for: 2m
+        keep_firing_for: 15m
+        labels:
+          severity: critical
+          category: reliability
+        annotations:
+          summary: "主机 {{ $labels.instance }} 上，订阅 {{ $labels.subscription }} 暂停了"
+          description: "连着 10 条不同的事件都没做成，所以这台主机先停下这个订阅，最多一分钟试一条；试成一条就自己接着做，不用人管，这条告警再过 15 分钟消失。同一个插件别的订阅照常。到这台主机的日志查 event=event.subscription_paused，last_code 是暂停前最后一次的错误码；以后每试一条都有一行 event=event.retry_scheduled、event=event.subscriber_waiting 或 event=event.parked，写着是哪条、为什么。几分钟一行都没有，就是主机自己不试了：先存一份线程栈，再重启这台主机。按这个次序找原因：数据库慢不慢（hikaricp_connections_pending、brix_persistence_connections_waiting、端点的耗时），这个插件是不是刚换过版本，它依赖的外部服务。都没事，就是这些事件自己做不成：把 {{ $labels.subscription }} 写进 brix.outbox.relay.subscriptions-without-pause（环境变量 BRIX_OUTBOX_RELAY_SUBSCRIPTIONS_WITHOUT_PAUSE，几个用逗号分开），再用 docker compose up -d 重建主机的容器（docker compose restart 不带上新的环境变量），它们就照平时试满次数停放，后面的接着做。要在 24 小时以内处理：满 24 小时还没好，后面的事件也照平时试满次数停放，这条告警接着响，直到有一条做成；停停走走一直没人管，落后超过 7 天（主题的保留期）的会被 Kafka 删掉。"
+      # 有拉来的，却没有一条在做、在等着再试，也不是暂停了或在等停放主题：分位置的那一段停了，别的规则都看不出来。
       - alert: BrixEventSubscriptionNotStarting
         expr: |
           max by (instance, subscription) (brix_event_subscription_window) > 0
           unless max by (instance, subscription) (brix_event_subscription_handling) > 0
           unless max by (instance, subscription) (brix_event_subscription_stalled_age_seconds) > 0
           unless max by (instance, subscription) (brix_event_subscription_parking_unread_age_seconds) > 0
+          unless max by (instance, subscription) (brix_event_subscription_paused) > 0
         for: 5m
         labels:
           severity: critical

@@ -49,7 +49,7 @@ tests:
               subscription: platform-tenant.tenant-first-owner-projection.v1
             exp_annotations:
               summary: "订阅 platform-tenant.tenant-first-owner-projection.v1 有事件超过 15 分钟投递不出去"
-              description: "有事件一直做不成，同一个键后面的事件在等它；别的键照常，除非大家等的是同一样东西。普通的失败几分钟就停放了，等这么久的多半是另外两种，到日志查：event=event.subscriber_waiting 是在等数据库或插件，先看数据库；event=event.park_failed 是要停放，可是 Kafka 没有收下。都不是就看 event=event.retry_scheduled 和 event=event.delivery_failed。"
+              description: "有事件一直做不成，同一个键后面的事件在等它；别的键照常，除非大家等的是同一样东西。同时有 BrixEventSubscriptionPaused 的，照那一条办。普通的失败几分钟就停放了，等这么久的多半是另外两种，到日志查：event=event.subscriber_waiting 是在等数据库或插件，先看数据库；event=event.park_failed 是要停放，可是 Kafka 没有收下。都不是就看 event=event.retry_scheduled 和 event=event.delivery_failed。"
 
   - interval: 1m
     input_series:
@@ -71,7 +71,7 @@ tests:
               subscription: platform-audit.identity-audit-fact-record.v1
             exp_annotations:
               summary: "订阅 platform-audit.identity-audit-fact-record.v1 积压超过 1000 条"
-              description: "消费跟不上发布。查订阅方处理是否变慢（event=event.delivered 的间隔），或消费端是否在反复重启（event=event.consumer_failed）。"
+              description: "消费跟不上发布。同时有 BrixEventSubscriptionPaused 的，照那一条办。没有就查订阅方处理是否变慢（event=event.delivered 的间隔），或消费端是否在反复重启（event=event.consumer_failed）。"
 
   - interval: 1m
     input_series:
@@ -146,7 +146,45 @@ tests:
 
   - interval: 1m
     input_series:
-      # 主机 a 上，审计的订阅 1 分钟时拉来 3 条，一条也不开始；另外三个有拉来的，但是在做、在等着再试、在等停放主题。
+      # 主机 a 上，审计的订阅 1 分钟时暂停，5 分钟时恢复，告警再响 15 分钟；它 8 分钟时又停了两分钟，仍是同一次告警。
+      # 主机 b 上的也暂停了，可是没有拉来的事件；另一个订阅没有暂停。
+      - series: 'brix_event_subscription_paused{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0 1 1 1 1 0 0 0 1 1 1 0x20'
+      - series: 'brix_event_subscription_window{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '3 12 15 18 21 2 0 0 12 15 18 2x20'
+      - series: 'brix_event_subscription_paused{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '1x31'
+      - series: 'brix_event_subscription_window{instance="host-b:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
+        values: '0x31'
+      - series: 'brix_event_subscription_paused{instance="host-a:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '0x31'
+      - series: 'brix_event_subscription_window{instance="host-a:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '5x31'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BrixEventSubscriptionPaused
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BrixEventSubscriptionPaused
+        exp_alerts: &paused
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-a:9081
+              subscription: platform-audit.identity-audit-fact-record.v1
+            exp_annotations:
+              summary: "主机 host-a:9081 上，订阅 platform-audit.identity-audit-fact-record.v1 暂停了"
+              description: "连着 10 条不同的事件都没做成，所以这台主机先停下这个订阅，最多一分钟试一条；试成一条就自己接着做，不用人管，这条告警再过 15 分钟消失。同一个插件别的订阅照常。到这台主机的日志查 event=event.subscription_paused，last_code 是暂停前最后一次的错误码；以后每试一条都有一行 event=event.retry_scheduled、event=event.subscriber_waiting 或 event=event.parked，写着是哪条、为什么。几分钟一行都没有，就是主机自己不试了：先存一份线程栈，再重启这台主机。按这个次序找原因：数据库慢不慢（hikaricp_connections_pending、brix_persistence_connections_waiting、端点的耗时），这个插件是不是刚换过版本，它依赖的外部服务。都没事，就是这些事件自己做不成：把 platform-audit.identity-audit-fact-record.v1 写进 brix.outbox.relay.subscriptions-without-pause（环境变量 BRIX_OUTBOX_RELAY_SUBSCRIPTIONS_WITHOUT_PAUSE，几个用逗号分开），再用 docker compose up -d 重建主机的容器（docker compose restart 不带上新的环境变量），它们就照平时试满次数停放，后面的接着做。要在 24 小时以内处理：满 24 小时还没好，后面的事件也照平时试满次数停放，这条告警接着响，直到有一条做成；停停走走一直没人管，落后超过 7 天（主题的保留期）的会被 Kafka 删掉。"
+      - eval_time: 25m
+        alertname: BrixEventSubscriptionPaused
+        exp_alerts: *paused
+      - eval_time: 26m
+        alertname: BrixEventSubscriptionPaused
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # 主机 a 上，审计的订阅 1 分钟时拉来 3 条，一条也不开始；另外四个有拉来的，但是在做、在等着再试、在等停放主题、暂停了。
       - series: 'brix_event_subscription_window{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
         values: '0 3x10'
       - series: 'brix_event_subscription_handling{instance="host-a:9081",subscription="platform-audit.identity-audit-fact-record.v1"}'
@@ -171,6 +209,12 @@ tests:
         values: '0x11'
       - series: 'brix_event_subscription_parking_unread_age_seconds{instance="host-b:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
         values: '10+60x11'
+      - series: 'brix_event_subscription_window{instance="host-c:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '3x11'
+      - series: 'brix_event_subscription_handling{instance="host-c:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '0x11'
+      - series: 'brix_event_subscription_paused{instance="host-c:9081",subscription="platform-tenant.tenant-first-owner-projection.v1"}'
+        values: '1x11'
     alert_rule_test:
       - eval_time: 5m
         alertname: BrixEventSubscriptionNotStarting

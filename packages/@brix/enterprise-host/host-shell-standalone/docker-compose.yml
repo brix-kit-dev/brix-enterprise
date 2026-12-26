@@ -54,6 +54,8 @@ services:
       - BRIX_OUTBOX_RELAY_PERSISTENCE_ENABLED=${BRIX_OUTBOX_RELAY_PERSISTENCE_ENABLED:-true}
       # 只有 kafka：Relay 发到 Kafka、订阅由 Runtime 的消费端接收（标准链路收尾方案 D250；进程内传输只作自动化测试的替身，设了主机不启动）
       - BRIX_OUTBOX_RELAY_TRANSPORT=${BRIX_OUTBOX_RELAY_TRANSPORT:-kafka}
+      # 不暂停的订阅，几个用逗号分开；告警 BrixEventSubscriptionPaused 里写着什么时候用。
+      - BRIX_OUTBOX_RELAY_SUBSCRIPTIONS_WITHOUT_PAUSE=${BRIX_OUTBOX_RELAY_SUBSCRIPTIONS_WITHOUT_PAUSE:-}
       # MinIO 文件存储能力（Layer 2C 适配器，给声明了 FileStorageCapability 的插件用）
       - BRIX_INFRA_MINIO_ENABLED=true
       - BRIX_INFRA_MINIO_ENDPOINT=http://minio:9000
