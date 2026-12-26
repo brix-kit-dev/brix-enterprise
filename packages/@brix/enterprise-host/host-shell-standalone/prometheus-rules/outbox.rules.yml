@@ -7,7 +7,9 @@
 # 指标：brix_outbox_messages{outbox,status}：Relay 每一轮读到的各状态行数
 #       brix_outbox_oldest_pending_age_seconds{outbox}：最早一条待投递消息的等待时长
 #       brix_outbox_waits_total{outbox,type,code}：接收方现在收不下、不扣次数继续等待的投递次数
-#       （Micrometer brix.outbox.messages、brix.outbox.oldest.pending.age、brix.outbox.waits，按 Owner 的 Outbox 表统计）
+#       brix_outbox_relay_last_pass_seconds{outbox}：这台主机的 Relay 上一次做完一轮、或做到一轮里的一条消息的时刻
+#       （Micrometer brix.outbox.messages、brix.outbox.oldest.pending.age、brix.outbox.waits、brix.outbox.relay.last.pass，
+#       按 Owner 的 Outbox 表统计）
 # 标签：outbox（Owner 的 Outbox 表名）、status（pending、in_flight、parked）、type（消息类型）、code（错误码），取值都是有限集合
 #
 # 处理：管理端口 GET /actuator/outbox 列出停放的消息；原因消除后
@@ -43,6 +45,18 @@ groups:
         annotations:
           summary: "Outbox {{ $labels.outbox }} 的消息一直在等接收方（{{ $labels.code }}）"
           description: "接收方一直收不下这些消息。KAFKA_ACCESS_DENIED 查 ACL 和客户端身份；KAFKA_BROKER_UNAVAILABLE、KAFKA_SEND_TIMEOUT 查副本和 leader；KAFKA_TOPIC_UNAVAILABLE 查主题。消息不扣次数、不停放，原因消除后自动继续。到日志查 event=outbox.delivery_waiting。"
+      # 上面两个 gauge 由 Relay 每一轮自己写：它卡住，或者每一轮都失败，数字就停在原值，看着一切正常。这一条看的是它还动不动。
+      # 按主机分开看：停的是那一台，它领走的消息等租约到期由别的主机接着发。正常时最慢的一段（数一次积压，再领一批，
+      # 都撞上数据库的时限）不到 4 分钟。
+      - alert: BrixOutboxRelayStuck
+        expr: time() - min by (instance, outbox) (brix_outbox_relay_last_pass_seconds) > 300
+        for: 1m
+        labels:
+          severity: critical
+          category: reliability
+        annotations:
+          summary: "主机 {{ $labels.instance }} 上，Outbox {{ $labels.outbox }} 的 Relay 超过 5 分钟没有动"
+          description: "Relay 是把 Outbox 表里的消息发到 Kafka 的后台任务，每秒一轮。它停着，这张表的消息就发不出去，积压和等待时长这两个数字也停在原值，不能信。到这台主机的日志查 Outbox relay polling pass failed：有，就是每一轮都失败，照错误办，多半是数据库连不上或没有表的权限；没有，就是一个调用卡住不返回，先留一份线程转储（线程名以 brix-outbox-relay- 开头），再重启这台主机。消息都在表里，不会丢。"
       # Relay 在运行，但最早的消息超过 15 分钟仍未投递（例如订阅方一直失败、还没到停放的次数）。
       - alert: BrixOutboxDeliveryStalled
         expr: max by (outbox) (brix_outbox_oldest_pending_age_seconds) > 900

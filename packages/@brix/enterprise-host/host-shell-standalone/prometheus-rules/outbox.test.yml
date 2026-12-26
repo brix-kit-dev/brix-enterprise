@@ -83,3 +83,40 @@ tests:
       - eval_time: 17m
         alertname: BrixOutboxDeliveryWaiting
         exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      # 主机 host-1 的租户 Relay 第 3 分钟起不动了，第 12 分钟又动起来；同时积压的数字停在原值，看不出来。
+      - series: 'brix_outbox_relay_last_pass_seconds{instance="host-1",outbox="platform_tenant_outbox"}'
+        values: '0 60 120 180 180 180 180 180 180 180 180 180 720 780 840'
+      - series: 'brix_outbox_oldest_pending_age_seconds{instance="host-1",outbox="platform_tenant_outbox"}'
+        values: '0x14'
+      # 别的主机、别的 Outbox 都在动。
+      - series: 'brix_outbox_relay_last_pass_seconds{instance="host-2",outbox="platform_tenant_outbox"}'
+        values: '0+60x14'
+      - series: 'brix_outbox_relay_last_pass_seconds{instance="host-1",outbox="platform_identity_outbox"}'
+        values: '0+60x14'
+      # 停掉的主机没有这个指标了，不告警。
+      - series: 'brix_outbox_relay_last_pass_seconds{instance="host-3",outbox="platform_tenant_outbox"}'
+        values: '0 60 stale'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: BrixOutboxRelayStuck
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: BrixOutboxRelayStuck
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              category: reliability
+              instance: host-1
+              outbox: platform_tenant_outbox
+            exp_annotations:
+              summary: "主机 host-1 上，Outbox platform_tenant_outbox 的 Relay 超过 5 分钟没有动"
+              description: "Relay 是把 Outbox 表里的消息发到 Kafka 的后台任务，每秒一轮。它停着，这张表的消息就发不出去，积压和等待时长这两个数字也停在原值，不能信。到这台主机的日志查 Outbox relay polling pass failed：有，就是每一轮都失败，照错误办，多半是数据库连不上或没有表的权限；没有，就是一个调用卡住不返回，先留一份线程转储（线程名以 brix-outbox-relay- 开头），再重启这台主机。消息都在表里，不会丢。"
+      - eval_time: 11m
+        alertname: BrixOutboxDeliveryStalled
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: BrixOutboxRelayStuck
+        exp_alerts: []
