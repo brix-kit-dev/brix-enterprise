@@ -207,7 +207,7 @@ class RuntimeShellBootstrapContractTest {
             DefaultPluginEndpointDispatcher dispatcher,
             Map<String, List<String>> caller) {
         // The one way in: a body not read yet, here none (convergence list point 45k-2b-2).
-        return dispatcher.invoke("GET", "/api/tenant/session", () -> null, Map.of(), caller, traceId -> { });
+        return dispatcher.invoke("GET", "/api/tenant/session", longest -> null, Map.of(), caller, traceId -> { });
     }
 
     private static Map<String, List<String>> tenantCaller(String tokenRole, String tenantRoleType) {
