@@ -14,7 +14,7 @@
 ## 0. 结论
 
 1. **平台管理员可以在控制台里看消息，只看不改。** 看得到一条消息走到了哪一步、停在哪里，和停下来的原因码。
-2. **分两级。** 概况只有编号、类型、时间、状态和租户；原文要另一个权限，一次一条。
+2. **分两级。** 概况只有编号、类型、时间、状态和租户；内容要另一个权限，一次一条，个人信息、健康信息和密码一类的默认遮掉。
 3. **每次看都先写平台审计**，写不成就不给看。
 4. **数据由运行时给出**，控制台不直接读表，也不连 Kafka。
 5. **不许重放、丢弃、重发。** 它们照旧走管理端口上带钥匙的运维接口。
@@ -29,13 +29,13 @@
 |---|---|---|
 | 根 LAYER-018 | 给运维模块加新的运维接口"MUST 经 Root RFC、安全评审和负向权限测试" | 看消息就是一样新的运维接口。这一条本身就要求写本 RFC |
 | 根 LAYER-016 | 运维模块的"平台数据访问 MUST 仅经对应 Data Owner 的内部契约" | 消息表属于各个插件，由运行时受托收发，没有哪一个插件能代表大家给出 |
-| 超管 §12.2 第 4 条 | 不做"跨租户业务数据查询" | 消息的原文是业务数据，要写明怎样才能看 |
+| 超管 §12.2 第 4 条 | 不做"跨租户业务数据查询" | 消息的内容是业务数据，要写明怎样才能看 |
 | 多租户 T-3 | 平台的跨租户读写"必须是 allowlist internal contract，并记录平台审计" | 消息页把各个租户的消息列在一起，这就是跨租户读；它又不经内部契约，所以 T-3 要放宽 |
 | 多租户 §6.4 | "跨租户访问只允许下表所列" | 表里没有看消息这一项 |
 
-现状（2026-12-27，查过代码）：停下来的消息只有 `/actuator/outbox`、`/actuator/events` 看得到，在管理端口上，没有原文，也没有正常的消息。根 MESSAGE-028 要求停下来的消息"可观测、可审计、可人工重放"，缺的是给人看的页面。今天的四种消息，载荷里只有编号、动作名和一个已经遮过的来源地址；以后业务插件的载荷里会有患者信息，所以现在就分两级。
+现状（2026-12-27，查过代码）：停下来的消息只有 `/actuator/outbox`、`/actuator/events` 看得到，在管理端口上，没有内容，也没有正常的消息。根 MESSAGE-028 要求停下来的消息"可观测、可审计、可人工重放"，缺的是给人看的页面。今天的四种消息，载荷里只有编号、动作名和一个已经遮过的来源地址；以后业务插件的载荷里会有患者信息，所以现在就分两级，敏感的成员默认遮掉。
 
-**别人怎么做**（2026-12-27 查阅，逐字核对过）。医院集成平台里常用的 InterSystems IRIS，把看消息头（`%Ens_MessageHeader`，"Controls access to message header data"）和看内容（`%Ens_MessageContent`，"Controls access to the contents of messages"）分成两项权限，运维角色 "do not have access to the contents of messages"（[权限和角色](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/DocBook.UI.Page.cls?KEY=EGMG_security)）；每次看内容记一条审计 `ViewContents`，默认打开（[审计事件](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/DocBook.UI.Page.cls?KEY=AAUDIT)）。本 RFC 照它分两级。看列表也记审计，是因为我们自己的 T-3 这样要求。
+**别人怎么做**（2026-12-27 查阅，逐字核对过）。医院集成平台里常用的 InterSystems IRIS，把看消息头（`%Ens_MessageHeader`，"Controls access to message header data"）和看内容（`%Ens_MessageContent`，"Controls access to the contents of messages"）分成两项权限，运维角色 "do not have access to the contents of messages"（[权限和角色](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/DocBook.UI.Page.cls?KEY=EGMG_security)）；每次看内容记一条审计 `ViewContents`，默认打开（[审计事件](https://docs.intersystems.com/irisforhealthlatest/csp/docbook/DocBook.UI.Page.cls?KEY=AAUDIT)）。本 RFC 照它分两级。有两处比它严，都是我们自己的蓝图要的：看列表也记审计（T-3）；有内容权限的人看内容，敏感的成员也遮着（根 S-3、SECURITY-009）。
 
 ---
 
@@ -48,32 +48,34 @@
 > [BRX-RS-HOST-025] HOST-024 的只读 Runtime 运维视图 MAY 带一个消息视图，让运维模块看一条消息（事件或命令）走到了哪一步：
 >
 > 1. 它是一项特权，MUST 在 `platform-operational.yaml` 的特权 allowlist 里写明才给，没有写明 MUST fail-closed。业务插件 MUST NOT 取得它；
-> 2. 它给两样。概况：编号、种类、类型、发布方、scope、租户、时间、状态、次数、原因码、追踪标识，每个订阅或命令处理方的处理结果，停放清单，积压条数和最老一条的时间；其中 MUST NOT 有载荷和 `partitionKey`。原文：一条消息的载荷，一次一条；
+> 2. 它给两样。概况：编号、种类、类型、发布方、scope、租户、时间、状态、次数、原因码、追踪标识，每个订阅或命令处理方的处理结果，停放清单，积压条数和最老一条的时间；其中 MUST NOT 有载荷和 `partitionKey`。内容：一条消息的载荷，一次一条，MUST 按 Schema 标的数据分类默认脱敏（SECURITY-009）：遮掉 secret、credential、PII 和 financial/health 的成员，没有标分类的、分类不认识的也遮掉；
 > 3. Runtime 从 Outbox、Inbox、命令的结果记录和 Broker 的停放处、消费位置读出这些，只读；本条就是 DATA-006 要的登记。它 MUST NOT 重放、丢弃、重发，MUST NOT 加入业务订阅的消费组或改它的位置，MUST NOT 读 Owner 的业务表，MUST NOT 把表名、连接、Repository 或 Broker 客户端交给运维模块；
-> 4. 运维模块每读一次，MUST 先写成平台审计再把内容给出去，写不成 MUST 拒绝。看原文 MUST 用单独的 permission；原文 MUST NOT 进日志、指标、Trace、审计和缓存。
+> 4. 运维模块每读一次，MUST 先写成平台审计再把内容给出去，写不成 MUST 拒绝。看内容 MUST 用单独的 permission；载荷 MUST NOT 进日志、指标、Trace、审计和缓存。
 
-意思：运行时可以把消息给平台控制台看，只能看。概况和内容分开许可，每次看都留记录。
+意思：运行时可以把消息给平台控制台看，只能看。概况和内容分开许可，每次看都留记录。内容里的个人信息、健康信息和密码一类默认遮掉。
 
 `partitionKey`（分组键，决定哪些消息要按次序处理）由插件自己定，可能是病人编号，所以概况里不给。
+
+现在的 Schema 用到的分类里，`personal`、`credential`、`secret` 遮掉；`operational`、几种编号（`internal-identifier`、`technical-identifier`、`pseudonymous-identifier`）和写的时候已经遮过的 `personal-masked` 照样显示。今天的四种载荷因此一个成员都不会少看到。
 
 ### 2.2 改一句
 
 | 位置 | 改成 | 意思 |
 |---|---|---|
-| §3.3 LAYER-016 末句 | 其平台数据访问 MUST 仅经对应 Data Owner 的内部契约<ins>（看消息经 Runtime 的消息视图，HOST-025）</ins>，MUST NOT 因"平台模块"身份直接注入任意 Repository/Service。 | 控制台的数据照旧向数据的主人要；只有消息，向运行时要 |
+| §3.3 LAYER-016 末句 | 其平台数据访问 MUST 仅经对应 Data Owner 的内部契约<ins>（看消息经 Runtime 的消息视图，HOST-025）</ins>，MUST NOT 因“平台模块”身份直接注入任意 Repository/Service。 | 控制台的数据照旧向数据的主人要；只有消息，向运行时要 |
 
 LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍然只读，`OperationalContext` 不加方法，内部契约的规矩不动。MESSAGE-031 也不改：它管的是给插件用的查询，插件照旧只查得到自己发的命令。
 
 ### 2.3 附录
 
-- 附录 A 的 HOST 一行，gate 加 `operational-message-view-test`：没有写明特权的运维模块拿不到；概况里没有载荷和 `partitionKey`；读的前后，消费组的位置和几种表都没有变。
+- 附录 A 的 HOST 一行，gate 加 `operational-message-view-test`：没有写明特权的运维模块拿不到；概况里没有载荷和 `partitionKey`；内容里敏感的、没有标分类的成员都遮着；读的前后，消费组的位置和几种表都没有变。
 - GOVERNANCE-030 之后加一条：
 
 > [BRX-RS-GOVERNANCE-031] v3.8.0 修订裁决记录如下（决策背景见 RFC-022，architecture-committee、security、SRE 于批准日批准）；后续实现不得重新引入被否决语义：
 >
 > | 议题 | 唯一裁决 | 规范入口 |
 > |---|---|---|
-> | 运维模块怎样看消息 | 经 Runtime 的只读消息视图，要特权批准；概况和原文分开给，原文另要 permission；每读一次先写平台审计；不直接读表，不连 Broker，不能重放、丢弃、重发 | HOST-025、LAYER-016 |
+> | 运维模块怎样看消息 | 经 Runtime 的只读消息视图，要特权批准；概况和内容分开给，内容另要 permission，敏感的成员默认遮掉；每读一次先写平台审计；不直接读表，不连 Broker，不能重放、丢弃、重发 | HOST-025、LAYER-016 |
 
 其余照例改：文首、§12.2 首段、GOVERNANCE-019、§0.6、附录 A 和附录 B 的版本，`CHANGELOG-runtime-shell.md`。
 
@@ -88,20 +90,20 @@ LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍�
 | §0 表"MVP 范围" | ……租户列表与状态变更、审计日志<ins>、消息（只看）</ins> | 这一版多做一页消息 |
 | §0 表"跨 Owner 协作" | 只通过 `OperationalContext` 调用 descriptor 已声明且 privilege allowlist 批准的版本化内部契约<ins>，看消息经它的消息视图（`BRX-SA-OWNER-006`）</ins>；禁止 `AdminCapability` / `PlatformAdminCapability`…… | 看消息走的也是同一个入口 |
 | §0.1 第 4 项，末尾 | ……获得最小权限。<ins>看消息见 `BRX-SA-OWNER-006`。</ins> | 平台超管默认看不到业务数据；看消息另有规矩 |
-| §2.1，OWNER-005 之后 | <ins>[BRX-SA-OWNER-006] `platform-admin` 经 `OperationalContext` 的消息视图看消息（根 `BRX-RS-HOST-025`），特权写在 `platform-operational.yaml` 的 allowlist 里。看原文用单独的权限，一次一条。每次看都先写平台审计，写不成不给看。回答不进缓存。</ins> | 控制台怎样看消息，四条规矩写在一处 |
-| §3.3 的种子、§4 的 `PermissionCode` | <ins>`platform:message:read`，"查看消息的收发情况"，`PLATFORM_MESSAGE_READ`</ins>；<ins>`platform:message:read-payload`，"查看消息原文"，`PLATFORM_MESSAGE_READ_PAYLOAD`</ins> | 两个新权限，现在都给平台超管 |
-| §5"最小动作" | ……租户创建/状态变更<del>和</del><ins>、</ins>FIRST_OWNER 邀请发起/重发/撤销<ins>、查看消息和查看消息原文</ins>。 | 两个新的审计动作 |
+| §2.1，OWNER-005 之后 | <ins>[BRX-SA-OWNER-006] `platform-admin` 经 `OperationalContext` 的消息视图看消息（根 `BRX-RS-HOST-025`），特权写在 `platform-operational.yaml` 的 allowlist 里。看内容用单独的权限，一次一条，敏感的成员由 Runtime 遮掉。每次看都先写平台审计，写不成不给看。回答不进缓存。</ins> | 控制台怎样看消息，几条规矩写在一处 |
+| §3.3 的种子、§4 的 `PermissionCode` | <ins>`platform:message:read`，"查看消息的收发情况"，`PLATFORM_MESSAGE_READ`</ins>；<ins>`platform:message:read-payload`，"查看消息内容"，`PLATFORM_MESSAGE_READ_PAYLOAD`</ins> | 两个新权限，现在都给平台超管 |
+| §5"最小动作" | ……租户创建/状态变更<del>和</del><ins>、</ins>FIRST_OWNER 邀请发起/重发/撤销<ins>、查看消息和查看消息内容</ins>。 | 两个新的审计动作 |
 | §5 表 `targetType` | `PLATFORM_ADMIN`、`TENANT`、`INVITATION`、`SELF`<ins>、`MESSAGE`</ins> 等 | 审计里写得出"看的是哪条消息" |
 | §5 `BRX-SA-AUDIT-001` | ……通知正文、variables<ins>、消息的载荷和 `partitionKey`</ins>或 Provider 原始消息。 | 审计只记谁看了哪一条，不抄内容 |
 | §6 表，审计日志之后 | <ins>加三行，见下</ins> | 三个只读的接口 |
 | §6 `BRX-SA-ENTRY-002` | ……Factory 只能通过 `OperationalContext` 获取已声明内部契约<ins>和 Runtime 的消息视图</ins>。…… | 同一条规矩写在别处的一句，照着补 |
-| §6 `BRX-SA-AUTH-007` | `POST /api/platform/admins`、`PATCH /api/platform/admins/{id}/revoke`、`POST /api/platform/admins/{id}/reset-password`<ins>、`GET /api/platform/messages/{messageId}/payload`</ins> 以及修改平台安全设置的 Endpoint MUST 在 access policy 中声明再验证：…… | 看原文以前要再验证一次身份，和新增超管一样。再验证到身份认证 M2 才做，那时几处一起生效 |
+| §6 `BRX-SA-AUTH-007` | `POST /api/platform/admins`、`PATCH /api/platform/admins/{id}/revoke`、`POST /api/platform/admins/{id}/reset-password`<ins>、`GET /api/platform/messages/{messageId}/payload`</ins> 以及修改平台安全设置的 Endpoint MUST 在 access policy 中声明再验证：…… | 看内容以前要再验证一次身份，和新增超管一样。再验证到身份认证 M2 才做，那时几处一起生效 |
 | §9 表，审计日志之后 | <ins>消息，`/platform/messages`，`usePlatformMessages`，`PlatformMessageRepository`</ins> | 页面、地址和前端的名字 |
-| §9 表下 | <ins>消息页的编号都是字符串，原文按文字显示，不解析。页面写明看不到 `BEST_EFFORT` 消息和超过保留期的消息。</ins> | 19 位的编号不会显示错；看不到什么，页面上说清楚 |
-| §12.1 第 13 条 | <ins>13. 只看的消息页：最近的消息、一条消息走到哪一步、停下来的和积压；看原文按 `BRX-SA-OWNER-006`。</ins> | 范围里加上这一页 |
+| §9 表下 | <ins>消息页的编号都是字符串，内容按文字显示，不解析，遮掉的成员看得出是遮掉的。页面写明看不到 `BEST_EFFORT` 消息和超过保留期的消息。</ins> | 19 位的编号不会显示错；遮了什么、看不到什么，页面上说清楚 |
+| §12.1 第 13 条 | <ins>13. 只看的消息页：最近的消息、一条消息走到哪一步、停下来的和积压；看内容按 `BRX-SA-OWNER-006`。</ins> | 范围里加上这一页 |
 | §12.2 第 4 条 | 计费、订阅、配额<del>和</del><ins>的管理与计量，以及</ins>跨租户业务数据查询<ins>；只读查看安装级配额在做（§6）；看消息按 `BRX-SA-OWNER-006`</ins>。 | 仍然不做跨租户查业务数据；看消息是唯一写明的例外（前一半是 RFC-014 的） |
 | §12.2 第 11 条 | <ins>11. 在控制台里重放、丢弃、重发消息（照旧用管理端口上的运维接口）。</ins> | 这一页不能动消息 |
-| §14.1 第 13 条 | <ins>13. 没有原文权限的令牌看不到原文；审计写不成时什么都看不到；概况里没有载荷和 `partitionKey`；19 位编号的末位不变。</ins> | 做完怎么验 |
+| §14.1 第 13 条 | <ins>13. 没有内容权限的令牌看不到内容；内容里敏感的、没有标分类的成员都遮着；审计写不成时什么都看不到；概况里没有载荷和 `partitionKey`；19 位编号的末位不变。</ins> | 做完怎么验 |
 | §14.2 "Owner 边界"一行 | BRX-SA-OWNER-001..<del>005</del><ins>006</ins>……dependency + transaction tests<ins>，看消息的反例测试</ins> | 测试的清单也写上 |
 
 §6 加的三行：
@@ -131,7 +133,7 @@ LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍�
 
 | 登记项 | 依据 | 访问键与来源 | 可访问的租户表 | 读写 | 审计 |
 |---|---|---|---|---|---|
-| 平台超管看消息 `platform-message-view` | T-3；根 `BRX-RS-HOST-025`；super-admin OWNER-006 | 没有。概况跨全部租户，一次最多 100 条，可以按类型、状态、编号、时间筛选；原文按一条消息的编号，一次一条 | 各插件的 Outbox、Inbox 和命令的结果记录（平台受托，根 DATA-004），以及 Broker 的停放处和消费位置。不含任何业务表 | 只读 | Platform Audit：概况 `MESSAGES_VIEWED`，原文 `MESSAGE_PAYLOAD_VIEWED`；`affected_tenants` 是回答里出现的租户，平台级的消息没有租户 |
+| 平台超管看消息 `platform-message-view` | T-3；根 `BRX-RS-HOST-025`；super-admin OWNER-006 | 没有。概况跨全部租户，一次最多 100 条，可以按类型、状态、编号、时间筛选；内容按一条消息的编号，一次一条，敏感的成员遮掉 | 各插件的 Outbox、Inbox 和命令的结果记录（平台受托，根 DATA-004），以及 Broker 的停放处和消费位置。不含任何业务表 | 只读 | Platform Audit：概况 `MESSAGES_VIEWED`，内容 `MESSAGE_PAYLOAD_VIEWED`；`affected_tenants` 是回答里出现的租户，平台级的消息没有租户 |
 
 ---
 
@@ -157,7 +159,7 @@ LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍�
 2. 五份蓝图同批发布：根 3.8.0、超管 5.1.0、多租户 6.0.0、身份认证 1.1.4、前端 1.2.6。
 3. 发布那一刻，别的句子有批准了的，放进同一批：2026-12-27 已经请负责人定的六句（收尾方案 §11.1"下次发根版本时"一行），和身份认证 M1 切片 4 要改的句子。没有批准的不等，下一次再发。它们各自的文字不在本 RFC 的批准范围里。
 
-冲突扫描（2026-12-27，五份 ACTIVE 蓝图全文，另由独立评审复核过一遍）：要改的都在 §2～§5。看过、不用改的：根 MESSAGE-024 不许 Relay 读插件的业务表，消息视图同样不读；多租户 OWNER-004、§11.5 第 3 条和 T-23 说的是平台的写，这里没有写；身份认证 MFA-004 要求平台超管的跨租户操作再验证，由超管 AUTH-007 落实。
+冲突扫描（2026-12-27，五份 ACTIVE 蓝图全文；独立评审和进度跟踪会话又各核对过一遍）：要改的都在 §2～§5。看过、不用改的：根的红线 S-3、S-4 和 SECURITY-008、SECURITY-009（敏感数据要分类、要脱敏，secret 不得经前端暴露），由 HOST-025 第 2、4 项照做；根 MESSAGE-024 不许 Relay 读插件的业务表，消息视图同样不读；多租户 OWNER-004、§11.5 第 3 条和 T-23 说的是平台的写，这里没有写；身份认证 MFA-004 要求平台超管的跨租户操作再验证，由超管 AUTH-007 落实。
 
 ---
 
@@ -171,7 +173,7 @@ LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍�
 
 业务插件不用改，也看不到这些。小点和次序在设计的 §6。
 
-再验证（AUTH-007）这次不施工：Dispatcher 现在还没有这一步，它排在身份认证 §13 的 M2。AUTH-007 原有的几个端点也是一样，到时一起声明。
+再验证（AUTH-007）这次不施工：Dispatcher 现在还没有这一步，它排在身份认证 §13 的 M2。AUTH-007 原有的几个端点也是一样，到时一起声明。不为它登记豁免：GOVERNANCE-015 是申请 Implementation Accepted 时的要求，超管和身份认证都没有申请过；这是蓝图自己排在后面、还没有开工的一步，不是做好了又偏离。
 
 ---
 
@@ -181,7 +183,7 @@ LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍�
 - **多租户为什么是 Major**：T-3 原来只许一条路，现在许两条，这是改了红线的意思。根 §12.2（GOVERNANCE-008）把它算作 Major，兼容代际加 1。
   - 迁移计划：没有人要改。原来许的照旧许，没有代码、数据或插件依赖 T-3 的旧写法。
   - 公示期：从本草稿推上 main（2026-12-27）到发布为止，不另设等待，做法同 RFC-013 §5。理由也一样：没有仓外的调用方。
-- **风险一，原文里会有患者信息**：单独的权限、一次一条、每次留记录，没有批量导出。平台现在只有超管一个角色，两个权限它都有；要让管运维的人看不到内容，得先有第二个角色。原文不遮（§9）。
+- **风险一，载荷里会有患者信息**：个人和健康信息默认遮掉，没有标分类的也遮，有内容权限的人也看不到；另外有单独的权限，一次一条，每次留记录，没有批量导出。分类是写插件的人标的，把姓名标成 `operational` 就会显示出来，所以评审业务插件时要看分类标得对不对。平台现在只有超管一个角色，两个权限它都有；要让管运维的人连遮过的内容也看不到，得先有第二个角色。
 - **风险二，令牌**：身份认证 M1 切片 4 做完以前，平台的令牌放在网页脚本读得到的地方（EX-2026-002）。谁能在控制台里跑脚本，今天就能做管理员能做的事；加了这一页，还能看消息。今天的载荷里没有要紧的内容，切片 4 在真实业务以前做完。
 - **风险三，查询拖慢数据库**：每次最多 100 条，有时限；不加索引。业务量大了以后，按类型或时间找会变慢，到时再定。
 - **迁移**：两个权限和它们的授予。**回滚**：代码退回旧镜像即可，多出来的几行没有代码读。蓝图层面的回滚要新的 RFC（根 GOVERNANCE-009）。
@@ -194,10 +196,10 @@ LAYER-018、HOST-017、HOST-021、HOST-024 和红线 A-26 都不改：视图仍�
 |---|---|
 | 让运行时提供一个内部契约，T-3 就一字不动 | 代码还少一点，但内部契约只能由带描述文件的插件或运维模块提供，要改**根**的红线 A-26 和 HOST-021，动得更重 |
 | 让平台审计或别的插件用内部契约提供 | 要让一个插件去读别的插件的发件表，违反数据归属 |
-| 看列表不记审计，只记看原文 | InterSystems IRIS 是这样，但要放松红线 T-3 |
-| 原文按 Schema 里标的数据分类遮掉一部分 | 有这个权限的人排错时要看的就是值，InterSystems IRIS 也是用一项内容权限来管。今天的载荷里没有要遮的。第一个业务插件的载荷带上患者信息以前再定一次，分类已经逐个成员标好 |
+| 看列表不记审计，只记看内容 | InterSystems IRIS 是这样，但要放松红线 T-3 |
+| 有内容权限的人看全文，不遮 | InterSystems IRIS 用一项内容权限来管。我们的根写着敏感数据要脱敏（S-3、SECURITY-009），不遮就要放宽这两条。今天的四种载荷里没有要遮的，遮不遮看到的都一样；以后真要看全文，另走 RFC |
 | 多租户按 Minor 发 5.2.0 | 没有人要改，兼容代际本来不必动；但根 §12.2 的字面是改了红线的意思就算 Major |
-| 概况和原文在运行时各设一项特权 | 控制台两样都要，等于白分；要分的是人，用两个 permission 分 |
+| 概况和内容在运行时各设一项特权 | 控制台两样都要，等于白分；要分的是人，用两个 permission 分 |
 | 只给看事件，不给看命令 | 命令和事件在同一张表里，少看一半反而要多写条件；以后业务插件会用命令 |
 | 控制台里带重放 | 会改数据，要另外的权限、原因和再验证；负责人 2026-12-27 定第一版只看 |
 | 把现成的 Kafka 工具当成这一页 | 看不到哪个模块处理了、停下来的原因码；登录要等切片 4（设计 §5） |
