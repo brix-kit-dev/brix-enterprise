@@ -281,6 +281,35 @@
         "recordRef": "user-authorization:2026-12-13:standard-link-queue-item-39-d266; user-authorization:2026-12-13:standard-link-queue-item-39-d268",
         "approvedAt": "2026-12-13T17:55:39+09:00"
       }
+    },
+    {
+      "id": "EX-2026-023",
+      "title": "单向门队列第 49、50 项更改和删除公开的 Java 成员，不经弃用期，也不等 4.0.0",
+      "ruleIds": [
+        "BRX-RS-CAP-019",
+        "BRX-RS-CAP-022",
+        "BRX-RS-CAP-023"
+      ],
+      "artifacts": [
+        "第 49 项，brix runtime-sdk-api（L2A）的 EndpointInvocation：分量 tenantId、actorId、tokenRole、traceId 换成 caller（CallerIdentity）、scope（InvocationScope）、trace（TraceContext），identityEmail、tokenType 删去，规范构造函数随之改变。没有标过弃用：两套并排放着，新插件照旧的写，拿到的仍是一串追踪 id，不是根 §5.4 要求的追踪上下文和已验证的调用方",
+        "第 50 项，brix runtime-sdk-api（L2A）的 AuthCapability：删 hasPermission(String)、hasAllPermissions(String...)、hasAnyPermission(String...)。没有标过弃用：它们对租户的用户一律答否，插件要判断权限只能看这次调用的 access()（多租户 T-30）"
+      ],
+      "owner": "runtime-sdk-api / runtime-orchestrator",
+      "reason": "这两项是第一个业务插件之前的单向门：插件写好以后再改，每个插件都要跟着改。这套 Java SDK 从没发布过：两仓没有版本标签和 GitHub Release，没有发布它的工作流（2026-12-27 再查过），Maven 中央仓库里没有 io.brix 的任何构件（2026-12-19 查过），所以弃用期没有要保护的调用方。理由同 EX-2026-022（负责人 2026-12-19 答\"现在就删\"），那一条已随第 45x-14 点移除。",
+      "risk": "仓库以外若有人从源码自己构建并用了这些成员，升级后编译不过。",
+      "compensatingControls": [
+        "两个仓库一次改完：brix 的模块和样例、企业仓的主机和插件都不再用旧成员，由两仓的 CI 和企业仓 verify 证明",
+        "brix website 的更新日志逐个写明删了什么、换成什么",
+        "npm 上已经发布的包不在本条内，删它们的东西照 CAP-022、CAP-023",
+        "Java SDK 第一次发布之前本条必须已经移除"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "第 50 项合并；此后公开类型的弃用和移除照 CAP-019、CAP-022、CAP-023；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-27:ex-2026-023",
+        "approvedAt": "2026-12-27T07:29:42+09:00"
+      }
     }
   ]
 }
