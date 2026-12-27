@@ -1,5 +1,6 @@
 import { defineConfig } from '@rspack/cli';
 import { rspack } from '@rspack/core';
+import { existsSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
@@ -10,6 +11,13 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const brixRoot = path.resolve(__dirname, '../../../../../brix');
+// Settings of this machine, kept out of git, so that a restart of the dev server does not lose them. A variable that
+// is set already wins.
+const machineEnv = path.join(__dirname, '.env');
+if (existsSync(machineEnv)) process.loadEnvFile(machineEnv);
+// The names a proxy in front of the dev server is called by, e.g. "console.example.com". The dev server refuses any
+// other name with 403, but for localhost and IP addresses.
+const allowedHosts = (process.env.VITE_ALLOWED_HOSTS || '').split(',').map((name) => name.trim()).filter(Boolean);
 const isDev = process.env.NODE_ENV !== 'production';
 const mode = isDev ? 'development' : 'production';
 const backendUrl = process.env.BACKEND_URL || 'http://localhost:8081';
@@ -239,6 +247,7 @@ export default defineConfig({
     // before it passes it on (standard-link plan §10.338). VITE_HOST=0.0.0.0 opens it to the network.
     host: process.env.VITE_HOST || '127.0.0.1',
     port: Number.parseInt(process.env.VITE_PORT || '3001', 10),
+    allowedHosts: allowedHosts.length > 0 ? allowedHosts : 'auto',
     hot: false,
     liveReload: false,
     static: false,
