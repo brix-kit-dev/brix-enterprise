@@ -339,7 +339,7 @@ class RuntimeShellBootstrapContractTest {
     private static ExternalHttpRuntime noExternalServices() {
         return new ExternalHttpRuntime(ExternalServiceDirectory.of(Map.of(), false),
             new ExternalHttpGateway(new ExternalHttpProperties().limits(), new JdkExternalHttpTransport(),
-                new ExternalTargetPolicy(List.of()), ExternalHttpTracing.NOOP, ExternalHttpMetrics.NOOP));
+                new ExternalTargetPolicy(List.of()), ExternalHttpTracing.NOOP, ExternalHttpMetrics.NOOP), () -> false);
     }
 
     /**
