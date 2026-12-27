@@ -4,6 +4,20 @@
 
 ---
 
+## v3.7.0（2026-12-27）— 端点的回答与载荷同一套写法、缺的成员不当成 0、工作单元里不等外部服务
+
+- 来源：`docs/rfc/RFC-021-运行壳-端点回答的写法、缺的成员与事务里的外部调用（Draft）.md`，负责人 2026-12-27 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-27:rfc-021`）。
+- 替代 v3.6.0。Minor 修订，`compatibilityEpoch` 保持 1。
+- 新增 MANIFEST-034（§5.4）：端点的回答由 Runtime 按载荷的规则写，没有值的成员省略，主机和插件的 JSON 配置改变不了它。
+- 改写 MESSAGE-032 第 4 项（§6.7）：缺的成员读成空；读进不能为空的类型时按载荷解不开处理，不读成 0 或 `false`。
+- 新增 DATA-048（§7.3）：工作单元打开期间不等 Brix 之外的服务，插件经 `ExternalHttpCapability` 发出的调用被拒绝。
+- 改正四处：CAP-011 写明 `capabilityId` 是契约类型的完整名；§5.1、§8.3 的示例；DATA-024 第 1 项去掉 `ManyToMany`、`JoinTable`。
+- 附录 A 的 MANIFEST 组加 gate `endpoint-answer-vector-test`，DATA 组加 `external-call-boundary-test`；`BRX-RS-GOVERNANCE-030` 记录裁决；更新 §0.6、附录 A、附录 B 的专项版本。其余正文沿用 v3.6.0。
+- 四份专项同批发布，只改继承的根版本：identity-auth 1.1.3、frontend 1.2.5、super-admin 5.0.3、multi-tenant 5.1.7，见 `CHANGELOG-architecture-specialized.md`。
+- 状态：Architecture Frozen，自 2026-12-27 生效。Architecture Committee、Security、SRE 三个批准角色均由 `jsq` 明确批准（`user-authorization:2026-12-27:runtime-shell-3.7.0-freeze`）；冻结正文 commit 为 `d90edff0d3e4fb2e0886f509a3f5077e23d0adff`，raw bytes SHA-256 为 `239efe1e157fb519acc4edb88ba3aca355379c1b2a27db0eb78ea799d623caf5`，Git blob 为 `10022949808550a5d78d170b15cf015cc755da8d`。v3.6.0 转为 SUPERSEDED，原字节移进 `docs/archived/`。
+
+---
+
 ## v3.6.0（2026-12-12）— 载荷的写法、发布时校验与大小上限，错误类别与按类别回答
 
 - 来源：`docs/rfc/RFC-019-运行壳-载荷的写法、发布时校验与大小上限（Draft）.md`、`docs/rfc/RFC-020-运行壳-错误类别、各自答的状态和命令里的处置（Draft）.md`，负责人 2026-12-11 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-11:rfc-019`、`rfc-020`；RFC-020 起草时定的四处写法照草稿）。
