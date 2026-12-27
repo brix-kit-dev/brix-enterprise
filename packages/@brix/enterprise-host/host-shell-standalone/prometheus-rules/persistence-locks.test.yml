@@ -1,0 +1,47 @@
+# promtool test rules persistence-locks.test.yml
+rule_files:
+  - persistence-locks.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # 2 分钟时第一次锁失败（序列首次出现），30 分钟时又一次。
+      - series: 'brix_persistence_owner_failures_total{owner="sample-orders",code="persistence.lock_timeout",instance="host-a"}'
+        values: '_ _ 1x27 2x40'
+      # 同一个 Owner 的别的失败不在这条规则的范围内。
+      - series: 'brix_persistence_owner_failures_total{owner="sample-shipping",code="persistence.unique_constraint_violation",instance="host-a"}'
+        values: '0+1x70'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: BrixPersistenceLockFailed
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: BrixPersistenceLockFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              instance: host-a
+              owner: sample-orders
+            exp_annotations:
+              summary: "主机 host-a 上，sample-orders 的数据库锁失败"
+              description: "过去 15 分钟里有工作单元因为行锁失败，写入都撤回了：多半是死锁，数据库结束了其中一个。事件和命令会自动重试，连着失败 6 次才停放（另有告警）；任务照它自己声明的重试；端点的调用方收到 409，要再发一次。到这台主机的日志查 40P01，两条语句在数据库的日志里（deadlock detected）。反复出现说明有两段代码按不同的顺序加锁。"
+      - eval_time: 20m
+        alertname: BrixPersistenceLockFailed
+        exp_alerts: []
+      - eval_time: 31m
+        alertname: BrixPersistenceLockFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              category: reliability
+              instance: host-a
+              owner: sample-orders
+            exp_annotations:
+              summary: "主机 host-a 上，sample-orders 的数据库锁失败"
+              description: "过去 15 分钟里有工作单元因为行锁失败，写入都撤回了：多半是死锁，数据库结束了其中一个。事件和命令会自动重试，连着失败 6 次才停放（另有告警）；任务照它自己声明的重试；端点的调用方收到 409，要再发一次。到这台主机的日志查 40P01，两条语句在数据库的日志里（deadlock detected）。反复出现说明有两段代码按不同的顺序加锁。"
+      - eval_time: 60m
+        alertname: BrixPersistenceLockFailed
+        exp_alerts: []

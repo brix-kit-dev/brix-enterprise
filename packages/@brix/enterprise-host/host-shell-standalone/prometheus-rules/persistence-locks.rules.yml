@@ -1,0 +1,39 @@
+# ============================================================
+# Prometheus 告警规则：数据库锁
+# ============================================================
+#
+# 用途：一个 Owner 的工作单元被数据库当作死锁结束时告警（标准链路收尾方案 §11.1 第 43 项，43i）。主机给数据库连接设了
+#       lock_timeout 时，等锁等到那个上限也算；平台没有设，等锁最多等到调用的时限，那时是 persistence.timeout，不在这里。
+#       事件和命令会自动重试，连着失败 6 次才停放（另有告警）；任务照它自己声明的重试；端点的调用方收到 409
+#       persistence.lock_timeout，要由它再发一次。
+# 指标：brix_persistence_owner_failures_total{owner,code}
+#       （Micrometer 计数器 brix.persistence.owner.failures，持久化适配器按 Owner 统计）
+# 标签：owner、code（稳定错误码 persistence.*），取值都是有限集合。一个 Owner 在自己的工作单元里调用了另一个 Owner、
+#       里面的那个失败时，两个都会报。
+#
+# 处理：到这台主机的日志查 40P01（死锁）或 55P03（等锁超时）。端点的失败只有这一行；事件、命令和任务的，还能查到
+#       persistence.lock_timeout。死锁时，数据库自己的日志（deadlock detected）写着是哪两条语句。偶尔一次可能只是碰上，
+#       反复出现说明有两段代码按不同的顺序加锁：让它们按同一个顺序加（网站 Backend Development 的 Row locks 一节）。
+# 前提：Prometheus 抓取 Host 管理端口的 /actuator/prometheus（host-shell:9081）
+# 测试：promtool test rules persistence-locks.test.yml
+# ============================================================
+
+groups:
+  - name: brix-persistence-locks
+    rules:
+      # 任何一次都告警，新出现的序列也不漏掉（与 BrixPlatformAuditPersistenceFailure 相同的写法）。主机重启后 15 分钟内
+      # 又失败、次数和重启前一样多时，会晚报，最多晚 15 分钟。
+      - alert: BrixPersistenceLockFailed
+        expr: |
+          sum by (instance, owner) (increase(brix_persistence_owner_failures_total{code="persistence.lock_timeout"}[15m])) > 0
+          or
+          sum by (instance, owner) (
+            brix_persistence_owner_failures_total{code="persistence.lock_timeout"}
+            unless brix_persistence_owner_failures_total{code="persistence.lock_timeout"} offset 15m
+          ) > 0
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "主机 {{ $labels.instance }} 上，{{ $labels.owner }} 的数据库锁失败"
+          description: "过去 15 分钟里有工作单元因为行锁失败，写入都撤回了：多半是死锁，数据库结束了其中一个。事件和命令会自动重试，连着失败 6 次才停放（另有告警）；任务照它自己声明的重试；端点的调用方收到 409，要再发一次。到这台主机的日志查 40P01，两条语句在数据库的日志里（deadlock detected）。反复出现说明有两段代码按不同的顺序加锁。"
