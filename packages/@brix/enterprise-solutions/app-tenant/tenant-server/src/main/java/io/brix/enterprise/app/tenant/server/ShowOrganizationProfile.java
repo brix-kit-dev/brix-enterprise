@@ -24,6 +24,6 @@ final class ShowOrganizationProfile implements EndpointHandler<OrganizationProfi
 
     @Override
     public CompletionStage<OrganizationProfile> handle(EndpointInvocation<OrganizationProfileRequest> request) {
-        return CompletableFuture.completedFuture(profiles.show(Long.parseLong(request.tenantId().orElseThrow())));
+        return CompletableFuture.completedFuture(profiles.show(Long.parseLong(request.scope().tenantId().orElseThrow())));
     }
 }

@@ -30,6 +30,6 @@ final class ReplaceOrganizationProfile
     @Override
     public CompletionStage<OrganizationProfile> handle(EndpointInvocation<UpdateOrganizationProfileRequest> request) {
         return CompletableFuture.completedFuture(
-            profiles.replace(Long.parseLong(request.tenantId().orElseThrow()), request.body()));
+            profiles.replace(Long.parseLong(request.scope().tenantId().orElseThrow()), request.body()));
     }
 }
