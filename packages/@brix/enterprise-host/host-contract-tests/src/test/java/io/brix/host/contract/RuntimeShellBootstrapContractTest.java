@@ -460,10 +460,5 @@ class RuntimeShellBootstrapContractTest {
         public Principal getCurrentPrincipal() {
             return () -> "runtime-shell-contract";
         }
-
-        @Override
-        public boolean hasPermission(String permission) {
-            return permission != null && !permission.isBlank();
-        }
     }
 }

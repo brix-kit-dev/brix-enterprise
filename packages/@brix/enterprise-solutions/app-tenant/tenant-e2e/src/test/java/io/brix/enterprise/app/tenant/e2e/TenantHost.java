@@ -63,11 +63,6 @@ class TenantHost {
         }
 
         @Override
-        public boolean hasPermission(String permission) {
-            return false;
-        }
-
-        @Override
         public String getTenantId() {
             Caller caller = caller();
             return caller == null ? null : caller.getTenantId();
