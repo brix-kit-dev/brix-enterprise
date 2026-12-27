@@ -93,9 +93,8 @@ public final class OrganizationProfiles {
             return persistence.unitOfWork().required(() -> write(tenantId, contact, request));
         } catch (PersistenceCapabilityException refused) {
             throw switch (refused.code()) {
-                // Without its cause: the adapter answers with a persistence failure it finds among the causes.
                 case OPTIMISTIC_LOCK_CONFLICT, UNIQUE_CONSTRAINT_VIOLATION ->
-                    new AppTenantException(AppTenantException.Code.PROFILE_CHANGED);
+                    new AppTenantException(AppTenantException.Code.PROFILE_CHANGED, refused);
                 default -> refused;
             };
         }

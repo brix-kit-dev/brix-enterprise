@@ -5,7 +5,7 @@
 # 用途：一个 Owner 的工作单元被数据库当作死锁结束时告警（标准链路收尾方案 §11.1 第 43 项，43i）。主机给数据库连接设了
 #       lock_timeout 时，等锁等到那个上限也算；平台没有设，等锁最多等到调用的时限，那时是 persistence.timeout，不在这里。
 #       事件和命令会自动重试，连着失败 6 次才停放（另有告警）；任务照它自己声明的重试；端点的调用方收到 409
-#       persistence.lock_timeout，要由它再发一次。
+#       persistence.lock_timeout（插件接住它、换成自己的错误时，收到插件的码），要由它再发一次。
 # 指标：brix_persistence_owner_failures_total{owner,code}
 #       （Micrometer 计数器 brix.persistence.owner.failures，持久化适配器按 Owner 统计）
 # 标签：owner、code（稳定错误码 persistence.*），取值都是有限集合。一个 Owner 在自己的工作单元里调用了另一个 Owner、

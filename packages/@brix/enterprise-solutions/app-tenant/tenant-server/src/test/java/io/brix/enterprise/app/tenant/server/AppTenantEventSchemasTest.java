@@ -27,7 +27,7 @@ class AppTenantEventSchemasTest {
             AppTenantEvents.ORGANIZATION_PROFILE_CHANGED, new OrganizationProfileChangedPayload(42L, 1001L, 1L)));
     }
 
-    /** The runtime reads a missing member as null, or as 0 into a primitive: 0 would become the tenant's contact. */
+    /** The runtime reads a missing member as null, and nobody may become the tenant's contact. */
     @Test
     void anAcceptanceWithoutItsTenantOrMemberIsRefused() {
         assertEquals(new FirstOwnerAccepted(42L, 1001L), MessagePayloads.read(

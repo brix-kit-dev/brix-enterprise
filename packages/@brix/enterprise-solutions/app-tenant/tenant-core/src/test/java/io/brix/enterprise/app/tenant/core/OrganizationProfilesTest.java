@@ -1,6 +1,7 @@
 package io.brix.enterprise.app.tenant.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.reflect.Field;
@@ -109,7 +110,10 @@ class OrganizationProfilesTest {
     @Test
     void anUpdateThatLostToOneMadeAtTheSameTimeIsToldThatTheProfileChanged() {
         refusal = PersistenceCapabilityException.Code.UNIQUE_CONSTRAINT_VIOLATION;
-        assertRefused(AppTenantException.Code.PROFILE_CHANGED, new UpdateOrganizationProfileRequest("1001", "", 0L));
+        AppTenantException lost =
+            assertRefused(AppTenantException.Code.PROFILE_CHANGED, new UpdateOrganizationProfileRequest("1001", "", 0L));
+        // The platform looks there for what the database did.
+        assertEquals(refusal, assertInstanceOf(PersistenceCapabilityException.class, lost.getCause()).code());
 
         refusal = null;
         profiles.open(new FirstOwnerAccepted(TENANT, OWNER));
@@ -138,9 +142,10 @@ class OrganizationProfilesTest {
         assertEquals(List.of(), published);
     }
 
-    private void assertRefused(AppTenantException.Code code, UpdateOrganizationProfileRequest request) {
+    private AppTenantException assertRefused(AppTenantException.Code code, UpdateOrganizationProfileRequest request) {
         AppTenantException refused = assertThrows(AppTenantException.class, () -> profiles.replace(TENANT, request));
         assertEquals(code, refused.errorCode());
+        return refused;
     }
 
     private PersistenceCapability persistence() {

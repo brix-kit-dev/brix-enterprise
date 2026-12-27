@@ -43,6 +43,11 @@ public final class AppTenantException extends BrixException {
     }
 
     AppTenantException(Code code) {
-        super(code, Map.of(), null);
+        this(code, null);
+    }
+
+    /** {@code cause} is what failed underneath: the platform looks there for what the database did. */
+    AppTenantException(Code code, Throwable cause) {
+        super(code, Map.of(), cause);
     }
 }
