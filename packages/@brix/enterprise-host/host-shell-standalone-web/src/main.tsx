@@ -27,7 +27,7 @@ function renderStartupError(): void {
   panel.style.width = 'min(420px, 100%)';
 
   const title = document.createElement('h1');
-  title.textContent = 'Application startup failed';
+  title.textContent = '暂时打不开';
   title.style.color = '#991b1b';
   title.style.fontSize = '18px';
   title.style.fontWeight = '700';
@@ -35,14 +35,27 @@ function renderStartupError(): void {
   title.style.margin = '0 0 8px';
 
   const message = document.createElement('p');
-  message.textContent = 'Refresh the page. If the problem persists, contact technical support.';
+  message.textContent = '请稍后再试。如果一直打不开，请联系管理员。';
   message.style.color = '#4b5563';
   message.style.fontSize = '14px';
   message.style.letterSpacing = '0';
   message.style.lineHeight = '1.5';
-  message.style.margin = '0';
+  message.style.margin = '0 0 16px';
 
-  panel.append(title, message);
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = '重试';
+  retry.style.background = '#ffffff';
+  retry.style.border = '1px solid #6b7280';
+  retry.style.borderRadius = '6px';
+  retry.style.color = '#111827';
+  retry.style.cursor = 'pointer';
+  retry.style.font = 'inherit';
+  retry.style.fontSize = '14px';
+  retry.style.padding = '6px 16px';
+  retry.addEventListener('click', () => window.location.reload());
+
+  panel.append(title, message, retry);
   shell.append(panel);
   root.replaceChildren(shell);
 }
@@ -50,6 +63,7 @@ function renderStartupError(): void {
 initializeDefaultShareScope()
   .then(() => import('./bootstrap'))
   .then(({ bootstrap }) => bootstrap())
-  .catch(() => {
+  .catch((error: unknown) => {
+    console.error('The console did not start', error);
     renderStartupError();
   });

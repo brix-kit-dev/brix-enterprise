@@ -53,7 +53,8 @@
       "@brix-sdk/shared-runtime-web": "link:../brix/packages/@brix/shared-runtime/shared-runtime-web",
       "@brix-sdk/runtime-sdk-react": "link:../brix/packages/@brix/runtime-sdk/runtime-sdk-react",
       "@brix-sdk/runtime-sdk-api-web": "link:../brix/packages/@brix/runtime-sdk/runtime-sdk-api-web",
-      "@brix-sdk/platform-tenant-web": "link:../brix/packages/@brix/platform-commons/packages/client/platform-tenant-web"
+      "@brix-sdk/platform-tenant-web": "link:../brix/packages/@brix/platform-commons/packages/client/platform-tenant-web",
+      "esbuild": "0.28.0"
     }
   },
   "engines": {

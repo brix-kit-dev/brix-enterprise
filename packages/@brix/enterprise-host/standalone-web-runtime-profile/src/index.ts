@@ -24,8 +24,10 @@ import {
 } from '@brix-sdk/runtime-sdk-api-web';
 import { AuthCapabilityImpl } from '@brix-sdk/platform-auth-web/AuthCapabilityImpl';
 import {
+  BffError,
   createBffSessionAuthState,
   type BffSessionAuthState,
+  type BffSessionAuthStateOptions,
 } from '@brix-sdk/platform-auth-web/BffSessionAuthState';
 import { createBffTenantCapability } from '@brix-sdk/platform-auth-web/BffTenantCapability';
 import { I18nCapabilityImpl } from '@brix-sdk/platform-i18n-web';
@@ -51,6 +53,29 @@ export interface StandaloneWebRuntimeProfileOptions {
    * bearer token; the browser holds no token (frontend BRX-FE-AUTH-002/003).
    */
   readonly bffSession?: BffSessionAuthState;
+}
+
+/** A console that runs behind the BFF: that of a tenant's staff, or that of the platform's administrators. */
+export type BffConsole = 'tenant' | 'platform';
+
+/** Each console has a session and a login of its own (identity-auth BRX-IA-FLOW-005). */
+const BFF_SESSIONS: Readonly<Record<BffConsole, BffSessionAuthStateOptions>> = {
+  tenant: {},
+  platform: {
+    sessionUrl: '/bff/platform/session',
+    loginUrl: '/bff/platform/login',
+    logoutUrl: '/bff/platform/logout',
+  },
+};
+
+/** The pages of the old platform login (EX-2026-002). */
+const OLD_PLATFORM_LOGIN_PAGES = ['/platform/login', '/platform/setup', '/platform/bootstrap'];
+
+/** What the HTTP capability throws; the pages show its message, which is "HTTP 503: " and the like. */
+interface FailedCall {
+  message: string;
+  readonly status?: number;
+  readonly response?: { readonly errorCode?: string } | null;
 }
 
 interface BrowserAuthStorage {
@@ -80,11 +105,38 @@ interface StoredAuthSession {
 
 const AUTH_SESSION_STORAGE_KEY = 'brix:standalone-web-runtime:auth-session:v1';
 
+/** The console that a page belongs to. */
+export function consoleOf(pathname: string): BffConsole {
+  return isAtOrBelow(asRouted(pathname), '/tenant') ? 'tenant' : 'platform';
+}
+
+/**
+ * Whether a page load starts in the old platform console, which keeps its token in the browser (EX-2026-002). Its
+ * login and setup pages do, and so does every platform page for whoever has signed in there, until that session ends.
+ */
+export function startsInOldPlatformConsole(pathname: string): boolean {
+  return OLD_PLATFORM_LOGIN_PAGES.some(page => isAtOrBelow(asRouted(pathname), page))
+    || (consoleOf(pathname) === 'platform' && readStoredAuthSession(getBrowserAuthStorage()) !== null);
+}
+
+/** The path as the router compares it: decoded, in upper or lower case alike. */
+function asRouted(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname).toLowerCase();
+  } catch {
+    return pathname.toLowerCase();
+  }
+}
+
+function isAtOrBelow(pathname: string, page: string): boolean {
+  return pathname === page || pathname.startsWith(`${page}/`);
+}
+
 export function createStandaloneWebRuntimeCapabilityBindings(
   options: StandaloneWebRuntimeProfileOptions = {},
 ): readonly FrontendHostCapabilityBinding[] {
   const bffSession = options.bffSession;
-  // Installed tokens remain only for the exempted legacy platform console (EX-2026-002).
+  // Installed tokens remain only for the exempted old platform console (EX-2026-002).
   const auth = new AuthCapabilityImpl(bffSession ?? createStandaloneAuthState());
   const http = createHttpCapability({
     baseURL: normalizeApiBaseUrl(options.apiBaseUrl),
@@ -101,8 +153,14 @@ export function createStandaloneWebRuntimeCapabilityBindings(
     http.addResponseInterceptor({
       onResponse: response => response,
       onResponseError: error => {
-        if ((error as { status?: number } | null)?.status === 401) {
+        const failure = error as FailedCall | null;
+        if (failure?.status === 401) {
           bffSession.redirectToLogin(window.location.pathname + window.location.search);
+        } else if (failure?.status === 503) {
+          failure.message = '暂时不可用，请稍后再试。';
+        } else if (failure?.status === 403 && failure.response?.errorCode === 'BFF_CSRF_REJECTED') {
+          // Refused before anything was done: this page has the CSRF token of a session that is over.
+          failure.message = '登录已经换过，这次的改动没有保存。请刷新页面再试。';
         }
         throw error;
       },
@@ -130,17 +188,7 @@ export function createStandaloneWebRuntimeCapabilityBindings(
     designTokenResolver: new NativeDesignTokenResolver(),
   });
 
-  // The staff console's tenant context and switching come from its BFF session (T-26).
-  const tenantBindings: FrontendHostCapabilityBinding[] = bffSession
-    ? [{
-        capabilityId: 'tenant',
-        capabilityType: TenantCapabilityType,
-        provider: { provide: () => createBffTenantCapability(bffSession) },
-      }]
-    : [];
-
   return [
-    ...tenantBindings,
     {
       capabilityId: 'auth',
       capabilityType: AuthCapabilityType,
@@ -181,17 +229,46 @@ export function createStandaloneWebRuntimeCapabilityBindings(
 
 /**
  * Bindings for a console that runs behind the BFF (root BRX-RS-SECURITY-012). The BFF session is
- * read before the Runtime starts, so the console starts with its Actor context or with none; the
- * Host never holds the session itself and starts a login through the Auth capability.
+ * read before the Runtime starts, so the console starts with its context or with none; the
+ * Host never holds the session itself and starts a login through the Auth capability. When the
+ * BFF does not say whether there is a session, the console does not start: a login could not work either.
  */
 export async function createStandaloneWebBffRuntimeCapabilityBindings(
+  which: BffConsole,
   options: Omit<StandaloneWebRuntimeProfileOptions, 'bffSession'> = {},
 ): Promise<readonly FrontendHostCapabilityBinding[]> {
-  const bffSession = createBffSessionAuthState();
+  const bffSession = createBffSessionAuthState(BFF_SESSIONS[which]);
   await bffSession.load();
-  return createStandaloneWebRuntimeCapabilityBindings({ ...options, bffSession });
+  const bindings = createStandaloneWebRuntimeCapabilityBindings({ ...options, bffSession });
+  // The staff console's tenant context and switching come from its session (T-26); administrators are in no tenant.
+  return which === 'platform' ? bindings : [
+    {
+      capabilityId: 'tenant',
+      capabilityType: TenantCapabilityType,
+      provider: { provide: () => createBffTenantCapability(bffSession) },
+    },
+    ...bindings,
+  ];
 }
 
+/**
+ * Ends the platform's session of the new login, and a login there that has not opened one yet. Whoever signs out of
+ * the old console leaves nobody signed in in this browser (identity-auth BRX-IA-SESSION-005).
+ */
+async function signOutOfTheNewLogin(): Promise<void> {
+  const session = createBffSessionAuthState(BFF_SESSIONS.platform);
+  try {
+    await session.load();
+  } catch (error) {
+    if (error instanceof BffError && error.status === 404) {
+      return; // A host without the identity provider has no new login.
+    }
+    throw error;
+  }
+  await session.logout?.();
+}
+
+/** The session of the old platform console, whose token the browser holds (EX-2026-002). */
 function createStandaloneAuthState(): AuthCapabilityConfig {
   const storage = getBrowserAuthStorage();
   const restoredSession = readStoredAuthSession(storage);
@@ -265,18 +342,22 @@ function createStandaloneAuthState(): AuthCapabilityConfig {
       };
     },
     logout: async (): Promise<void> => {
-      refreshToken = null;
-      clearStoredAuthSession(storage);
-      publish({
-        ...state,
-        user: null,
-        token: null,
-        tenant: null,
-        dataScopes: [],
-        loading: false,
-        activeContext: null,
-        sessionState: 'anonymous',
-      }, 'logout');
+      try {
+        await signOutOfTheNewLogin();
+      } finally {
+        refreshToken = null;
+        clearStoredAuthSession(storage);
+        publish({
+          ...state,
+          user: null,
+          token: null,
+          tenant: null,
+          dataScopes: [],
+          loading: false,
+          activeContext: null,
+          sessionState: 'anonymous',
+        }, 'logout');
+      }
     },
   };
 }
