@@ -86,6 +86,12 @@ public class ArchitectureTest {
             "setup-base-url: ${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/setup}"));
     }
 
+    @Test
+    void platformAdministratorsSetupLinksOpenTheHostedPageOfTheirOwnConsole() throws IOException {
+        assertTrue(resourceText("application.yml").contains("    platform-admin-setup:\n"
+            + "      setup-base-url: ${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/platform/setup\n"));
+    }
+
     private static String resourceText(String name) throws IOException {
         try (InputStream input = ArchitectureTest.class.getClassLoader().getResourceAsStream(name)) {
             if (input == null) {

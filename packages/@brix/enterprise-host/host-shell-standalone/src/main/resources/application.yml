@@ -241,6 +241,9 @@ brix:
   identity:
     first-owner-invitee-setup:
       setup-base-url: ${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/setup}
+    # Setup links of platform administrators open the hosted page of their own console (BRX-IA-FLOW-005).
+    platform-admin-setup:
+      setup-base-url: ${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/platform/setup
   tenant:
     first-owner-invitation:
       invite-base-url: ${BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL:${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/invitation}
