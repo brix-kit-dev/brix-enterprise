@@ -1,7 +1,7 @@
 # RFC-014：平台权限目录只有一个来源（Draft）
 
 > **文档类型**：RFC（super-admin Minor 修订的提案；不修订根蓝图和其他专项）
-> **状态**：Draft。2026-11-19 负责人按推荐批准[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md) §10.100 的 D156～D161，本 RFC 按 D161 起草。正式审批（architecture-committee、security、SRE）随 super-admin 下一版（方案 §11.1 待办"下次出 super-admin 新版本时"）。批准前**不指导施工**；施工依据仍是 ACTIVE 的 super-admin 专项，单向门队列第 18 项按 5.0.0 现有条款施工（§3）
+> **状态**：已批准（2026-12-29，architecture-committee、security、SRE，随 [RFC-022](RFC-022-运行壳-平台控制台看消息（Draft）.md) 一起，决定记录 `user-authorization:2026-12-29:rfc-022`）。**还没有发布**：§2 的五处和 RFC-022 同批并入超管 5.2.0，本文写的 5.1.0 已经给了 RFC-023。2026-11-19 负责人按推荐批准[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md) §10.100 的 D156～D161，本 RFC 按 D161 起草。发布以前**不指导施工**；施工依据仍是 ACTIVE 的 super-admin 专项，单向门队列第 18 项按 5.0.0 现有条款施工（§3）
 > **起草日期**：2026-11-19
 > **依据基线**：runtime-shell 3.4.0（ACTIVE 根蓝图）；super-admin 5.0.0（ACTIVE，`rebaseRequired=true`）、identity-auth 1.1.0、frontend 1.2.2、multi-tenant 5.1.4（ACTIVE）
 > **来源**：标准链路收尾方案 §10.46 第 6 项、§10.47 第 6 项、§10.100（D156～D161）、§11.1 单向门队列第 18 项；[RFC-003](RFC-003-多租户-租户最小RBAC授权模型（Draft）.md) Q8
@@ -130,6 +130,8 @@ super-admin 5.0.0：
 
 | 角色 | 记录 | 批准时间 |
 |---|---|---|
-| architecture-committee | 待批准 | — |
-| security | 待批准 | — |
-| sre | 待批准 | — |
+| architecture-committee | `user-authorization:2026-12-29:rfc-022:architecture-committee` | `2026-12-29T07:30:07+09:00` |
+| security | `user-authorization:2026-12-29:rfc-022:security` | `2026-12-29T07:30:07+09:00` |
+| sre | `user-authorization:2026-12-29:rfc-022:sre` | `2026-12-29T07:30:07+09:00` |
+
+批准人：`jsq`。随 RFC-022 批准，原话和当时看到的是什么，写在 RFC-022 §10。
