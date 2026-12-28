@@ -1,5 +1,47 @@
 # Specialized Architecture Changelog
 
+## 2026-12-28
+
+### Identity Auth 1.2.0 Architecture Frozen
+
+- Supersession target: `identity-auth-1.1.3`.
+- Minor revision (runtime-shell §12.2, RFC-023 §2): platform administrators sign in and recover with passkeys only, without a password or TOTP; recovery codes, a reset by another administrator and an operator's setup link all send the one-time setup link to the registered mailbox. The inherited root stays 3.7.0. Compatibility epoch remains `1`.
+- Red lines are unchanged; appendix G records the changes. `rebaseRequired` stays `false`.
+- Decision background: RFC-023, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-28:rfc-023`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-28:identity-auth-1.2.0-freeze`.
+- Locked at commit `6f2bcb0890e5619faff1a572c49e837a78fa2bf6`, SHA-256 `7d83ef45d47f66832110cdca0915ed0ffe4c99f787b12578090a2e05ea7f3458`, Git blob `7790e35d3773df512fa490c18541b5a723c8c181`, effective 2026-12-28.
+- Registered as the unique ACTIVE identity-auth blueprint; identity-auth 1.1.3 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Frontend 1.2.6 Architecture Frozen
+
+- Supersession target: `frontend-1.2.5`.
+- Patch revision (runtime-shell §12.2): the identity-auth link of the head points at 1.2.0 (RFC-009 §3, RFC-023 §6). The inherited root stays 3.7.0. Compatibility epoch remains `1`.
+- Rules and red lines are unchanged; §9 records the change. `rebaseRequired` stays `false`.
+- Decision background: RFC-023, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-28:rfc-023`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-28:frontend-1.2.6-freeze`.
+- Locked at commit `6f2bcb0890e5619faff1a572c49e837a78fa2bf6`, SHA-256 `9b1a508c30153bf783953f5f77169eee6e8f52714bdb436e8ffd4e5c66e6db39`, Git blob `f5c2a6e368a2c9c4db32a1e0c9ae46fe2040ecc6`, effective 2026-12-28.
+- Registered as the unique ACTIVE frontend blueprint; frontend 1.2.5 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Multi Tenant 5.1.8 Architecture Frozen
+
+- Supersession target: `multi-tenant-5.1.7`.
+- Patch revision (runtime-shell §12.2): §6.1 registers two more global tables, `sys_platform_passkey` and `sys_platform_recovery_code` (RFC-023 §3.1); the identity-auth link of the head points at 1.2.0 (RFC-009 §3). The inherited root stays 3.7.0. Compatibility epoch remains `3`.
+- DDL, red lines T-1 to T-30, token structure, the permission catalog and default grants, and the §6.4 cross-tenant register are unchanged; appendix M records the change. `rebaseRequired` stays `true`.
+- Decision background: RFC-023, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-28:rfc-023`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-28:multi-tenant-5.1.8-freeze`.
+- Locked at commit `6f2bcb0890e5619faff1a572c49e837a78fa2bf6`, SHA-256 `004588acaabb7b1fa00f786f44cba60372d7c865d1375188ccfa4a5caccb82d8`, Git blob `8457826bf6928be9f3cb1c8371b6c7128c3c5061`, effective 2026-12-28.
+- Registered as the unique ACTIVE multi-tenant blueprint; multi-tenant 5.1.7 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Super Admin 5.1.0 Architecture Frozen
+
+- Supersession target: `super-admin-5.0.3`.
+- Minor revision (runtime-shell §12.2, RFC-023 §3): platform administrators have no password and no TOTP; a reset ends the platform's credentials and sessions only; re-authentication (`BRX-SA-AUTH-007`) covers cross-tenant writes; two tables hold the passkeys and the hashes of the recovery codes. The identity-auth links point at 1.2.0 and the §18 frontend link at 1.2.6 (RFC-009 §3). The inherited root stays 3.7.0. Compatibility epoch remains `4`.
+- Red lines are unchanged; §18.0f records the changes. RFC-014 comes with RFC-022. `rebaseRequired` stays `true`.
+- Decision background: RFC-023, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-28:rfc-023`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-28:super-admin-5.1.0-freeze`.
+- Locked at commit `6f2bcb0890e5619faff1a572c49e837a78fa2bf6`, SHA-256 `d892d5f0e2d82b8a4b96e39d112a2d88c7f246279c0afd64d63de987065102dd`, Git blob `d9196399ee323aad013c3a1d3346dc07b263face`, effective 2026-12-28.
+- Registered as the unique ACTIVE super-admin blueprint; super-admin 5.0.3 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
 ## 2026-12-27
 
 ### Identity Auth 1.1.3 Architecture Frozen
