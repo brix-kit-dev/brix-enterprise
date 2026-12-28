@@ -272,7 +272,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus,outbox,events
+        include: health,info,metrics,prometheus,outbox,events,platformsetup
   endpoint:
     # 停放消息：GET /actuator/outbox 列出，POST /actuator/outbox/{eventId} 重放，DELETE 丢弃；
     # 已发布的消息在保留期内 POST /actuator/outbox/{eventId}/republish 重发（P4 §3、Kafka 设计方案 D33、D34）。
@@ -284,6 +284,10 @@ management:
     # POST /actuator/events/{subscription} 重放这个订阅的全部，DELETE /actuator/events/{subscription}/{eventId} 丢弃
     # （Kafka 设计方案 D20、D33）；同样要钥匙和原因并写平台审计。传输是 kafka 时才有内容；只在管理端口。
     events:
+      access: unrestricted
+    # 平台超管的设置链接：POST /actuator/platformsetup 给一位超管寄新的设置链接（身份认证 BRX-IA-RECOVERY-001）。
+    # 要运维人员自己的钥匙、理由和确认本人的办法，先写平台审计再寄；答复里没有链接。只在管理端口。
+    platformsetup:
       access: unrestricted
     health:
       show-details: always
