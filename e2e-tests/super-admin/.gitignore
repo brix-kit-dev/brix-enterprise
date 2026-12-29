@@ -1,5 +1,5 @@
-# Auth state captured by Playwright fixtures
-.auth/
+# Keys, sessions and the host's log of the stack that scripts/stack.sh has started
+.stack/
 
 # Playwright artefacts
 playwright-report/

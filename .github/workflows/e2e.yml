@@ -1,18 +1,15 @@
 # ============================================================================
 # E2E — Super-admin Playwright Suite
-# ============================================================================
 #
-# Phase 3 / C-5 — runs the super-admin journey against a real backend stack
-# (Postgres + Redis + Spring Boot host) on every push to main and on a
-# nightly schedule.
+# Runs e2e-tests/super-admin against a new installation: the standalone host as it is delivered, with Postgres, Redis,
+# Kafka and a mail server beside it. The suite's own scripts/stack.sh starts them, here as on a developer's machine.
 #
-# IMPORTANT: per Phase 3 §5.2 this workflow is intentionally NOT triggered
-# on pull requests — the Java host warm-up is too slow to gate every PR.
-# Selector failures are reported as artefacts on main pushes, while nightly
-# scheduled runs are blocking now that the UI has migrated to the
-# `data-testid` convention.
+# Trigger: every push to main that touches the hosts, app-tenant, the suite or what they are built with, every night (brix
+# may have changed), and by hand. Each run goes on to its end, and one failed test fails it. Pull requests do not run it.
 #
-# @see docs-dev/前端稳定性改造计划-v1.0.md §5.2
+# brix's Maven artifacts are not published anywhere, so the job checks brix out next to this repository, at the tip of its
+# main branch, as code-coverage.yml does. The host needs the hosted login pages in its jar: they are built before brix's
+# Maven install, which fails without them.
 # ============================================================================
 
 name: E2E (Super-admin)
@@ -22,80 +19,53 @@ on:
     branches: [main]
     paths:
       - 'packages/@brix/enterprise-host/**'
+      - 'packages/@brix/enterprise-solutions/pom.xml'
       - 'packages/@brix/enterprise-solutions/app-tenant/**'
       - 'e2e-tests/super-admin/**'
+      - 'pom.xml'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
       - '.github/workflows/e2e.yml'
   schedule:
     # Nightly at 02:00 UTC.
     - cron: '0 2 * * *'
   workflow_dispatch: {}
 
-concurrency:
-  group: e2e-super-admin-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   super-admin:
     name: Playwright (Super-admin)
-    runs-on: ubuntu-latest
+    # Named, because Playwright has browsers for certain releases of Ubuntu only: ubuntu-latest moved on without them.
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-
-    services:
-      # ------------------------------------------------------------------
-      # Postgres — mirrors docker-compose.yml in the suite, but uses the
-      # standard 5432 port because GitHub services do not expose port maps
-      # the same way.  Backend env vars below point at this hostname.
-      # ------------------------------------------------------------------
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_DB: brix_platform
-          POSTGRES_USER: brix
-          POSTGRES_PASSWORD: brix_local_e2e
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U brix -d brix_platform"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 12
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 12
-
-    env:
-      # Backend connection.
-      DB_HOST: localhost
-      DB_PORT: '5432'
-      DB_NAME: brix_platform
-      DB_USERNAME: brix
-      DB_PASSWORD: brix_local_e2e
-      REDIS_HOST: localhost
-      REDIS_PORT: '6379'
-      SPRING_PROFILES_ACTIVE: standalone
-      # Bootstrap super-admin — secret in CI, must NOT be hard-coded.
-      BRIX_BOOTSTRAP_PASSWORD: ${{ secrets.BRIX_BOOTSTRAP_PASSWORD || 'CIBootstrap!ChangeMe123' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: brix-enterprise
 
-      # ----- JDK + Maven -----
-      - name: Setup JDK 21
+      - name: Checkout brix (main)
+        uses: actions/checkout@v4
+        with:
+          repository: brix-kit-dev/brix
+          ref: main
+          path: brix
+
+      - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
+          distribution: temurin
+          java-version: 17
+          cache: maven
+          cache-dependency-path: |
+            brix/**/pom.xml
+            brix-enterprise/**/pom.xml
 
-      # ----- Node + pnpm -----
       - name: Setup pnpm
         uses: pnpm/action-setup@v2
         with:
@@ -106,79 +76,53 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
+          cache-dependency-path: |
+            brix/pnpm-lock.yaml
+            brix-enterprise/pnpm-lock.yaml
 
-      - name: Install JS dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright browsers
-        run: pnpm --filter @brix/super-admin-e2e exec playwright install --with-deps chromium
-
-      # ----- Build & start the Spring Boot host -----
-      - name: Build Maven artefacts
-        run: mvn -B -DskipTests -pl packages/@brix/enterprise-host/host-shell-standalone -am package
-
-      - name: Start Spring Boot host
+      - name: Build brix's web packages and the hosted login pages
+        working-directory: brix
         run: |
-          nohup mvn -B -pl packages/@brix/enterprise-host/host-shell-standalone spring-boot:run \
-            > host.log 2>&1 &
-          echo "HOST_PID=$!" >> $GITHUB_ENV
+          echo "brix main at $(git rev-parse HEAD)"
+          pnpm install --frozen-lockfile
+          node scripts/build-type-dependencies.mjs
+          pnpm --filter @brix-sdk/platform-hosted-login-web --fail-if-no-match run build
+        env:
+          CI: true
 
-      - name: Wait for backend (health on the management port :9081)
+      - name: Install brix without tests
+        working-directory: brix
+        run: mvn -B -ntp install -DskipTests -Dmaven.javadoc.skip=true -Dbrix.requireHostedLoginUi
+
+      - name: Build the host
+        working-directory: brix-enterprise
+        run: mvn -B -ntp package -DskipTests -pl packages/@brix/enterprise-host/host-shell-standalone -am
+
+      - name: Install the suite and its browser
+        working-directory: brix-enterprise
         run: |
-          for i in $(seq 1 60); do
-            if curl -fsS http://localhost:9081/actuator/health >/dev/null 2>&1; then
-              echo "Backend is healthy."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "Backend did not become healthy within 5 minutes."
-          tail -n 200 host.log || true
-          exit 1
+          pnpm install --frozen-lockfile
+          pnpm --filter @brix/super-admin-e2e --fail-if-no-match run install-browsers
 
-      # ----- Run Playwright suite -----
-      - name: Run Playwright suite
-        id: playwright
-        continue-on-error: ${{ github.event_name != 'schedule' }}
-        run: pnpm --filter @brix/super-admin-e2e run test
+      - name: Start a new installation
+        working-directory: brix-enterprise
+        run: pnpm --filter @brix/super-admin-e2e --fail-if-no-match run stack:up
+
+      - name: Run the Playwright suite
+        working-directory: brix-enterprise
+        run: pnpm --filter @brix/super-admin-e2e --fail-if-no-match run test
         env:
           CI: 'true'
 
-      - name: Upload Playwright report
+      # The accounts and keys in these files end with the runner.
+      - name: Upload the report and the host's log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
-          path: e2e-tests/super-admin/playwright-report/
+          name: super-admin-e2e
+          path: |
+            brix-enterprise/e2e-tests/super-admin/playwright-report/
+            brix-enterprise/e2e-tests/super-admin/.stack/host.log
+          include-hidden-files: true
           retention-days: 14
           if-no-files-found: ignore
-
-      - name: Upload backend log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-host-log
-          path: host.log
-          retention-days: 7
-          if-no-files-found: ignore
-
-      - name: Stop Spring Boot host
-        if: always()
-        run: |
-          if [ -n "${HOST_PID:-}" ]; then
-            kill "${HOST_PID}" 2>/dev/null || true
-          fi
-
-      # Surface the Playwright outcome. Scheduled nightly runs fail at the
-      # Playwright step itself; push/workflow_dispatch runs remain advisory.
-      - name: Report outcome
-        if: always()
-        run: |
-          echo "Playwright outcome: ${{ steps.playwright.outcome }}"
-          if [ "${{ steps.playwright.outcome }}" != "success" ]; then
-            if [ "${{ github.event_name }}" = "schedule" ]; then
-              echo "::error::Super-admin nightly E2E suite failed — see playwright-report artifact."
-            else
-              echo "::warning::Super-admin E2E suite reported failures — see playwright-report artifact."
-            fi
-          fi

@@ -5,104 +5,73 @@
  * This software requires a valid Brix Enterprise license.
  */
 
-/**
- * Centralised wire-format constants for the super-admin E2E suite.
- *
- * <p>Phase 3 architectural red-line: NO test file is allowed to embed
- * a magic URL, port number, route, or event name.  Every such value
- * lives here and is consumed by name.</p>
- */
+/** Every port, address, route, selector and file name of the suite: no test holds one of its own. */
+import path from 'node:path';
 
-/** TCP ports for the local backend stack. */
+const port = (variable: string, usual: number): number => Number(process.env[variable] ?? usual);
+
+/** As in scripts/stack.sh and docker-compose.yml. */
 export const PORTS = {
-  /** host-shell-standalone Spring Boot listener. */
-  BACKEND: 8081,
-  /** host-shell-standalone-web rspack dev-server. */
-  FRONTEND: 3001,
-  /** Containerised Postgres exposed by docker-compose.yml. */
-  POSTGRES: 55432,
-  /** Containerised Redis exposed by docker-compose.yml. */
-  REDIS: 56379,
+  BACKEND: port('BACKEND_PORT', 8081),
+  MANAGEMENT: port('MANAGEMENT_PORT', 9081),
+  FRONTEND: port('FRONTEND_PORT', 3001),
+  MAILPIT: 58025,
 } as const;
 
-/** Frontend base URL — derived from {@link PORTS.FRONTEND}. */
+/** The console and the hosted pages. A passkey is bound to this name, so the browser must not use 127.0.0.1. */
 export const BASE_URL = `http://localhost:${PORTS.FRONTEND}`;
+/** The host trusts this address as a proxy, so it learns where a browser is behind the dev server. */
+export const BACKEND_URL = `http://127.0.0.1:${PORTS.BACKEND}`;
+export const BOOTSTRAP_STATUS_URL = `${BACKEND_URL}/api/platform/bootstrap/status`;
+export const PLATFORM_SETUP_URL = `http://127.0.0.1:${PORTS.MANAGEMENT}/actuator/platformsetup`;
+export const MAILPIT_URL = `http://127.0.0.1:${PORTS.MAILPIT}/api/v1`;
 
-/** Backend base URL — derived from {@link PORTS.BACKEND}. */
-export const BACKEND_URL = `http://localhost:${PORTS.BACKEND}`;
+/** The files of one stack. `stack.sh up` makes the first two, the tests the others, and `stack.sh down` removes all. */
+const STACK = path.join(__dirname, '..', '.stack');
+export const FILES = {
+  SETUP_CODE: path.join(STACK, 'setup-code'),
+  OPERATOR_KEY: path.join(STACK, 'operator-key'),
+  PASSKEY: path.join(STACK, 'passkey.json'),
+  SESSION: path.join(STACK, 'session.json'),
+} as const;
 
-/**
- * Frontend routes covered by the suite.  Mirrors the route table owned by
- * host-shell-standalone-web.
- */
+/** Whose key stack.sh makes. */
+export const OPERATOR = 'e2e';
+
 export const ROUTES = {
-  PLATFORM_LOGIN: '/platform/login',
-  PLATFORM_DASHBOARD: '/platform',
-  TENANTS_LIST: '/admin/tenants',
-  TENANT_CREATE: '/admin/tenants/create',
-  TENANT_MEMBERS: (tenantId: string) => `/admin/tenants/${tenantId}/members`,
+  CONSOLE: '/platform',
+  BOOTSTRAP: '/platform/bootstrap',
+  TENANTS: '/platform/tenants',
+  PLATFORM_LOGIN: '/auth/platform/login',
+  PLATFORM_SETUP: '/auth/platform/setup',
+  STAFF_SETUP: '/auth/setup',
 } as const;
 
-/** Stable data-testid selectors covered by the Phase 3 suite. */
+/** The console's test ids. */
 export const TEST_IDS = {
-  LOGIN_USERNAME: 'login-username',
-  LOGIN_PASSWORD: 'login-password',
-  LOGIN_SUBMIT: 'login-submit',
   CURRENT_USER_NAME: 'current-user-name',
-  TENANT_CREATE_CODE: 'tenant-create-code',
-  TENANT_CREATE_NAME: 'tenant-create-name',
-  TENANT_CREATE_ADMIN_EMAIL: 'tenant-create-admin-email',
-  TENANT_CREATE_NEXT: 'tenant-create-next',
-  TENANT_CREATE_SUBMIT: 'tenant-create-submit',
-  TENANT_ROW_VIEW: 'tenant-row-view',
-  MEMBER_INVITE_OPEN: 'member-invite-open',
-  MEMBER_INVITE_EMAIL: 'member-invite-email',
-  MEMBER_INVITE_ROLE: 'member-invite-role',
-  MEMBER_INVITE_ROLE_OPTION_OWNER: 'member-invite-role-option-owner',
-  MEMBER_INVITE_SUBMIT: 'member-invite-submit',
+  BOOTSTRAP_SETUP_CODE: 'platform-bootstrap-setup-code',
+  BOOTSTRAP_USERNAME: 'platform-bootstrap-username',
+  BOOTSTRAP_EMAIL: 'platform-bootstrap-email',
+  BOOTSTRAP_SUBMIT: 'platform-bootstrap-submit',
+  BOOTSTRAP_SENT: 'platform-bootstrap-sent-login',
+  TENANT_CREATE: 'platform-tenant-create',
+  TENANT_CREATE_CODE: 'platform-tenant-create-code',
+  TENANT_CREATE_NAME: 'platform-tenant-create-name',
+  TENANT_CREATE_SUBMIT: 'platform-tenant-create-dialog-submit',
+  FIRST_OWNER_OPEN: 'platform-tenant-row-first-owner',
+  FIRST_OWNER_EMAIL: 'platform-tenant-first-owner-email',
+  FIRST_OWNER_SUBMIT: 'platform-tenant-first-owner-dialog-submit',
+  FIRST_OWNER_STATE: 'platform-tenant-first-owner-state',
 } as const;
 
-/**
- * Bootstrap super-admin credentials.
- *
- * <p>The username is fixed by the host-shell bootstrap routine; the password
- * is supplied via the {@code BRIX_BOOTSTRAP_PASSWORD} environment variable
- * (NEVER hard-coded — read by both the Spring Boot host and this file).</p>
- *
- * @throws Error when the env var is missing in CI mode.
- */
-export const BOOTSTRAP_ADMIN = {
-  username: 'ops-bootstrap',
-  passwordEnvVar: 'BRIX_BOOTSTRAP_PASSWORD',
+/** The hosted pages have no test ids. These are their texts for the language that playwright.config.ts asks for. */
+export const HOSTED_TEXTS = {
+  SIGN_IN: '用 passkey 登录',
+  NO_SECOND_PASSKEY_YET: '以后再说，进入平台控制台',
+  REGISTER: '登记 passkey',
+  SKIP_SECOND_PASSKEY: '先不加，下一步',
+  CODES_STORED: '我已经存好这些恢复码',
+  FINISH: '完成设置',
+  FINISHED: '设置完成',
 } as const;
-
-/**
- * Resolves the bootstrap password from environment, with a developer-only
- * fallback so {@code pnpm test} works without any prior shell setup.
- *
- * <p>The fallback is intentionally NOT a real-looking secret — anyone running
- * the suite locally must align this value with their docker-compose env file.
- * The value MUST come from environment in CI.</p>
- */
-export function resolveBootstrapPassword(): string {
-  const envValue = process.env[BOOTSTRAP_ADMIN.passwordEnvVar];
-  if (envValue && envValue.length > 0) {
-    return envValue;
-  }
-  if (process.env.CI) {
-    throw new Error(
-      `Environment variable ${BOOTSTRAP_ADMIN.passwordEnvVar} is required in CI`,
-    );
-  }
-  // Local-dev default; matches scripts/start-stack.ps1.
-  return 'LocalDevOnly!ChangeMe';
-}
-
-/** Event-bus channel names asserted by the suite. */
-export const EVENT_NAMES = {
-  TENANT_CREATED: 'tenant:created',
-  MEMBER_INVITED: 'tenant:member:invited',
-} as const;
-
-/** Storage state file written by the auth fixture. */
-export const STORAGE_STATE_FILE = '.auth/super-admin.json';

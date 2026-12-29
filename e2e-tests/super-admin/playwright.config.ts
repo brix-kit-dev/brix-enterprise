@@ -6,69 +6,49 @@
  */
 
 /**
- * Phase 3 / C-5 — Playwright configuration for the super-admin suite.
- *
- * <p>The suite runs against a real backend stack (Postgres + Redis + Spring
- * Boot host) per Decision D3 of the Phase 3 implementation plan.  Backend
- * lifecycle is owned by {@code stack:up} / {@code stack:down}, NOT by
- * {@code webServer} — the Java host has a long warm-up time and we keep it
- * outside Playwright's process tree so reruns are fast.</p>
- *
- * <p>The frontend dev-server (host-shell on :3001) IS managed by Playwright
- * via {@code webServer} so a developer running {@code pnpm test} from a
- * cold checkout gets a single command experience.</p>
- *
- * @see docs-dev/前端稳定性改造计划-v1.0.md §5.2
+ * The super-admin suite runs against a real installation, which scripts/stack.sh starts and ends. Only the dev server
+ * that serves the console is started from here.
  */
 import { defineConfig, devices } from '@playwright/test';
-import { PORTS, BASE_URL } from './tests/constants';
+import { BACKEND_URL, BASE_URL, FILES, PORTS } from './tests/constants';
 
 const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: '**/*.spec.ts',
 
-  // Phase 3 §5.2 — fail fast in CI, retry once locally to absorb flakiness
-  // from the real backend (login redirects, JIT warm-up).
-  retries: isCI ? 1 : 0,
-  workers: isCI ? 1 : undefined,
-  fullyParallel: false, // tests share tenant state; serial keeps them deterministic.
+  // One test at a time: they share one administrator, whose passkey counts its uses. None is tried again: a test that
+  // fails now and then has found something as well.
+  workers: 1,
+  forbidOnly: isCI,
 
-  timeout: 60_000,
-  expect: { timeout: 10_000 },
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
 
   reporter: isCI
-    ? [['github'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
+    ? [['list'], ['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'on-failure' }]],
 
   use: {
+    ...devices['Desktop Chrome'],
     baseURL: BASE_URL,
-    headless: true,
+    locale: 'zh-CN',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
   },
 
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
+    { name: 'setup', testMatch: '*.setup.ts' },
+    { name: 'chromium', dependencies: ['setup'], use: { storageState: FILES.SESSION } },
   ],
 
-  // Frontend dev-server only — the Java backend is managed by `stack:up`.
   webServer: {
-    command: `pnpm --filter @brix-sdk/enterprise-host-standalone-web run dev`,
+    command: 'pnpm --filter @brix-sdk/enterprise-host-standalone-web run dev',
     cwd: '../..',
     url: BASE_URL,
-    reuseExistingServer: !isCI,
     timeout: 180_000,
-    env: {
-      // Point the frontend dev-server at the local containerised backend.
-      BACKEND_URL: `http://localhost:${PORTS.BACKEND}`,
-    },
+    env: { BACKEND_URL, VITE_PORT: String(PORTS.FRONTEND) },
   },
 });

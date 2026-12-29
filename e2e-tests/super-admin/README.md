@@ -1,60 +1,48 @@
-# Super-admin E2E Suite (Phase 3 / C-5)
+# Super-admin end-to-end suite
 
-End-to-end Playwright suite that exercises the platform super-admin
-journey against a **real** backend stack (Postgres + Redis + Spring Boot
-host).  This is the regression net for v1.0 of the
-*前端稳定性改造计划* (§5).
+A Playwright suite that goes the platform administrator's way through a **new installation** of the standalone host: the
+first administrator is created with the setup code, registers a passkey on the hosted page and signs in with it, creates a
+tenant and invites its first owner.
 
-## Layout
+## What is where
 
-```
-e2e-tests/super-admin/
-├─ docker-compose.yml          # Postgres + Redis (containerised)
-├─ playwright.config.ts        # Playwright config (manages frontend dev-server)
-├─ scripts/
-│  └─ start-stack.ps1          # Starts Postgres, Redis, and the Spring Boot host
-├─ tests/
-│  ├─ constants.ts             # All ports, URLs, routes, event names
-│  ├─ fixtures.ts              # Authenticated `superAdminPage` fixture
-│  ├─ 01-platform-admin-login.spec.ts
-│  ├─ 02-create-tenant.spec.ts
-│  └─ 03-invite-owner.spec.ts
-└─ package.json
-```
+| Path | Content |
+|---|---|
+| `scripts/stack.sh` | starts and ends the installation: the containers, the keys, the host |
+| `docker-compose.yml` | the containers: Postgres, Redis, Kafka, Mailpit; reachable from this machine only |
+| `playwright.config.ts` | Playwright, which also starts the dev server of the console |
+| `tests/first-administrator.setup.ts` | runs first; the tests start with its session |
+| `tests/administrator.ts` | the passkey device, the setup and the login |
+| `tests/constants.ts` | every port, address, route and selector |
+| `.stack/` | what belongs to the running installation: random keys, the passkey, the host's log; not in git |
 
-## Prerequisites
+## On your machine
 
-* Node 20 + pnpm 8
-* Docker Desktop (or any Docker daemon)
-* JDK 21 + Maven (for the Spring Boot host)
-* Playwright browsers — `pnpm run install-browsers`
+Needed: Linux or macOS with Bash, curl and OpenSSL; Docker, JDK 17, Maven, Node 20, pnpm 8; and brix checked out and built
+next to this repository, the hosted login pages (`platform-hosted-login-web`) before Maven. The steps are those of
+`.github/workflows/e2e.yml`.
 
-## Local quick-start
-
-```powershell
-# 1) Start Postgres + Redis + backend (one-shot)
+```bash
+mvn package -DskipTests -pl packages/@brix/enterprise-host/host-shell-standalone -am
+pnpm --filter @brix/super-admin-e2e run install-browsers
 pnpm --filter @brix/super-admin-e2e run stack:up
-pwsh ./scripts/start-stack.ps1   # boots the Spring Boot host
-
-# 2) Run the suite (Playwright auto-starts the host-shell dev-server)
 pnpm --filter @brix/super-admin-e2e run test
-
-# 3) Tear down
 pnpm --filter @brix/super-admin-e2e run stack:down
 ```
 
-## CI
+- The tests can run again on the same installation, also after a failure.
+- `BACKEND_PORT`, `MANAGEMENT_PORT` and `FRONTEND_PORT` move the host and the console away from 8081, 9081 and 3001. Set
+  them for every command. The ports of the containers are fixed: a machine has one installation at a time.
+- `HOST_JAR` names another jar than the newest one in the host's `target/`.
 
-The suite runs on `main` pushes and a nightly schedule via
-`.github/workflows/e2e.yml`.  Main-push runs remain advisory and publish the
-Playwright report as an artifact on failure. Nightly scheduled runs are
-blocking now that Phase 3 selectors are stabilized on `data-testid`.
+## In CI
+
+`.github/workflows/e2e.yml` runs the suite on pushes to `main` that touch it or the hosts, every night and by hand. A
+failure fails the run. The report and the host's log are attached to it.
 
 ## Conventions
 
-* **No magic strings** — every URL, port, route, and event name lives in
-  `tests/constants.ts`.
-* **No direct backend writes** — tests interact through the UI only.
-* **Selector strategy** — use `data-testid` only for E2E-controlled actions.
-* **Storage state** — login happens once per worker, persisted in
-  `.auth/super-admin.json` (gitignored).
+- No test holds a port, address, route or selector of its own: they are in `tests/constants.ts`.
+- The console is driven by `data-testid`, the hosted pages by the texts a person reads.
+- A test creates the data it needs, under a name of its own.
+- The tests act through the pages. The one exception is the operator's setup link, which no page offers.
