@@ -5,6 +5,10 @@ BASE="${BASE:-http://localhost:8081}"
 MAILPIT_API="${MAILPIT_API:-http://localhost:8025}"
 READINESS_TIMEOUT_SECONDS="${READINESS_TIMEOUT_SECONDS:-180}"
 PHASE8_SETUP_NOTES="${PHASE8_SETUP_NOTES:-phase8-e2e}"
+# The host opens a bootstrap session only for the pages of its own origin. That is its issuer as browsers write it: in lower
+# case, and without a slash at the end or the scheme's own port.
+ORIGIN="$(printf '%s' "${BRIX_IDENTITY_PROVIDER_ISSUER:-http://localhost:3001}" \
+  | tr '[:upper:]' '[:lower:]' | sed -E -e 's#/$##' -e 's#^(https://.*):443$#\1#' -e 's#^(http://.*):80$#\1#')"
 
 : "${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE:?Set BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE before running this script}"
 : "${PHASE8_FIRST_ADMIN_EMAIL:?Set PHASE8_FIRST_ADMIN_EMAIL before running this script}"
@@ -13,7 +17,7 @@ PHASE8_SETUP_NOTES="${PHASE8_SETUP_NOTES:-phase8-e2e}"
 redact() {
   sed -E \
     -e 's/(Bearer )[A-Za-z0-9._~+\/=-]+/\1[REDACTED]/g' \
-    -e 's/"(accessToken|identityToken|refreshToken|token|setupCode|setupToken|setupUrl|inviteUrl|password|secret|totpCode)"[[:space:]]*:[[:space:]]*"[^"]*"/"\1":"[REDACTED]"/Ig' \
+    -e 's/"(accessToken|identityToken|refreshToken|csrfToken|token|setupCode|setupToken|setupUrl|inviteUrl|password|secret|totpCode)"[[:space:]]*:[[:space:]]*"[^"]*"/"\1":"[REDACTED]"/Ig' \
     -e 's#https?://[^" <>]+#https://[REDACTED]#g' \
     -e 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/[EMAIL_REDACTED]/g'
 }
@@ -101,6 +105,20 @@ http_request() {
   printf '%s\n%s\n' "$status" "$response"
 }
 
+# POST in the bootstrap session: session_request <url> <body> [curl arguments].
+COOKIES="$(mktemp)"
+trap 'rm -f "$COOKIES"' EXIT
+
+session_request() {
+  local url="$1" body="$2" output status
+  shift 2
+  output="$(mktemp)"
+  status="$(curl -sS -o "$output" -w '%{http_code}' -X POST "$url" -b "$COOKIES" -c "$COOKIES" \
+    -H "Content-Type: application/json" "$@" --data-raw "$body")"
+  printf '%s\n%s\n' "$status" "$(cat "$output")"
+  rm -f "$output"
+}
+
 require_http_success() {
   local label="$1"
   local status="$2"
@@ -113,22 +131,17 @@ require_http_success() {
   fi
 }
 
+# The endpoints of the plugins are there once the host is ready. Its actuator answers on another port, which is not published.
 wait_for_readiness() {
   local deadline=$((SECONDS + READINESS_TIMEOUT_SECONDS))
   while [ "$SECONDS" -le "$deadline" ]; do
-    local result status response readiness runtime_ready
-    result="$(http_request GET "$BASE/actuator/health/readiness")" || true
-    status="$(printf '%s' "$result" | sed -n '1p')"
-    response="$(printf '%s' "$result" | sed '1d')"
-    readiness="$(json_get "$response" status)"
-    runtime_ready="$(json_get "$response" components.runtimeShellReadiness.details.runtimeShellReady)"
-    if [ "$status" = "200" ] && [ "$readiness" = "UP" ] && [ "$runtime_ready" = "True" -o "$runtime_ready" = "true" ]; then
-      echo "readiness=UP runtimeShellReady=true"
+    if [ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/platform/bootstrap/status")" = "200" ]; then
+      echo "hostReady=true"
       return 0
     fi
     sleep 3
   done
-  echo "ERROR: readiness did not become UP within ${READINESS_TIMEOUT_SECONDS}s" >&2
+  echo "ERROR: the host did not become ready within ${READINESS_TIMEOUT_SECONDS}s" >&2
   exit 1
 }
 
@@ -191,22 +204,30 @@ initial_mail_count="$(mailpit_count)"
 
 echo "=== Phase 8 E2E: bootstrap session ==="
 setup_code_json="$(json_string "$BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE")"
-session_result="$(http_request POST "$BASE/api/platform/bootstrap/session" "{\"setupCode\":$setup_code_json}")"
+# The BFF keeps the session's token: this script gets a cookie and a CSRF token. The cookie is Secure: over http, curl
+# keeps such a cookie only of this machine.
+session_result="$(session_request "$BASE/bff/bootstrap/session" "{\"setupCode\":$setup_code_json}" -H "Origin: $ORIGIN")"
 session_code="$(printf '%s' "$session_result" | sed -n '1p')"
 session_body="$(printf '%s' "$session_result" | sed '1d')"
 require_http_success "bootstrap session" "$session_code" "$session_body"
-bootstrap_token="$(json_get "$session_body" accessToken)"
-if [ -z "$bootstrap_token" ]; then
-  echo "ERROR: bootstrap session did not return a token" >&2
+csrf_token="$(json_get "$session_body" csrfToken)"
+if [ -z "$csrf_token" ] || ! grep -q "__Host-brix-bootstrap-session" "$COOKIES"; then
+  echo "ERROR: bootstrap session did not return a cookie and a CSRF token" >&2
   exit 1
 fi
-echo "bootstrapSession=opened tokenPresent=true"
+if [ -n "$(json_get "$session_body" accessToken)" ]; then
+  echo "ERROR: bootstrap session returned its token" >&2
+  exit 1
+fi
+echo "bootstrapSession=opened tokenInAnswer=false"
 
 echo "=== Phase 8 E2E: create first platform admin ==="
 admin_email_json="$(json_string "$PHASE8_FIRST_ADMIN_EMAIL")"
 admin_username_json="$(json_string "$PHASE8_FIRST_ADMIN_USERNAME")"
 notes_json="$(json_string "$PHASE8_SETUP_NOTES")"
-first_admin_result="$(http_request POST "$BASE/api/platform/bootstrap/create-first-admin" "{\"username\":$admin_username_json,\"email\":$admin_email_json,\"notes\":$notes_json}" "$bootstrap_token")"
+first_admin_result="$(session_request "$BASE/api/platform/bootstrap/create-first-admin" \
+  "{\"username\":$admin_username_json,\"email\":$admin_email_json,\"notes\":$notes_json}" \
+  -H "X-Brix-CSRF: $csrf_token" -H "Idempotency-Key: phase8-$(date +%s)-$$")"
 first_admin_code="$(printf '%s' "$first_admin_result" | sed -n '1p')"
 first_admin_body="$(printf '%s' "$first_admin_result" | sed '1d')"
 require_http_success "create first admin" "$first_admin_code" "$first_admin_body"

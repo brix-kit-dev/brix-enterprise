@@ -185,9 +185,12 @@ class Phase8HostCompositionContractTest {
             .contains("redact()")
             .contains("wait_for_readiness")
             .contains("mailpitSetupMailArrived=true")
+            .contains("$BASE/bff/bootstrap/session")
+            .doesNotContain("/api/platform/bootstrap/session")
             .doesNotContain("inviteBaseUrl")
-            .doesNotContain("echo \"$bootstrap_token\"")
             .doesNotContain("echo \"$setup_token\"")
+            .doesNotContain("echo \"$csrf_token\"")
+            .doesNotContain("cat \"$COOKIES\"")
             .doesNotContain("SELECT id, email");
         assertThat(wait)
             .contains("redact()")
