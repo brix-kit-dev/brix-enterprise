@@ -286,6 +286,38 @@
         "recordRef": "user-authorization:2026-12-13:standard-link-queue-item-39-d266; user-authorization:2026-12-13:standard-link-queue-item-39-d268",
         "approvedAt": "2026-12-13T17:55:39+09:00"
       }
+    },
+    {
+      "id": "EX-2026-024",
+      "title": "身份认证 M1 切片 4 第 16、18 点删除和更改公开的 Java 类型，不经弃用期，也不等 4.0.0",
+      "ruleIds": [
+        "BRX-RS-CAP-019",
+        "BRX-RS-CAP-022",
+        "BRX-RS-CAP-023"
+      ],
+      "artifacts": [
+        "第 16 点，brix runtime-sdk-api（L2A）的 AuthFlowCapability：整个删除，连同 LoginCommand、MfaVerifyCommand、LoginStatus、LoginResult、AuthFlowException。只有平台超管旧的密码 + TOTP 登录用它",
+        "第 16 点，brix runtime-sdk-api（L2A）的 JwtIssuerCapability：删 issuePlatformAdminToken、issuePlatformMfaChallengeToken 和它们的参数 PlatformAdminTokenRequest、PlatformMfaChallengeTokenRequest，还有只有旧登录读的 getAccessTokenExpirationSeconds、getIdentityTokenExpirationSeconds。平台 Token 只剩 issuePlatformAccessToken 一条路，它要防钓鱼的登录（brix:aal2-phr）",
+        "第 16 点，brix runtime-sdk-api（L2A）的 IdentityAccountCapability：删 decidePlatformLogin、completePlatformLogin、platformLoginLockedUntil 和 PlatformLoginDecision：旧登录的失败计数和锁定",
+        "第 18 点，brix runtime-sdk-api（L2A）的 FirstOwnerInviteeIdentitySetupCapability.IdentitySetupException：改成 BrixException 的子类，六个大写的码换成 {capability}.{reason} 的写法并声明类别（EX-2026-021 的另一半）"
+      ],
+      "owner": "runtime-sdk-api / platform-auth / platform-identity",
+      "reason": "负责人 2026-12-28 决定平台超管只用 passkey 登录，旧登录的公开 Java 类型和旧登录一起删（M1 实施计划 11.1 第 2 条）。先标弃用、留到 4.0.0，等于把签得出弱平台 Token 的方法多留一个大版本。这套 Java SDK 从没发布过：两仓没有版本标签和 GitHub Release，没有发布它的工作流，Maven 中央仓库里没有 io.brix 的任何构件（2026-12-29 再查过），所以弃用期没有要保护的调用方。理由同已经关闭的 EX-2026-022、EX-2026-023。",
+      "risk": "仓库以外若有人从源码自己构建并用了这些成员，升级后编译不过。",
+      "compensatingControls": [
+        "两个仓库一次改完：brix 的模块和样例、企业仓的主机和插件都不再用这些成员，由两仓的 CI 和企业仓 verify 证明",
+        "brix website 的更新日志逐个写明删了什么、换成什么",
+        "npm 上已经发布的包不在本条内，删它们的东西照 CAP-022、CAP-023",
+        "员工登录用的成员一个不动：TotpCapability、isTotpEnabled、verifyTotp、issueIdentityToken、issueActorAccessToken",
+        "Java SDK 第一次发布之前本条必须已经移除"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "第 16、18 点合并；此后公开类型的弃用和移除照 CAP-019、CAP-022、CAP-023；本豁免移除。",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2026-12-29:ex-2026-024",
+        "approvedAt": "2026-12-29T22:37:00+09:00"
+      }
     }
   ]
 }
