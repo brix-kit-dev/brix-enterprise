@@ -9,7 +9,6 @@ PHASE8_SETUP_NOTES="${PHASE8_SETUP_NOTES:-phase8-e2e}"
 : "${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE:?Set BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE before running this script}"
 : "${PHASE8_FIRST_ADMIN_EMAIL:?Set PHASE8_FIRST_ADMIN_EMAIL before running this script}"
 : "${PHASE8_FIRST_ADMIN_USERNAME:?Set PHASE8_FIRST_ADMIN_USERNAME before running this script}"
-: "${PHASE8_FIRST_ADMIN_PASSWORD:?Set PHASE8_FIRST_ADMIN_PASSWORD before running this script}"
 
 redact() {
   sed -E \
@@ -139,7 +138,8 @@ mailpit_count() {
   json_count_mailpit_messages "$messages"
 }
 
-mailpit_latest_setup_token() {
+# Whether the newest mail leads to the hosted setup page, with the token in the fragment, which no server sees.
+mailpit_latest_setup_link_is_hosted() {
   local list message_id message
   list="$(curl -sS "$MAILPIT_API/api/v1/messages")"
   message_id="$(JSON_PAYLOAD="$list" python3 - <<'PY'
@@ -155,56 +155,16 @@ else:
 PY
 )"
   if [ -z "$message_id" ]; then
-    echo ""
-    return 0
+    return 1
   fi
   message="$(curl -sS "$MAILPIT_API/api/v1/message/$message_id")"
   JSON_PAYLOAD="$message" python3 - <<'PY'
-import html
 import json
 import os
 import re
-from urllib.parse import parse_qs, urlparse
 
-data = json.loads(os.environ["JSON_PAYLOAD"])
-text = "\n".join(str(data.get(key, "")) for key in ("Text", "HTML", "Snippet", "Subject"))
-text = html.unescape(text)
-match = re.search(r'https?://[^\s"<>]+', text)
-while match:
-    url = match.group(0)
-    parsed = urlparse(url)
-    token = parse_qs(parsed.query).get("token", [""])[0]
-    if token:
-        print(token)
-        raise SystemExit(0)
-    text = text[match.end():]
-    match = re.search(r'https?://[^\s"<>]+', text)
-print("")
-PY
-}
-
-totp_from_otpauth() {
-  local uri="$1"
-  OTPAUTH_URI="$uri" python3 - <<'PY'
-import base64
-import hashlib
-import hmac
-import os
-import struct
-import time
-from urllib.parse import parse_qs, urlparse
-
-uri = os.environ["OTPAUTH_URI"]
-secret = parse_qs(urlparse(uri).query).get("secret", [""])[0]
-if not secret:
-    raise SystemExit("missing TOTP secret")
-padding = "=" * ((8 - len(secret) % 8) % 8)
-key = base64.b32decode((secret + padding).upper())
-counter = int(time.time() // 30)
-digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
-offset = digest[-1] & 0x0F
-code = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7fffffff) % 1000000
-print(f"{code:06d}")
+text = str(json.loads(os.environ["JSON_PAYLOAD"]).get("Text", ""))
+raise SystemExit(0 if re.search(r'https?://[^/\s]+/auth/platform/setup#token=[\w-]+', text) else 1)
 PY
 }
 
@@ -266,35 +226,12 @@ if [ "${current_mail_count:-0}" -le "$initial_mail_count" ]; then
   exit 1
 fi
 
-setup_token="$(mailpit_latest_setup_token)"
-if [ -z "$setup_token" ]; then
-  echo "ERROR: setup token was not discoverable from Mailpit API; no token was printed" >&2
+if ! mailpit_latest_setup_link_is_hosted; then
+  echo "ERROR: the setup email does not lead to /auth/platform/setup; its link was not printed" >&2
   exit 1
 fi
-
-echo "=== Phase 8 E2E: complete platform setup ==="
-validate_result="$(http_request GET "$BASE/api/platform/auth/setup/validate?token=$setup_token")"
-validate_code="$(printf '%s' "$validate_result" | sed -n '1p')"
-validate_body="$(printf '%s' "$validate_result" | sed '1d')"
-require_http_success "validate setup token" "$validate_code" "$validate_body"
-echo "setupTokenValid=$(json_get "$validate_body" valid)"
-
-setup_token_json="$(json_string "$setup_token")"
-totp_init_result="$(http_request POST "$BASE/api/platform/auth/setup/totp/init" "{\"token\":$setup_token_json}")"
-totp_init_code="$(printf '%s' "$totp_init_result" | sed -n '1p')"
-totp_init_body="$(printf '%s' "$totp_init_result" | sed '1d')"
-require_http_success "init setup TOTP" "$totp_init_code" "$totp_init_body"
-challenge_id="$(json_get "$totp_init_body" challengeId)"
-otpauth_uri="$(json_get "$totp_init_body" otpauthUri)"
-totp_code="$(totp_from_otpauth "$otpauth_uri")"
-admin_password_json="$(json_string "$PHASE8_FIRST_ADMIN_PASSWORD")"
-challenge_json="$(json_string "$challenge_id")"
-totp_json="$(json_string "$totp_code")"
-complete_result="$(http_request POST "$BASE/api/platform/auth/setup/complete" "{\"token\":$setup_token_json,\"challengeId\":$challenge_json,\"password\":$admin_password_json,\"totpCode\":$totp_json}")"
-complete_code="$(printf '%s' "$complete_result" | sed -n '1p')"
-complete_body="$(printf '%s' "$complete_result" | sed '1d')"
-require_http_success "complete platform setup" "$complete_code" "$complete_body"
-echo "platformSetupActivated=$(json_get "$complete_body" activated)"
+# The rest takes a passkey: open the link of the mail in a browser. e2e-tests/super-admin does so on a new installation.
+echo "setupLinkLeadsToHostedPage=true"
 
 if [ -n "${PHASE8_PLATFORM_ACCESS_TOKEN:-}" ] && [ -n "${PHASE8_PLATFORM_ACTOR_ID:-}" ]; then
   echo "=== Phase 8 E2E: platform tenant and FIRST_OWNER invitation ==="

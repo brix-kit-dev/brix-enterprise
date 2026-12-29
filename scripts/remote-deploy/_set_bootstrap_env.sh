@@ -4,7 +4,7 @@ set -euo pipefail
 : "${BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL:?Set BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL before running this script}"
 : "${BRIX_BOOTSTRAP_SUPER_ADMIN_USERNAME:?Set BRIX_BOOTSTRAP_SUPER_ADMIN_USERNAME before running this script}"
 : "${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE:?Set BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE before running this script}"
-: "${BRIX_PLATFORM_ADMIN_SETUP_BASE_URL:?Set BRIX_PLATFORM_ADMIN_SETUP_BASE_URL before running this script}"
+: "${BRIX_IDENTITY_PROVIDER_ISSUER:?Set BRIX_IDENTITY_PROVIDER_ISSUER, the address of the consoles, before running this script}"
 : "${BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL:?Set BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL before running this script}"
 : "${BRIX_PLATFORM_MFA_ENCRYPTION_KEY:?Set BRIX_PLATFORM_MFA_ENCRYPTION_KEY before running this script}"
 
@@ -29,11 +29,22 @@ else
   echo "platform MFA settings already in .env"
 fi
 
+if ! grep -q '^BRIX_IDENTITY_PROVIDER_ISSUER=' .env; then
+  cat >> .env <<EOF
+
+# Hosted login: the setup links lead to its pages
+BRIX_IDENTITY_PROVIDER_ENABLED=true
+BRIX_IDENTITY_PROVIDER_ISSUER=$BRIX_IDENTITY_PROVIDER_ISSUER
+EOF
+  echo "appended hosted login settings to .env"
+else
+  echo "hosted login settings already in .env"
+fi
+
 if ! grep -q '^BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE=' .env; then
   cat >> .env <<EOF
 
-# Platform Admin setup-link delivery
-BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=$BRIX_PLATFORM_ADMIN_SETUP_BASE_URL
+# FIRST_OWNER invitation-link delivery
 BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL=$BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL
 
 # SUPER_ADMIN Bootstrap v2 (Layer 2C)
@@ -50,7 +61,7 @@ else
 fi
 echo
 echo "=== bootstrap env (secrets redacted) ==="
-grep -E '^(BRIX_BOOTSTRAP_SUPER_ADMIN_|BRIX_PLATFORM_ADMIN_SETUP_|BRIX_TENANT_FIRST_OWNER_INVITE_|BRIX_PLATFORM_MFA_)' .env \
+grep -E '^(BRIX_BOOTSTRAP_SUPER_ADMIN_|BRIX_IDENTITY_PROVIDER_|BRIX_TENANT_FIRST_OWNER_INVITE_|BRIX_PLATFORM_MFA_)' .env \
   | sed \
       -e 's/\(BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE=\).*/\1****/' \
       -e 's/\(BRIX_PLATFORM_MFA_ENCRYPTION_KEY=\).*/\1****/'

@@ -77,17 +77,17 @@ services:
       # =====================================================
       - BRIX_PLATFORM_MFA_ISSUER=${BRIX_PLATFORM_MFA_ISSUER:-Brix}
       - BRIX_PLATFORM_MFA_ENCRYPTION_KEY=${BRIX_PLATFORM_MFA_ENCRYPTION_KEY:?BRIX_PLATFORM_MFA_ENCRYPTION_KEY is required. Create .env file with a base64-encoded 32-byte random value.}
-      - BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=${BRIX_PLATFORM_ADMIN_SETUP_BASE_URL:?BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is required, e.g. https://console.example.com/platform/setup}
       # FIRST_OWNER invitation and setup links open the hosted pages of the identity protocol
       # surface (identity-auth BRX-IA-ONBOARD-002); they follow the issuer unless set here.
       - BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL=${BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL:-${BRIX_IDENTITY_PROVIDER_ISSUER:-}/auth/invitation}
       - BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL=${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:-${BRIX_IDENTITY_PROVIDER_ISSUER:-}/auth/setup}
       - BRIX_PLATFORM_NOTIFICATION_ENABLED=${BRIX_PLATFORM_NOTIFICATION_ENABLED:-true}
       - BRIX_PLATFORM_NOTIFICATION_DEFAULT_LOCALE=${BRIX_PLATFORM_NOTIFICATION_DEFAULT_LOCALE:-en-US}
-      # Identity protocol surface: hosted login and BFF of the tenant console. The issuer is
-      # the console origin, e.g. https://console.example.com (http://localhost:3001 in dev).
-      - BRIX_IDENTITY_PROVIDER_ENABLED=${BRIX_IDENTITY_PROVIDER_ENABLED:-false}
-      - BRIX_IDENTITY_PROVIDER_ISSUER=${BRIX_IDENTITY_PROVIDER_ISSUER:-}
+      # Identity protocol surface: hosted logins and BFF of the consoles. The issuer is the console
+      # origin, e.g. https://console.example.com (http://localhost:3001 in dev); every setup link
+      # leads there, that of the first platform administrator too, so it is on unless .env says otherwise.
+      - BRIX_IDENTITY_PROVIDER_ENABLED=${BRIX_IDENTITY_PROVIDER_ENABLED:-true}
+      - BRIX_IDENTITY_PROVIDER_ISSUER=${BRIX_IDENTITY_PROVIDER_ISSUER:?BRIX_IDENTITY_PROVIDER_ISSUER is required, e.g. https://console.example.com}
       # SMTP is the production NotificationCapability adapter for setup links.
       # Leave these unset when using docker-compose.dev-smtp.yml (Mailpit) or
       # when another NotificationCapability bean is provided by the runtime.

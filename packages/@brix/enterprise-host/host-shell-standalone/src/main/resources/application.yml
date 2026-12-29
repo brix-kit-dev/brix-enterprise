@@ -214,19 +214,16 @@ brix:
       issuer: ${BRIX_PLATFORM_MFA_ISSUER:Brix}
       encryption-key: ${BRIX_PLATFORM_MFA_ENCRYPTION_KEY:}
 
-    # ==================== Super-Admin Bootstrap ====================
-    # v2.0 bootstrap creates only a passwordless BOOTSTRAP anchor in
-    # IdentityStatus.PENDING_SETUP. It never seeds a formal admin password.
-    # The setup code opens a short-lived Bootstrap Setup session, then
-    # /api/platform/bootstrap/create-first-admin issues a setup link for the
-    # first formal PLATFORM_SUPER_ADMIN.
+    # ==================== First platform administrator ====================
+    # Whoever has the setup code creates the first administrator at /platform/bootstrap. A mail
+    # leads that person to register a passkey (brix.identity.platform-admin-setup below); with
+    # that the bootstrap is closed for good. See brix's docs/ops/super-admin-bootstrap.md.
     bootstrap:
       super-admin:
         enabled: ${BRIX_BOOTSTRAP_SUPER_ADMIN_ENABLED:true}
         email: ${BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL:}
         username: ${BRIX_BOOTSTRAP_SUPER_ADMIN_USERNAME:Super Admin}
         setup-code: ${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE:}
-        setup-base-url: ${BRIX_PLATFORM_ADMIN_SETUP_BASE_URL:}
         setup-code-ttl-seconds: ${BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE_TTL_SECONDS:900}
         bootstrap-session-ttl-seconds: ${BRIX_BOOTSTRAP_SUPER_ADMIN_SESSION_TTL_SECONDS:300}
   # ==================== Identity protocol surface (identity-auth 1.0) ====================

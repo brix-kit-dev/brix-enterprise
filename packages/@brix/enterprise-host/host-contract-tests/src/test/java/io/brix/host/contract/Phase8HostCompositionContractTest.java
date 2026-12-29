@@ -94,7 +94,7 @@ class Phase8HostCompositionContractTest {
             .contains("inbox: ${BRIX_OUTBOX_RELAY_RETENTION_INBOX:30d}")
             .contains("min-insync-replicas: ${BRIX_INFRA_KAFKA_EVENTS_MIN_INSYNC_REPLICAS:1}")
             .contains("publish-timeout-ms: ${BRIX_INFRA_KAFKA_OUTBOX_PUBLISH_TIMEOUT_MS:30000}")
-            .contains("setup-base-url: ${BRIX_PLATFORM_ADMIN_SETUP_BASE_URL:}")
+            .contains("setup-base-url: ${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/platform/setup")
             .contains("invite-base-url: ${BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL:${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/invitation}")
             .contains("setup-base-url: ${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/setup}")
             .doesNotContain("/platform/first-owner")
@@ -114,7 +114,9 @@ class Phase8HostCompositionContractTest {
 
         assertThat(compose)
             .contains("BRIX_PLATFORM_NOTIFICATION_ENABLED")
-            .contains("BRIX_PLATFORM_ADMIN_SETUP_BASE_URL")
+            // Without them the first administrator's setup link would lead nowhere.
+            .contains("BRIX_IDENTITY_PROVIDER_ENABLED=${BRIX_IDENTITY_PROVIDER_ENABLED:-true}")
+            .contains("BRIX_IDENTITY_PROVIDER_ISSUER=${BRIX_IDENTITY_PROVIDER_ISSUER:?")
             .contains("BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL")
             .contains("BRIX_OUTBOX_RELAY_ENABLED")
             .contains("BRIX_OUTBOX_RELAY_OWNER")
@@ -205,8 +207,6 @@ class Phase8HostCompositionContractTest {
         assertThat(rebuild)
             .contains("BRIX_OUTBOX_RELAY_ENABLED=true")
             .contains("Verifying canonical Outbox Relay reached host-shell container")
-            .contains("BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=http://localhost:3001/platform/setup")
-            .contains("BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is empty")
             .contains("BRIX_IDENTITY_PROVIDER_ENABLED=true")
             .contains("BRIX_IDENTITY_PROVIDER_ISSUER=http://localhost:3001")
             .contains("BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL points to a /platform/ page")
@@ -216,7 +216,6 @@ class Phase8HostCompositionContractTest {
             .contains("SPRING_MAIL_HOST is set but BRIX_INFRA_EMAIL_SMTP_FROM is empty");
         assertThat(start)
             .contains("Verifying canonical Outbox Relay reached host-shell container")
-            .contains("BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is empty")
             .contains("BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL points to a /platform/ page")
             .contains("BRIX_IDENTITY_PROVIDER_ISSUER is empty in .env")
             .contains("SPRING_MAIL_HOST is set but BRIX_INFRA_EMAIL_SMTP_FROM is empty");
@@ -230,13 +229,11 @@ class Phase8HostCompositionContractTest {
             .contains("BRIX_INFRA_EMAIL_SMTP_FROM=platform-admin@brix.local");
         assertThat(remoteStart)
             .contains("BRIX_INFRA_EMAIL_SMTP_FROM")
-            .contains("BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is empty")
             .contains("BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL points to a /platform/ page")
             .contains("BRIX_IDENTITY_PROVIDER_ISSUER is empty in the remote .env")
             .contains("SPRING_MAIL_HOST is set but BRIX_INFRA_EMAIL_SMTP_FROM is empty");
         assertThat(remoteRebuild)
             .contains("BRIX_INFRA_EMAIL_SMTP_FROM")
-            .contains("BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is empty")
             .contains("BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL points to a /platform/ page")
             .contains("BRIX_IDENTITY_PROVIDER_ISSUER is empty in the remote .env")
             .contains("SPRING_MAIL_HOST is set but BRIX_INFRA_EMAIL_SMTP_FROM is empty");

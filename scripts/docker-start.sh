@@ -225,24 +225,18 @@ check_notification_environment() {
     exit 1
   fi
 
-  local mail_host setup_base_url first_owner_invite_base_url smtp_from
+  local mail_host first_owner_invite_base_url smtp_from
   mail_host="$(get_env_value SPRING_MAIL_HOST)"
-  setup_base_url="$(get_env_value BRIX_PLATFORM_ADMIN_SETUP_BASE_URL)"
   first_owner_invite_base_url="$(get_env_value BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL)"
   smtp_from="$(get_env_value BRIX_INFRA_EMAIL_SMTP_FROM)"
 
-  if [[ -z "$setup_base_url" ]]; then
-    fail "BRIX_PLATFORM_ADMIN_SETUP_BASE_URL is empty in .env."
-    exit 1
-  fi
-
-  # FIRST_OWNER links open the hosted pages of the identity protocol surface, never /platform/**.
+  # The setup and invitation links open the hosted pages of the identity protocol surface, never /platform/**.
   if [[ "$first_owner_invite_base_url" == *"/platform/"* ]]; then
     fail "BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL points to a /platform/ page; remove it so the link follows BRIX_IDENTITY_PROVIDER_ISSUER."
     exit 1
   fi
-  if [[ -z "$first_owner_invite_base_url" && -z "$(get_env_value BRIX_IDENTITY_PROVIDER_ISSUER)" ]]; then
-    fail "BRIX_IDENTITY_PROVIDER_ISSUER is empty in .env; FIRST_OWNER links need the hosted pages."
+  if [[ -z "$(get_env_value BRIX_IDENTITY_PROVIDER_ISSUER)" ]]; then
+    fail "BRIX_IDENTITY_PROVIDER_ISSUER is empty in .env; setup links need the hosted pages."
     exit 1
   fi
 

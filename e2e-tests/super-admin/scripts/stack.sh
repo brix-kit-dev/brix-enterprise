@@ -6,8 +6,8 @@
 #   stack.sh down    ends the host, and removes the containers, the keys and the host's log
 #
 # CI and a developer's machine use the same script. It runs the newest jar that `mvn package` has built, or the one that
-# HOST_JAR names. The keys, the setup code and the operator's key are random and kept in .stack/, which git ignores; the
-# tests read them there.
+# HOST_JAR names. The keys and the setup code are random and kept in .stack/, which git ignores; the tests read the code
+# there.
 # ============================================================================
 set -euo pipefail
 
@@ -53,7 +53,6 @@ make_secrets() {
   openssl pkey -in "$stack/jwt.pem" -pubout -out "$stack/jwt.pub.pem"
   openssl rand -base64 32 >"$stack/mfa-key"
   openssl rand -hex 24 >"$stack/setup-code"
-  openssl rand -hex 24 >"$stack/operator-key"
 }
 
 start_containers() {
@@ -63,8 +62,6 @@ start_containers() {
 }
 
 start_host() {
-  local operator_hash
-  operator_hash=$(tr -d '\n' <"$stack/operator-key" | openssl dgst -sha256 -r | cut -d' ' -f1)
   # An environment of its own: what this shell exports, such as the address of another database, does not reach the host.
   env -i PATH="$PATH" HOME="$HOME" LANG="${LANG:-C.UTF-8}" \
     SPRING_PROFILES_ACTIVE=standalone \
@@ -76,13 +73,11 @@ start_host() {
     SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=false SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=false \
     BRIX_INFRA_EMAIL_SMTP_FROM=e2e@example.test \
     BRIX_IDENTITY_PROVIDER_ENABLED=true BRIX_IDENTITY_PROVIDER_ISSUER="$origin" \
-    BRIX_PLATFORM_ADMIN_SETUP_BASE_URL="$origin/platform/setup" \
     BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE="$(cat "$stack/setup-code")" \
     BRIX_PLATFORM_MFA_ENCRYPTION_KEY="$(cat "$stack/mfa-key")" \
     PLATFORM_SECURITY_JWT_PRIVATE_KEY_PATH="file:$stack/jwt.pem" \
     PLATFORM_SECURITY_JWT_PUBLIC_KEY_PATH="file:$stack/jwt.pub.pem" \
     BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=127.0.0.1 \
-    BRIX_RUNTIME_SHELL_OPERATORS="e2e:$operator_hash" \
     java -Xmx1536m -jar "$1" --server.port="$backend_port" --management.server.port="$management_port" \
     >"$stack/host.log" 2>&1 &
   echo $! >"$stack/host.pid"

@@ -45,4 +45,4 @@ failure fails the run. The report and the host's log are attached to it.
 - No test holds a port, address, route or selector of its own: they are in `tests/constants.ts`.
 - The console is driven by `data-testid`, the hosted pages by the texts a person reads.
 - A test creates the data it needs, under a name of its own.
-- The tests act through the pages. The one exception is the operator's setup link, which no page offers.
+- The tests act through the pages.

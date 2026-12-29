@@ -13,7 +13,6 @@ const port = (variable: string, usual: number): number => Number(process.env[var
 /** As in scripts/stack.sh and docker-compose.yml. */
 export const PORTS = {
   BACKEND: port('BACKEND_PORT', 8081),
-  MANAGEMENT: port('MANAGEMENT_PORT', 9081),
   FRONTEND: port('FRONTEND_PORT', 3001),
   MAILPIT: 58025,
 } as const;
@@ -23,20 +22,15 @@ export const BASE_URL = `http://localhost:${PORTS.FRONTEND}`;
 /** The host trusts this address as a proxy, so it learns where a browser is behind the dev server. */
 export const BACKEND_URL = `http://127.0.0.1:${PORTS.BACKEND}`;
 export const BOOTSTRAP_STATUS_URL = `${BACKEND_URL}/api/platform/bootstrap/status`;
-export const PLATFORM_SETUP_URL = `http://127.0.0.1:${PORTS.MANAGEMENT}/actuator/platformsetup`;
 export const MAILPIT_URL = `http://127.0.0.1:${PORTS.MAILPIT}/api/v1`;
 
-/** The files of one stack. `stack.sh up` makes the first two, the tests the others, and `stack.sh down` removes all. */
+/** The files of one stack. `stack.sh up` makes the first one, the tests the others, and `stack.sh down` removes all. */
 const STACK = path.join(__dirname, '..', '.stack');
 export const FILES = {
   SETUP_CODE: path.join(STACK, 'setup-code'),
-  OPERATOR_KEY: path.join(STACK, 'operator-key'),
   PASSKEY: path.join(STACK, 'passkey.json'),
   SESSION: path.join(STACK, 'session.json'),
 } as const;
-
-/** Whose key stack.sh makes. */
-export const OPERATOR = 'e2e';
 
 export const ROUTES = {
   CONSOLE: '/platform',

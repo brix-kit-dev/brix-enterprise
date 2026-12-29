@@ -8,9 +8,7 @@
 /** The platform administrator of the suite: the passkey device, the setup and the login. */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, type CDPSession, type Page } from '@playwright/test';
-import {
-  BASE_URL, BOOTSTRAP_STATUS_URL, FILES, HOSTED_TEXTS, OPERATOR, PLATFORM_SETUP_URL, ROUTES, TEST_IDS,
-} from './constants';
+import { BASE_URL, BOOTSTRAP_STATUS_URL, FILES, HOSTED_TEXTS, ROUTES, TEST_IDS } from './constants';
 import { linkMailedTo } from './mail';
 
 /** The built-in authenticator of a laptop, whose user is always there and always recognised. */
@@ -59,18 +57,8 @@ export async function createFirstAdministrator(page: Page, email: string): Promi
   await expect(page.getByTestId(TEST_IDS.BOOTSTRAP_SENT)).toBeVisible();
 }
 
-/** Has an operator send the administrator a setup link, and registers a passkey with it. */
+/** Opens the link that the administrator was mailed, and registers a passkey with it. */
 export async function registerPasskey(page: Page, email: string): Promise<void> {
-  const key = readFileSync(FILES.OPERATOR_KEY, 'utf8').trim();
-  const sent = await fetch(PLATFORM_SETUP_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${OPERATOR}:${key}`).toString('base64')}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ email, reason: 'end-to-end suite', confirmation: 'a throwaway installation' }),
-  });
-  expect(sent.status, 'the operator may have a setup link sent').toBe(200);
   await page.goto(await linkMailedTo(email, ROUTES.PLATFORM_SETUP));
   await page.getByRole('button', { name: HOSTED_TEXTS.REGISTER, exact: true }).click();
   await page.getByRole('button', { name: HOSTED_TEXTS.SKIP_SECOND_PASSKEY }).click();

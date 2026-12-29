@@ -139,7 +139,6 @@ function Assert-BootstrapV2Env {
         "BRIX_BOOTSTRAP_SUPER_ADMIN_EMAIL",
         "BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE",
         "BRIX_PLATFORM_MFA_ENCRYPTION_KEY",
-        "BRIX_PLATFORM_ADMIN_SETUP_BASE_URL",
         "BRIX_IDENTITY_PROVIDER_ISSUER",
         "BRIX_INFRA_EMAIL_SMTP_FROM"
     )
@@ -148,7 +147,7 @@ function Assert-BootstrapV2Env {
             throw ".env is missing required v2 bootstrap variable $name."
         }
     }
-    # FIRST_OWNER links open the hosted pages of the identity protocol surface, never /platform/**.
+    # The setup and invitation links open the hosted pages of the identity protocol surface, never /platform/**.
     if ($content -match "(?m)^\s*BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL\s*=\s*\S*/platform/") {
         throw ".env BRIX_TENANT_FIRST_OWNER_INVITE_BASE_URL points to a /platform/ page; remove it so the link follows BRIX_IDENTITY_PROVIDER_ISSUER."
     }
@@ -249,10 +248,9 @@ MINIO_ACCESS_KEY=minioadmin
 MINIO_SECRET_KEY=brix-minio-secret-2026
 MINIO_BUCKET_NAME=brix-storage
 
-# Platform Admin setup-link delivery (dev default points at local frontend)
+# Second factors, and the hosted login, whose pages the setup links lead to (dev default: the local frontend)
 BRIX_PLATFORM_MFA_ISSUER=Brix
 BRIX_PLATFORM_MFA_ENCRYPTION_KEY=$GeneratedMfaEncryptionKey
-BRIX_PLATFORM_ADMIN_SETUP_BASE_URL=http://localhost:3001/platform/setup
 BRIX_IDENTITY_PROVIDER_ENABLED=true
 BRIX_IDENTITY_PROVIDER_ISSUER=http://localhost:3001
 BRIX_INFRA_EMAIL_SMTP_FROM=platform-admin@brix.local
