@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AuthCapabilityType,
-  AuthSessionInstallProvider,
   HttpCapabilityType,
   TenantCapabilityType,
   type AuthCapability,
@@ -13,11 +12,14 @@ import {
   consoleOf,
   createStandaloneWebBffRuntimeCapabilityBindings,
   createStandaloneWebRuntimeCapabilityBindings,
-  startsInOldPlatformConsole,
+  startOf,
   type StandaloneWebRuntimeProfileOptions,
 } from './index';
 
-describe('standalone web runtime auth session storage', () => {
+/** Where the version before kept the platform's token. */
+const FORMER_TOKEN = 'brix:standalone-web-runtime:auth-session:v1';
+
+describe('standalone web runtime profile', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     Object.defineProperty(window, 'matchMedia', {
@@ -38,104 +40,49 @@ describe('standalone web runtime auth session storage', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
-  it('restores an installed platform session so HttpCapability keeps sending Authorization after runtime recreation', async () => {
-    const firstRuntime = capabilities();
-    await firstRuntime.auth.login({
-      provider: AuthSessionInstallProvider,
-      token: 'platform-token',
-      refreshToken: 'refresh-token',
-      contextKind: 'platform',
-      subjectId: '1001',
-      username: 'root',
-      primaryRole: 'PLATFORM_SUPER_ADMIN',
-      roles: ['PLATFORM_SUPER_ADMIN'],
-      permissions: ['platform:admin:read'],
-      expiresAt: new Date(Date.now() + 60_000).toISOString(),
-    });
+  it('runs the pages of the first setup with nobody signed in: what they send and what they are told is their own', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, pathname: '/platform/bootstrap', search: '', assign });
+    vi.mocked(fetch).mockImplementation(async () => json({ errorCode: 'endpoint.authentication_required' }, 401));
+    const { auth, http } = capabilities();
 
-    const secondRuntime = capabilities();
-    expect(secondRuntime.auth.isAuthenticated()).toBe(true);
-    expect(secondRuntime.auth.getVerifiedPlatformContext()?.subjectId).toBe('1001');
+    await expect(http.request({
+      url: '/platform/bootstrap/create-first-admin', method: 'POST', headers: { 'X-Brix-CSRF': 'csrf-b' }, data: {},
+    })).rejects.toMatchObject({ status: 401 });
 
-    await secondRuntime.http.get('/platform/admins', { page: 0 });
-
-    const request = vi.mocked(fetch).mock.calls[0]?.[1] as RequestInit;
-    expect(new Headers(request.headers).get('Authorization')).toBe('Bearer platform-token');
+    expect(vi.mocked(fetch).mock.calls.map(call => String(call[0]))).toEqual(['/api/platform/bootstrap/create-first-admin']);
+    const headers = new Headers((vi.mocked(fetch).mock.calls[0]?.[1] as RequestInit).headers);
+    expect(headers.get('X-Brix-CSRF')).toBe('csrf-b');
+    expect(headers.get('Authorization')).toBeNull();
+    expect(auth.isAuthenticated()).toBe(false);
+    expect(assign, 'nobody is sent to sign in from there').not.toHaveBeenCalled();
   });
 
-  it('clears the restored session on logout', async () => {
-    const runtime = capabilities();
-    await runtime.auth.login({
-      provider: AuthSessionInstallProvider,
-      token: 'platform-token',
-      contextKind: 'platform',
-      subjectId: '1001',
-      roles: [],
-      permissions: [],
-    });
+  it.each(['tenant', 'platform', 'bootstrap'] as const)('leaves no token of the former login in the tab (%s)', async which => {
+    window.sessionStorage.setItem(FORMER_TOKEN, '{"token":"a token"}');
 
-    await runtime.auth.logout();
+    if (which === 'bootstrap') {
+      capabilities();
+    } else {
+      await createStandaloneWebBffRuntimeCapabilityBindings(which);
+    }
+
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it('starts in a browser that lets the page store nothing', () => {
+    // As such a browser does it: asking for the storage already throws.
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new DOMException('denied', 'SecurityError');
+    });
 
     expect(capabilities().auth.isAuthenticated()).toBe(false);
   });
 
-  it('ends the session of the new login, too, when somebody signs out of the old console', async () => {
-    const { auth } = await signedInAtTheOldLogin();
-    bffAnswers(json({
-      authenticated: true, csrfToken: 'csrf-p', identity: { id: '7' }, context: { kind: 'platform' }, permissions: [],
-    }), json({ loggedOut: true }));
-
-    await auth.logout();
-
-    const [asked, ended] = vi.mocked(fetch).mock.calls.slice(-2);
-    expect(String(asked[0])).toBe('/bff/platform/session');
-    expect(String(ended[0])).toBe('/bff/platform/logout');
-    expect(ended[1]?.method).toBe('POST');
-    expect(new Headers(ended[1]?.headers).get('X-Brix-CSRF')).toBe('csrf-p');
-    expect(auth.isAuthenticated()).toBe(false);
-    expect(window.sessionStorage).toHaveLength(0);
-  });
-
-  it('ends a new login that has opened no session yet', async () => {
-    const { auth } = await signedInAtTheOldLogin();
-
-    await auth.logout();
-
-    expect(vi.mocked(fetch).mock.calls.map(call => String(call[0]))).toEqual(
-      ['/bff/platform/session', '/bff/platform/logout']);
-  });
-
-  it('has only its own session to end at a host without the new login', async () => {
-    const { auth } = await signedInAtTheOldLogin();
-    vi.mocked(fetch).mockImplementation(async () => json({ errorCode: 'NOT_FOUND' }, 404));
-
-    await auth.logout();
-
-    expect(auth.isAuthenticated()).toBe(false);
-  });
-
-  it.each<[string, () => Promise<Response>, () => Promise<Response>]>([
-    ['nobody says whether there is a session', async () => json({ error: 'temporarily_unavailable' }, 503),
-      async () => json({ loggedOut: true })],
-    ['the session cannot be ended', async () => json({ authenticated: false }),
-      async () => json({ error: 'temporarily_unavailable' }, 503)],
-  ])('does not say that somebody is signed out when %s', async (_, session, logout) => {
-    const { auth } = await signedInAtTheOldLogin();
-    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) =>
-      String(input) === '/bff/platform/session' ? session() : logout());
-
-    await expect(auth.logout()).rejects.toThrow(/^BFF_/);
-
-    expect(auth.isAuthenticated(), 'the token of the old login is gone in any case').toBe(false);
-    expect(window.sessionStorage).toHaveLength(0);
-  });
-
   it('runs a BFF console on its session: no bearer token, CSRF token on writes', async () => {
-    window.sessionStorage.setItem('brix:standalone-web-runtime:auth-session:v1', JSON.stringify({
-      version: 1, token: 'legacy-token', contextKind: 'platform', subjectId: '1001', roles: [], permissions: [],
-    }));
     vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => new Response(JSON.stringify(
       String(input) === '/bff/session'
         ? {
@@ -280,8 +227,10 @@ describe('standalone web runtime auth session storage', () => {
   it.each(['tenant', 'platform'] as const)('does not start the %s console while nobody knows who is there', async (which) => {
     const later = '{"error":"temporarily_unavailable"}';
     vi.mocked(fetch).mockImplementation(async () => new Response(later, { status: 503 }));
+    window.sessionStorage.setItem(FORMER_TOKEN, '{"token":"a token"}');
 
     await expect(createStandaloneWebBffRuntimeCapabilityBindings(which, {})).rejects.toThrow('BFF_SESSION_UNAVAILABLE');
+    expect(window.sessionStorage, 'the token of the former login is gone all the same').toHaveLength(0);
   });
 
   it.each([
@@ -300,41 +249,22 @@ describe('standalone web runtime auth session storage', () => {
     expect(consoleOf(path)).toBe(console);
   });
 
-  it('leaves the pages of the old platform login, and whoever signed in there, with the old console', async () => {
-    for (const path of ['/platform/login', '/platform/login/totp', '/platform/setup', '/platform/bootstrap',
-      '/platform/bootstrap/sent', '/Platform/login', '/%70latform/setup']) {
-      expect(startsInOldPlatformConsole(path), path).toBe(true);
-    }
-    expect(startsInOldPlatformConsole('/platform/tenants')).toBe(false);
-    expect(startsInOldPlatformConsole('/platform/logins')).toBe(false);
-
-    await signedInAtTheOldLogin();
-    expect(startsInOldPlatformConsole('/platform/tenants'), 'also after a reload').toBe(true);
-    expect(startsInOldPlatformConsole('/tenant'), 'staff have nothing to do with it').toBe(false);
-    await capabilities().auth.logout();
-    expect(startsInOldPlatformConsole('/platform/tenants')).toBe(false);
+  it.each([
+    ['/platform/bootstrap', 'bootstrap'],
+    ['/platform/bootstrap/sent', 'bootstrap'],
+    ['/Platform/Bootstrap', 'bootstrap'],
+    ['/%70latform/bootstrap', 'bootstrap'],
+    ['/platform/bootstraps', 'platform'],
+    ['/platform/login', 'platform'],
+    ['/platform', 'platform'],
+    ['/tenant', 'tenant'],
+  ])('starts %s as %s', (path, as) => {
+    expect(startOf(path)).toBe(as);
   });
 });
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
-
-/** What the platform's BFF answers to the question for the session, and then to the logout. */
-function bffAnswers(session: Response, logout: Response): void {
-  vi.mocked(fetch).mockResolvedValueOnce(session).mockResolvedValueOnce(logout);
-}
-
-async function signedInAtTheOldLogin(): Promise<ReturnType<typeof capabilities>> {
-  const runtime = capabilities();
-  await runtime.auth.login({
-    provider: AuthSessionInstallProvider,
-    token: 'platform-token',
-    contextKind: 'platform',
-    subjectId: '1001',
-    expiresAt: new Date(Date.now() + 60_000).toISOString(),
-  });
-  return runtime;
 }
 
 function capabilities(options: Partial<StandaloneWebRuntimeProfileOptions> = {}): {

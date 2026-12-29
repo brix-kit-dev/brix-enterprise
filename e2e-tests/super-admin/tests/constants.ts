@@ -14,7 +14,7 @@ const port = (variable: string, usual: number): number => Number(process.env[var
 export const PORTS = {
   BACKEND: port('BACKEND_PORT', 8081),
   FRONTEND: port('FRONTEND_PORT', 3001),
-  MAILPIT: 58025,
+  MAILPIT: 28125,
 } as const;
 
 /** The console and the hosted pages. A passkey is bound to this name, so the browser must not use 127.0.0.1. */
@@ -38,7 +38,16 @@ export const ROUTES = {
   TENANTS: '/platform/tenants',
   PLATFORM_LOGIN: '/auth/platform/login',
   PLATFORM_SETUP: '/auth/platform/setup',
+  PLATFORM_ACCOUNT: '/auth/platform/account',
   STAFF_SETUP: '/auth/setup',
+} as const;
+
+/** The pages of the former login with a password, and where they lead whoever is signed in. */
+export const FORMER_ROUTES = {
+  '/platform/login': ROUTES.CONSOLE,
+  '/platform/login/totp': ROUTES.CONSOLE,
+  '/platform/setup': ROUTES.CONSOLE,
+  '/platform/me/password': ROUTES.PLATFORM_ACCOUNT,
 } as const;
 
 /** The console's test ids. */

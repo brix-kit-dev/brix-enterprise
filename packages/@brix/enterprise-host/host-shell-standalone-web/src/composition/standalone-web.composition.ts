@@ -2,6 +2,13 @@ import type { FrontendHostComposition } from '@brix-sdk/runtime-orchestrator-web
 import { createPlatformAdminRouteSnapshotSource } from './platform-admin-route-snapshot';
 import { createPlatformTenantRouteSnapshotSource } from './platform-tenant-route-snapshot';
 
+/** Where the addresses of the platform's former login lead: people have them in their bookmarks and by heart. */
+export const formerPages: Readonly<Record<string, string>> = {
+  '/platform/login/*': '/platform',
+  '/platform/setup/*': '/platform',
+  '/platform/me/password': '/platform/me/security',
+};
+
 export const standaloneWebComposition: FrontendHostComposition = {
   id: 'host-shell-standalone-web',
   version: '3.2.0',

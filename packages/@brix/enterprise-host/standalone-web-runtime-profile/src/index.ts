@@ -10,21 +10,12 @@ import {
   TenantCapabilityType,
   ThemeCapabilityType,
   UICapabilityType,
-  type AuthChangeHandler,
-  type AuthSessionInstallCredentials,
-  AuthSessionInstallProvider,
   type AuthCapabilityConfig,
-  type AuthState,
   type InternalAuthState,
-  type LoginCredentials,
-  type LoginResult,
   type RouterServiceLike,
-  type User,
-  type VerifiedAuthContext,
 } from '@brix-sdk/runtime-sdk-api-web';
 import { AuthCapabilityImpl } from '@brix-sdk/platform-auth-web/AuthCapabilityImpl';
 import {
-  BffError,
   createBffSessionAuthState,
   type BffSessionAuthState,
   type BffSessionAuthStateOptions,
@@ -48,15 +39,18 @@ export interface StandaloneWebRuntimeProfileOptions {
   readonly apiBaseUrl?: string;
   readonly routeSources?: readonly FrontendHostRouteSnapshotSource[];
   /**
-   * Session of a console that runs behind the BFF (root BRX-RS-SECURITY-012). When set, the
-   * Auth capability reads that session and API requests carry its CSRF token instead of a
-   * bearer token; the browser holds no token (frontend BRX-FE-AUTH-002/003).
+   * Session of a console that runs behind the BFF (root BRX-RS-SECURITY-012): the Auth capability
+   * reads it and API requests carry its CSRF token; the browser holds no token (frontend
+   * BRX-FE-AUTH-002/003). Without one nobody is signed in, as on the pages of the first setup.
    */
   readonly bffSession?: BffSessionAuthState;
 }
 
 /** A console that runs behind the BFF: that of a tenant's staff, or that of the platform's administrators. */
 export type BffConsole = 'tenant' | 'platform';
+
+/** What a page load starts as: a console behind the BFF, or the pages of the first setup, where nobody is signed in. */
+export type StartedAs = BffConsole | 'bootstrap';
 
 /** Each console has a session and a login of its own (identity-auth BRX-IA-FLOW-005). */
 const BFF_SESSIONS: Readonly<Record<BffConsole, BffSessionAuthStateOptions>> = {
@@ -68,9 +62,6 @@ const BFF_SESSIONS: Readonly<Record<BffConsole, BffSessionAuthStateOptions>> = {
   },
 };
 
-/** The pages of the old platform login (EX-2026-002). */
-const OLD_PLATFORM_LOGIN_PAGES = ['/platform/login', '/platform/setup', '/platform/bootstrap'];
-
 /** What the HTTP capability throws; the pages show its message, which is "HTTP 503: " and the like. */
 interface FailedCall {
   message: string;
@@ -78,32 +69,28 @@ interface FailedCall {
   readonly response?: { readonly errorCode?: string } | null;
 }
 
-interface BrowserAuthStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+const ANONYMOUS: InternalAuthState = {
+  user: null,
+  token: null,
+  tenant: null,
+  featureFlags: {},
+  dataScopes: [],
+  loading: false,
+  activeContext: null,
+  sessionState: 'anonymous',
+};
 
-interface StoredAuthSession {
-  readonly version: 1;
-  readonly token: string;
-  readonly refreshToken?: string;
-  readonly contextKind: AuthSessionInstallCredentials['contextKind'];
-  readonly subjectId: string;
-  readonly actorId?: string;
-  readonly tenantId?: string;
-  readonly memberId?: string;
-  readonly principalId?: string;
-  readonly username?: string;
-  readonly email?: string;
-  readonly displayName?: string;
-  readonly primaryRole?: string;
-  readonly roles: readonly string[];
-  readonly permissions: readonly string[];
-  readonly expiresAt?: string;
-}
+/** Nobody is signed in, and nobody signs in here. */
+const NOBODY: AuthCapabilityConfig = {
+  getAuthState: () => ANONYMOUS,
+  subscribeAuthChange: () => () => undefined,
+};
 
-const AUTH_SESSION_STORAGE_KEY = 'brix:standalone-web-runtime:auth-session:v1';
+/**
+ * Where an earlier version kept the platform's token. A tab that was open during the update still has it, and keeps it
+ * until it is closed, whoever signs out. To be removed with point 24 of the identity-auth M1 plan: no tab is that old then.
+ */
+const FORMER_TOKEN_KEY = 'brix:standalone-web-runtime:auth-session:v1';
 
 /** The console that a page belongs to. */
 export function consoleOf(pathname: string): BffConsole {
@@ -111,15 +98,14 @@ export function consoleOf(pathname: string): BffConsole {
 }
 
 /**
- * Whether a page load starts in the old platform console, which keeps its token in the browser (EX-2026-002). Its
- * login and setup pages do, and so does every platform page for whoever has signed in there, until that session ends.
+ * What a load of this page starts as. The pages of the first setup open a session of their own at the BFF, which is no
+ * login: they send its CSRF token themselves, and say themselves why they are refused.
  */
-export function startsInOldPlatformConsole(pathname: string): boolean {
-  return OLD_PLATFORM_LOGIN_PAGES.some(page => isAtOrBelow(asRouted(pathname), page))
-    || (consoleOf(pathname) === 'platform' && readStoredAuthSession(getBrowserAuthStorage()) !== null);
+export function startOf(pathname: string): StartedAs {
+  return isAtOrBelow(asRouted(pathname), '/platform/bootstrap') ? 'bootstrap' : consoleOf(pathname);
 }
 
-/** The path as the router compares it: decoded, in upper or lower case alike. */
+/** The path as the router compares it: decoded, in upper or lower case alike. No page has an encoded slash in its path. */
 function asRouted(pathname: string): string {
   try {
     return decodeURIComponent(pathname).toLowerCase();
@@ -135,14 +121,12 @@ function isAtOrBelow(pathname: string, page: string): boolean {
 export function createStandaloneWebRuntimeCapabilityBindings(
   options: StandaloneWebRuntimeProfileOptions = {},
 ): readonly FrontendHostCapabilityBinding[] {
+  forgetFormerToken();
   const bffSession = options.bffSession;
-  // Installed tokens remain only for the exempted old platform console (EX-2026-002).
-  const auth = new AuthCapabilityImpl(bffSession ?? createStandaloneAuthState());
+  const auth = new AuthCapabilityImpl(bffSession ?? NOBODY);
   const http = createHttpCapability({
     baseURL: normalizeApiBaseUrl(options.apiBaseUrl),
-    ...(bffSession
-      ? { csrfTokenProvider: () => bffSession.csrfToken() }
-      : { authTokenProvider: () => auth.getToken() }),
+    ...(bffSession ? { csrfTokenProvider: () => bffSession.csrfToken() } : {}),
     cache: {
       defaultTTL: 0,
     },
@@ -237,6 +221,8 @@ export async function createStandaloneWebBffRuntimeCapabilityBindings(
   which: BffConsole,
   options: Omit<StandaloneWebRuntimeProfileOptions, 'bffSession'> = {},
 ): Promise<readonly FrontendHostCapabilityBinding[]> {
+  // First of all: the console may not start, and the token would stay.
+  forgetFormerToken();
   const bffSession = createBffSessionAuthState(BFF_SESSIONS[which]);
   await bffSession.load();
   const bindings = createStandaloneWebRuntimeCapabilityBindings({ ...options, bffSession });
@@ -251,399 +237,12 @@ export async function createStandaloneWebBffRuntimeCapabilityBindings(
   ];
 }
 
-/**
- * Ends the platform's session of the new login, and a login there that has not opened one yet. Whoever signs out of
- * the old console leaves nobody signed in in this browser (identity-auth BRX-IA-SESSION-005).
- */
-async function signOutOfTheNewLogin(): Promise<void> {
-  const session = createBffSessionAuthState(BFF_SESSIONS.platform);
+function forgetFormerToken(): void {
   try {
-    await session.load();
-  } catch (error) {
-    if (error instanceof BffError && error.status === 404) {
-      return; // A host without the identity provider has no new login.
-    }
-    throw error;
-  }
-  await session.logout?.();
-}
-
-/** The session of the old platform console, whose token the browser holds (EX-2026-002). */
-function createStandaloneAuthState(): AuthCapabilityConfig {
-  const storage = getBrowserAuthStorage();
-  const restoredSession = readStoredAuthSession(storage);
-  let refreshToken: string | null = restoredSession?.refreshToken ?? null;
-  let state: InternalAuthState = restoredSession
-    ? internalStateFromSession(restoredSession)
-    : {
-        user: null,
-        token: null,
-        tenant: null,
-        featureFlags: {},
-        dataScopes: [],
-        loading: false,
-        activeContext: null,
-        sessionState: 'anonymous',
-      };
-  const handlers = new Set<AuthChangeHandler>();
-
-  function publish(next: InternalAuthState, type: 'login' | 'logout'): void {
-    const previousState = toAuthState(state);
-    state = next;
-    const event = {
-      type,
-      user: state.user,
-      state: toAuthState(state),
-      previousState,
-      timestamp: Date.now(),
-    };
-    for (const handler of handlers) {
-      handler(event);
-    }
-  }
-
-  return {
-    getAuthState: () => state,
-    subscribeAuthChange: (handler) => {
-      handlers.add(handler);
-      return () => {
-        handlers.delete(handler);
-      };
-    },
-    login: async (credentials: LoginCredentials): Promise<LoginResult> => {
-      const session = readSessionInstallCredentials(credentials);
-      const user = toUser(session);
-      const activeContext = toVerifiedContext(session);
-      refreshToken = session.refreshToken ?? null;
-      const storedSession = toStoredAuthSession(session, activeContext);
-      persistStoredAuthSession(storage, storedSession);
-      publish({
-        ...state,
-        user,
-        token: session.token,
-        tenant: null,
-        dataScopes: [],
-        loading: false,
-        activeContext,
-        sessionState: 'authenticated',
-      }, 'login');
-      return {
-        success: true,
-        status: 'COMPLETE',
-        user,
-        token: session.token,
-        refreshToken: refreshToken ?? undefined,
-        expiresIn: session.expiresIn,
-        identityId: session.subjectId,
-        displayName: user.displayName ?? user.username,
-        primaryRole: session.primaryRole,
-        roles: session.roles,
-        permissions: session.permissions,
-      };
-    },
-    logout: async (): Promise<void> => {
-      try {
-        await signOutOfTheNewLogin();
-      } finally {
-        refreshToken = null;
-        clearStoredAuthSession(storage);
-        publish({
-          ...state,
-          user: null,
-          token: null,
-          tenant: null,
-          dataScopes: [],
-          loading: false,
-          activeContext: null,
-          sessionState: 'anonymous',
-        }, 'logout');
-      }
-    },
-  };
-}
-
-function getBrowserAuthStorage(): BrowserAuthStorage | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  try {
-    return window.sessionStorage ?? null;
+    window.sessionStorage.removeItem(FORMER_TOKEN_KEY);
   } catch {
-    return null;
+    // This browser lets the page store nothing, so there is no token either.
   }
-}
-
-function readStoredAuthSession(storage: BrowserAuthStorage | null): StoredAuthSession | null {
-  if (!storage) {
-    return null;
-  }
-  const raw = storage.getItem(AUTH_SESSION_STORAGE_KEY);
-  if (!raw) {
-    return null;
-  }
-  const parsed = parseStoredAuthSession(raw);
-  if (!parsed || isExpired(parsed.expiresAt)) {
-    storage.removeItem(AUTH_SESSION_STORAGE_KEY);
-    return null;
-  }
-  return parsed;
-}
-
-function parseStoredAuthSession(raw: string): StoredAuthSession | null {
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return null;
-  }
-  if (!value || typeof value !== 'object') {
-    return null;
-  }
-  const record = value as Partial<StoredAuthSession>;
-  const contextKind = record.contextKind;
-  const token = readText(record.token);
-  const subjectId = readText(record.subjectId);
-  if (
-    record.version !== 1
-    || !token
-    || !subjectId
-    || (contextKind !== 'platform' && contextKind !== 'actor' && contextKind !== 'subject')
-  ) {
-    return null;
-  }
-  if ((contextKind === 'actor' || contextKind === 'subject') && !readText(record.tenantId)) {
-    return null;
-  }
-  return {
-    version: 1,
-    token,
-    refreshToken: readText(record.refreshToken),
-    contextKind,
-    subjectId,
-    actorId: readText(record.actorId),
-    tenantId: readText(record.tenantId),
-    memberId: readText(record.memberId),
-    principalId: readText(record.principalId),
-    username: readText(record.username),
-    email: readText(record.email),
-    displayName: readText(record.displayName),
-    primaryRole: readText(record.primaryRole),
-    roles: readStringArray(record.roles),
-    permissions: readStringArray(record.permissions),
-    expiresAt: readText(record.expiresAt),
-  };
-}
-
-function persistStoredAuthSession(
-  storage: BrowserAuthStorage | null,
-  session: StoredAuthSession,
-): void {
-  if (!storage) {
-    return;
-  }
-  storage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
-}
-
-function clearStoredAuthSession(storage: BrowserAuthStorage | null): void {
-  if (!storage) {
-    return;
-  }
-  storage.removeItem(AUTH_SESSION_STORAGE_KEY);
-}
-
-function internalStateFromSession(session: StoredAuthSession): InternalAuthState {
-  const credentials = storedSessionToCredentials(session);
-  const activeContext = toVerifiedContext(credentials);
-  return {
-    user: toUser(credentials),
-    token: session.token,
-    tenant: null,
-    featureFlags: {},
-    dataScopes: [],
-    loading: false,
-    activeContext,
-    sessionState: 'authenticated',
-  };
-}
-
-function storedSessionToCredentials(session: StoredAuthSession): AuthSessionInstallCredentials {
-  return {
-    provider: AuthSessionInstallProvider,
-    token: session.token,
-    refreshToken: session.refreshToken,
-    contextKind: session.contextKind,
-    subjectId: session.subjectId,
-    actorId: session.actorId,
-    tenantId: session.tenantId,
-    memberId: session.memberId,
-    principalId: session.principalId,
-    username: session.username,
-    email: session.email,
-    displayName: session.displayName,
-    primaryRole: session.primaryRole,
-    roles: [...session.roles],
-    permissions: [...session.permissions],
-    expiresAt: session.expiresAt,
-  };
-}
-
-function toStoredAuthSession(
-  session: AuthSessionInstallCredentials,
-  activeContext: VerifiedAuthContext,
-): StoredAuthSession {
-  return {
-    version: 1,
-    token: session.token,
-    refreshToken: session.refreshToken,
-    contextKind: session.contextKind,
-    subjectId: session.subjectId,
-    actorId: session.actorId,
-    tenantId: session.tenantId,
-    memberId: session.memberId,
-    principalId: session.principalId,
-    username: session.username,
-    email: session.email,
-    displayName: session.displayName,
-    primaryRole: session.primaryRole,
-    roles: [...(session.roles ?? [])],
-    permissions: [...(session.permissions ?? [])],
-    expiresAt: activeContext.expiresAt,
-  };
-}
-
-function isExpired(expiresAt: string | undefined): boolean {
-  if (!expiresAt) {
-    return false;
-  }
-  const timestamp = Date.parse(expiresAt);
-  return Number.isFinite(timestamp) && timestamp <= Date.now();
-}
-
-function readSessionInstallCredentials(
-  credentials: LoginCredentials,
-): AuthSessionInstallCredentials {
-  if (credentials.provider !== AuthSessionInstallProvider) {
-    throw new Error('Unsupported auth login provider for standalone runtime profile');
-  }
-  const token = readText(credentials.token);
-  const subjectId = readText(credentials.subjectId);
-  if (!token || !subjectId) {
-    throw new Error('Auth session install credentials require token and subjectId');
-  }
-  const contextKind = credentials.contextKind;
-  if (contextKind !== 'platform' && contextKind !== 'actor' && contextKind !== 'subject') {
-    throw new Error('Auth session install credentials require a supported contextKind');
-  }
-  if ((contextKind === 'actor' || contextKind === 'subject') && !readText(credentials.tenantId)) {
-    throw new Error('Tenant auth session install credentials require tenantId');
-  }
-  return {
-    provider: AuthSessionInstallProvider,
-    token,
-    refreshToken: readText(credentials.refreshToken),
-    contextKind,
-    subjectId,
-    actorId: readText(credentials.actorId),
-    tenantId: readText(credentials.tenantId),
-    memberId: readText(credentials.memberId),
-    principalId: readText(credentials.principalId),
-    username: readText(credentials.username),
-    email: readText(credentials.email),
-    displayName: readText(credentials.displayName),
-    primaryRole: readText(credentials.primaryRole),
-    roles: readStringArray(credentials.roles),
-    permissions: readStringArray(credentials.permissions),
-    expiresIn: readPositiveNumber(credentials.expiresIn),
-    expiresAt: readText(credentials.expiresAt),
-  };
-}
-
-function toUser(session: AuthSessionInstallCredentials): User {
-  const username = session.username
-    ?? session.email
-    ?? session.displayName
-    ?? session.subjectId;
-  return {
-    id: session.subjectId,
-    username,
-    email: session.email,
-    displayName: session.displayName ?? username,
-    roles: [...(session.roles ?? [])],
-    permissions: [...(session.permissions ?? [])],
-  };
-}
-
-function toVerifiedContext(session: AuthSessionInstallCredentials): VerifiedAuthContext {
-  const base = {
-    subjectId: session.subjectId,
-    actorId: session.actorId,
-    sessionId: createSessionId(session.contextKind, session.subjectId),
-    permissions: [...(session.permissions ?? [])],
-    expiresAt: session.expiresAt ?? expiresAtFromTtl(session.expiresIn),
-  };
-  if (session.contextKind === 'actor') {
-    return {
-      ...base,
-      kind: 'actor',
-      tenantId: session.tenantId ?? '',
-      memberId: session.memberId,
-    };
-  }
-  if (session.contextKind === 'subject') {
-    return {
-      ...base,
-      kind: 'subject',
-      tenantId: session.tenantId ?? '',
-      principalId: session.principalId,
-    };
-  }
-  return {
-    ...base,
-    kind: 'platform',
-  };
-}
-
-function toAuthState(internal: InternalAuthState): AuthState {
-  return {
-    isAuthenticated: internal.user !== null && internal.token !== null,
-    user: internal.user,
-    tenant: internal.tenant,
-    loading: internal.loading,
-    dataScopes: internal.dataScopes,
-  };
-}
-
-function createSessionId(kind: string, subjectId: string): string {
-  const randomId = globalThis.crypto?.randomUUID?.();
-  return randomId ?? `${kind}:${subjectId}:${Date.now()}`;
-}
-
-function expiresAtFromTtl(expiresIn: number | undefined): string | undefined {
-  if (expiresIn === undefined) {
-    return undefined;
-  }
-  return new Date(Date.now() + expiresIn * 1000).toISOString();
-}
-
-function readText(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim().length > 0
-    ? value.trim()
-    : undefined;
-}
-
-function readStringArray(value: unknown): readonly string[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-  return value
-    .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-    .map(item => item.trim());
-}
-
-function readPositiveNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : undefined;
 }
 
 function createPageRegistry(

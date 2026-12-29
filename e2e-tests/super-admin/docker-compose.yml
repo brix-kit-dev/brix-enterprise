@@ -2,7 +2,8 @@
 # What the standalone host needs beside it, for the super-admin end-to-end suite: Postgres, Redis, Kafka and a mail server
 # that keeps the mails. scripts/stack.sh starts these containers and then the host itself, as a Java process.
 #
-# Reachable from this machine only. The ports are the ones in tests/constants.ts and scripts/stack.sh.
+# Reachable from this machine only. The ports are the ones in tests/constants.ts and scripts/stack.sh, below those that
+# the system gives to outgoing connections: one of them could be taken.
 # Every installation is a new one: nothing is kept in a named volume.
 # ============================================================================
 
@@ -14,7 +15,7 @@ services:
       POSTGRES_USER: brix
       POSTGRES_PASSWORD: brix_local_e2e
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:25532:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U brix -d brix_platform"]
       interval: 3s
@@ -26,7 +27,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "127.0.0.1:56379:6379"
+      - "127.0.0.1:26479:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -40,9 +41,9 @@ services:
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:59093
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:59092,CONTROLLER://0.0.0.0:59093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:59092
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:29193
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29192,CONTROLLER://0.0.0.0:29193
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:29192
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
@@ -52,9 +53,9 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_HEAP_OPTS: -Xms384m -Xmx384m
     ports:
-      - "127.0.0.1:59092:59092"
+      - "127.0.0.1:29192:29192"
     healthcheck:
-      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:59092"]
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:29192"]
       interval: 5s
       timeout: 15s
       retries: 20
@@ -63,5 +64,5 @@ services:
   mailpit:
     image: axllent/mailpit:v1.29.7
     ports:
-      - "127.0.0.1:51025:1025"
-      - "127.0.0.1:58025:8025"
+      - "127.0.0.1:21125:1025"
+      - "127.0.0.1:28125:8025"

@@ -40,9 +40,10 @@ import {
   consoleOf,
   createStandaloneWebBffRuntimeCapabilityBindings,
   createStandaloneWebRuntimeCapabilityBindings,
-  startsInOldPlatformConsole,
+  type StartedAs,
+  startOf,
 } from '@brix-sdk/enterprise-standalone-web-runtime-profile';
-import { standaloneWebComposition } from './composition/standalone-web.composition';
+import { formerPages, standaloneWebComposition } from './composition/standalone-web.composition';
 
 interface HostSidebarMenuItem {
   key: string;
@@ -63,9 +64,6 @@ function toRouteElement(route: FrontendHostRouteSnapshotEntry): ReactNode {
 function isProtectedRoute(route: FrontendHostRouteSnapshotEntry): boolean {
   return route.guardPolicy === 'platform-authenticated';
 }
-
-/** How a page load authenticates: as a console behind the BFF, or as the old platform console (EX-2026-002). */
-type StartedAs = BffConsole | 'old-platform';
 
 /** What the consoles behind the BFF ask of their session, and the page that follows signing out. */
 const CONSOLES: Readonly<Record<BffConsole, {
@@ -118,16 +116,6 @@ function filterMenuByPermissions(
   };
 }
 
-function resolveAnonymousEntryPath(
-  routeSnapshot: FrontendHostPublishedRouteSnapshot,
-): string {
-  return routeSnapshot.routes.find(route =>
-    route.guardPolicy === 'public' &&
-    route.authContext === 'anonymous' &&
-    route.permissions.length === 0
-  )?.path ?? routeSnapshot.defaultPath ?? '/';
-}
-
 /** The menu that the signed-in user may see. */
 function useMenuItems(routeSnapshot: FrontendHostPublishedRouteSnapshot): HostSidebarMenuItem[] {
   const { hasPermission } = useAuth();
@@ -153,57 +141,6 @@ function SignOutNotConfirmed() {
     <div role="alert" style={{ padding: 24 }}>
       不能确认已经退出。请刷新页面再看：如果还能看到控制台，请再退出一次。
     </div>
-  );
-}
-
-/** Pages of the old platform console, whose own guards send whoever is not signed in to the old login. */
-function OldPlatformConsoleFrame({
-  routeSnapshot,
-  children,
-}: {
-  readonly routeSnapshot: FrontendHostPublishedRouteSnapshot;
-  readonly children: ReactNode;
-}) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const auth = useAuth();
-  const menuItems = useMenuItems(routeSnapshot);
-  const handleNavigate = useMenuNavigation();
-  const anonymousEntryPath = resolveAnonymousEntryPath(routeSnapshot);
-
-  const [signOut, setSignOut] = useState<'under way' | 'not confirmed'>();
-
-  const handleLogout = useCallback(async () => {
-    setSignOut('under way');
-    try {
-      // This ends the session of the new login in this browser as well, so somebody has to say so if it cannot be done.
-      await auth.logout();
-      navigate(anonymousEntryPath, { replace: true });
-    } catch {
-      setSignOut('not confirmed');
-    }
-  }, [anonymousEntryPath, auth, navigate]);
-
-  if (signOut) {
-    return signOut === 'under way' ? <div style={{ padding: 24 }}>正在退出…</div> : <SignOutNotConfirmed />;
-  }
-  if (!auth.isAuthenticated) {
-    return <>{children}</>;
-  }
-
-  return (
-    <ProtectedLayout
-      branding={{ appName: standaloneWebComposition.runtime.appName }}
-      user={{
-        name: auth.user?.displayName ?? auth.user?.username ?? 'Platform User',
-      }}
-      menuItems={menuItems}
-      currentPath={location.pathname}
-      onNavigate={handleNavigate}
-      onLogout={handleLogout}
-    >
-      {children}
-    </ProtectedLayout>
   );
 }
 
@@ -292,9 +229,6 @@ function toHostedRouteElement(
   if (which === 'platform' && !isProtectedRoute(route)) {
     return element;
   }
-  if (which === 'platform' && startedAs === 'old-platform') {
-    return <OldPlatformConsoleFrame routeSnapshot={routeSnapshot}>{element}</OldPlatformConsoleFrame>;
-  }
   return (
     <ConsoleFrame which={which} route={route} routeSnapshot={routeSnapshot} startedAs={startedAs}>
       {element}
@@ -330,6 +264,10 @@ function RuntimeEntry({
               element={toHostedRouteElement(route, routeSnapshot, startedAs)}
             />
           ))}
+          {/* After the pages: of two routes with the same path the first one counts. */}
+          {Object.entries(formerPages).map(([path, now]) => (
+            <Route key={path} path={path} element={<Navigate to={now} replace />} />
+          ))}
         </Routes>
       </BrowserRouter>
     </main>
@@ -345,9 +283,8 @@ export async function bootstrap(): Promise<void> {
   document.title = standaloneWebComposition.runtime.appName;
 
   // The consoles are separate entries (identity-auth BRX-IA-FLOW-005); the one that a page load starts in
-  // decides how it authenticates.
-  const { pathname } = window.location;
-  const startedAs: StartedAs = startsInOldPlatformConsole(pathname) ? 'old-platform' : consoleOf(pathname);
+  // decides whose session it runs on.
+  const startedAs = startOf(window.location.pathname);
   const profileOptions = {
     apiBaseUrl: import.meta.env.VITE_API_BASE,
     routeSources: standaloneWebComposition.routes.sources,
@@ -355,7 +292,7 @@ export async function bootstrap(): Promise<void> {
 
   const result = await bootstrapFrontendHost({
     composition: standaloneWebComposition,
-    capabilityBindings: startedAs === 'old-platform'
+    capabilityBindings: startedAs === 'bootstrap'
       ? createStandaloneWebRuntimeCapabilityBindings(profileOptions)
       : await createStandaloneWebBffRuntimeCapabilityBindings(startedAs, profileOptions),
     debug: import.meta.env.DEV === true,

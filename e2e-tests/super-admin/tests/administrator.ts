@@ -82,8 +82,8 @@ export async function registerPasskey(page: Page, email: string): Promise<void> 
 }
 
 /** Opens the console without a session: it leads to the hosted login page, and back after the login. */
-export async function signIn(page: Page): Promise<void> {
-  await page.goto(ROUTES.CONSOLE);
+export async function signIn(page: Page, address: string = ROUTES.CONSOLE): Promise<void> {
+  await page.goto(address);
   await page.waitForURL((url) => url.pathname === ROUTES.PLATFORM_LOGIN);
   await page.getByRole('button', { name: HOSTED_TEXTS.SIGN_IN }).click();
   // Whoever has one passkey only is asked for a second one first.

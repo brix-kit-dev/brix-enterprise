@@ -213,10 +213,6 @@ export default defineConfig({
           },
         },
       },
-      {
-        test: /\.(png|jpe?g|gif|webp|avif)$/i,
-        type: 'asset/resource',
-      },
     ],
   },
   plugins: [
