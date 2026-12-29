@@ -44,8 +44,8 @@ describe('standalone web runtime profile', () => {
   });
 
   it('runs the pages of the first setup with nobody signed in: what they send and what they are told is their own', async () => {
-    const assign = vi.fn();
-    vi.stubGlobal('location', { ...window.location, pathname: '/platform/bootstrap', search: '', assign });
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, pathname: '/platform/bootstrap', search: '', replace });
     vi.mocked(fetch).mockImplementation(async () => json({ errorCode: 'endpoint.authentication_required' }, 401));
     const { auth, http } = capabilities();
 
@@ -58,7 +58,7 @@ describe('standalone web runtime profile', () => {
     expect(headers.get('X-Brix-CSRF')).toBe('csrf-b');
     expect(headers.get('Authorization')).toBeNull();
     expect(auth.isAuthenticated()).toBe(false);
-    expect(assign, 'nobody is sent to sign in from there').not.toHaveBeenCalled();
+    expect(replace, 'nobody is sent to sign in from there').not.toHaveBeenCalled();
   });
 
   it.each(['tenant', 'platform', 'bootstrap'] as const)('leaves no token of the former login in the tab (%s)', async which => {
@@ -193,9 +193,9 @@ describe('standalone web runtime profile', () => {
     ['tenant', '/tenant?tab=members', '/bff/login?returnTo=%2Ftenant%3Ftab%3Dmembers'],
     ['platform', '/platform/tenants', '/bff/platform/login?returnTo=%2Fplatform%2Ftenants'],
   ] as const)('sends an ended session of the %s console to its own login', async (which, page, login) => {
-    const assign = vi.fn();
+    const replace = vi.fn();
     const { pathname, search } = new URL(page, 'https://console.example.test');
-    vi.stubGlobal('location', { ...window.location, pathname, search, assign });
+    vi.stubGlobal('location', { ...window.location, pathname, search, replace });
     vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => String(input).endsWith('/session')
       ? json({
           authenticated: true, csrfToken: 'csrf', identity: { id: '1' },
@@ -206,7 +206,7 @@ describe('standalone web runtime profile', () => {
 
     await expect(http.get('/anything')).rejects.toBeTruthy();
 
-    expect(assign).toHaveBeenCalledWith(login);
+    expect(replace).toHaveBeenCalledWith(login);
   });
 
   it.each([

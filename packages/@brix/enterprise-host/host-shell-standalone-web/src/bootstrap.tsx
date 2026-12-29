@@ -12,6 +12,7 @@ import {
 import { publishFrontendRuntimeIdentityEvidence } from '@brix-sdk/shared-runtime-web/runtime-identity';
 import {
   BrowserRouter,
+  Link,
   Navigate,
   Route,
   Routes,
@@ -65,19 +66,22 @@ function isProtectedRoute(route: FrontendHostRouteSnapshotEntry): boolean {
   return route.guardPolicy === 'platform-authenticated';
 }
 
-/** What the consoles behind the BFF ask of their session, and the page that follows signing out. */
+/** What the consoles behind the BFF ask of their session, their first page, and the page that follows signing out. */
 const CONSOLES: Readonly<Record<BffConsole, {
   readonly policy: AuthRoutePolicy;
+  readonly home: string;
   readonly signedOutPage: string;
   readonly userName: string;
 }>> = {
   tenant: {
     policy: { allowedContexts: ['actor'], tenantContext: 'required' },
+    home: '/tenant',
     signedOutPage: '/auth/signed-out',
     userName: 'Staff',
   },
   platform: {
     policy: { allowedContexts: ['platform'], tenantContext: 'forbidden' },
+    home: '/platform',
     signedOutPage: '/auth/platform/signed-out',
     userName: 'Platform User',
   },
@@ -134,6 +138,17 @@ function useMenuNavigation(): (path: string, options?: { replace?: boolean }) =>
   return useCallback((path, options) => {
     navigate(path, { replace: options?.replace });
   }, [navigate]);
+}
+
+/** Below the address of a console the way home leads there. Any other address does not say which one somebody uses. */
+function NoSuchPage() {
+  const { pathname } = useLocation();
+  const { home } = CONSOLES[consoleOf(pathname)];
+  return (
+    <div role="alert" style={{ padding: 24 }}>
+      没有这个页面。{pathname.toLowerCase().startsWith(`${home}/`) && <Link to={home}>回到首页</Link>}
+    </div>
+  );
 }
 
 function SignOutNotConfirmed() {
@@ -268,6 +283,7 @@ function RuntimeEntry({
           {Object.entries(formerPages).map(([path, now]) => (
             <Route key={path} path={path} element={<Navigate to={now} replace />} />
           ))}
+          <Route path="*" element={<NoSuchPage />} />
         </Routes>
       </BrowserRouter>
     </main>

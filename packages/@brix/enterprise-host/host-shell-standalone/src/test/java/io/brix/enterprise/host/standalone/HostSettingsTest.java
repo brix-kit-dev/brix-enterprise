@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -58,6 +59,9 @@ import org.springframework.core.type.AnnotationMetadata;
 import org.springframework.core.type.classreading.SimpleMetadataReaderFactory;
 import org.springframework.util.ClassUtils;
 
+import ch.qos.logback.classic.LoggerContext;
+import ch.qos.logback.classic.PatternLayout;
+import ch.qos.logback.classic.spi.LoggingEvent;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -114,6 +118,21 @@ class HostSettingsTest {
         assertThat(SETTINGS.stream().flatMap(HostSettingsTest::names)
             .filter(setting -> !isRead(name(setting))).sorted())
             .as("settings of application.yml that nothing reads").isEmpty();
+    }
+
+    /** A page shows the trace of a call that failed, and an operator looks for it in the log. */
+    @Test
+    void aLineOfTheLogBeginsWithTheTraceItBelongsTo() {
+        PatternLayout layout = new PatternLayout();
+        layout.setContext(new LoggerContext());
+        layout.setPattern(SETTINGS.stream().map(settings -> settings.getProperty("logging.pattern.correlation"))
+            .filter(Objects::nonNull).map(String::valueOf).findFirst().orElse("") + "%m");
+        layout.start();
+        LoggingEvent line = new LoggingEvent();
+        line.setMessage("event=identity.login.failed");
+        line.setMDCPropertyMap(Map.of("traceId", "4bf92f3577b34da6a3ce929d0e0e4736"));
+
+        assertThat(layout.doLayout(line)).isEqualTo("[4bf92f3577b34da6a3ce929d0e0e4736] event=identity.login.failed");
     }
 
     @Test

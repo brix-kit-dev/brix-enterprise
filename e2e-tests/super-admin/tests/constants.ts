@@ -40,6 +40,7 @@ export const ROUTES = {
   PLATFORM_SETUP: '/auth/platform/setup',
   PLATFORM_ACCOUNT: '/auth/platform/account',
   STAFF_SETUP: '/auth/setup',
+  NOWHERE: '/platform/no-such-page',
 } as const;
 
 /** The pages of the former login with a password, and where they lead whoever is signed in. */

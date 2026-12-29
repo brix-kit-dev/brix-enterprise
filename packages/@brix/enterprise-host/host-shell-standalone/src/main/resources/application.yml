@@ -21,6 +21,11 @@ spring:
 server:
   port: 8081
 
+logging:
+  pattern:
+    # What is logged while a call is worked on begins with the call's trace: a page shows it after a call that failed.
+    correlation: "[%X{traceId:-}] "
+
 ---
 # ============================================================
 # standalone profile - 完整产品模式
