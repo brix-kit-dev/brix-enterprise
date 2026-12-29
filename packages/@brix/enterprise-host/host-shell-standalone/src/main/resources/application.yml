@@ -117,7 +117,6 @@ brix:
     # The platform's deployment guide says how to make one (standard-link plan §10.336, D399).
     operators: ${BRIX_RUNTIME_SHELL_OPERATORS:}
     required-operational-modules:
-      - platform-auth-flow
       - platform-admin
     required-plugins:
       - platform-identity
@@ -247,7 +246,7 @@ brix:
       setup-base-url: ${BRIX_TENANT_FIRST_OWNER_SETUP_BASE_URL:${BRIX_IDENTITY_PROVIDER_ISSUER:}/auth/setup}
 
 # ==================== Platform Security (D2/D3 — capability-driven) ====================
-# 由 platform-auth + platform-auth-operational 消费。
+# 由 platform-auth 消费。
 platform:
   security:
     jwt:
@@ -255,7 +254,8 @@ platform:
       private-key-path: ${PLATFORM_JWT_PRIVATE_KEY_PATH:classpath:keys/private.pem}
       issuer: ${PLATFORM_JWT_ISSUER:brix-auth-center}
       audience: ${PLATFORM_JWT_AUDIENCE:enterprise-shell-api}
-      access-token-expiration-seconds: ${PLATFORM_JWT_ACCESS_TTL:3600}
+      # 最长 15 分钟（identity-auth BRX-IA-SESSION-001）；设得更长也按 15 分钟签发。
+      access-token-expiration-seconds: ${PLATFORM_JWT_ACCESS_TTL:900}
       identity-token-expiration-seconds: ${PLATFORM_JWT_IDENTITY_TTL:300}
 
 # ==================== Actuator 配置 ====================

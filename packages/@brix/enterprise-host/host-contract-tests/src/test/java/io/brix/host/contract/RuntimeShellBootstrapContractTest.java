@@ -78,7 +78,6 @@ import io.runtime.orchestrator.query.QuerySettings;
 import io.runtime.orchestrator.query.QueryTracing;
 import io.runtime.orchestrator.task.TaskProperties;
 import io.runtime.sdk.capability.AuthCapability;
-import io.runtime.sdk.capability.AuthFlowCapability;
 import io.runtime.sdk.capability.EventBusCapability;
 import io.runtime.sdk.capability.IdGeneratorCapability;
 import io.runtime.sdk.capability.PersistenceCapability;
@@ -102,7 +101,6 @@ import io.runtime.sdk.plugin.PluginLifecycleState;
 class RuntimeShellBootstrapContractTest {
 
     private static final String PLATFORM_ADMIN_MODULE_ID = "platform-admin";
-    private static final String PLATFORM_AUTH_FLOW_MODULE_ID = "platform-auth-flow";
     private static final String PLATFORM_AUDIT_PLUGIN_ID = "platform-audit";
     private static final String PLATFORM_IDENTITY_PLUGIN_ID = "platform-identity";
     private static final String PLATFORM_TENANT_PLUGIN_ID = "platform-tenant";
@@ -130,7 +128,7 @@ class RuntimeShellBootstrapContractTest {
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher,
             PLATFORM_PLUGIN_IDS,
-            List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
+            List.of(PLATFORM_ADMIN_MODULE_ID),
             OWNER_PERSISTENCE);
 
         RuntimeShellBootstrapHandle handle = bootstrap.start();
@@ -151,13 +149,8 @@ class RuntimeShellBootstrapContractTest {
                 assertThat(state.health().status()).isEqualTo(BrixHealth.Status.UP);
             });
         assertThat(bootstrap.operationalStates())
-            .anySatisfy(state -> {
-                assertThat(state.identity().moduleId()).isEqualTo(PLATFORM_AUTH_FLOW_MODULE_ID);
-                assertThat(state.lifecycleState()).isEqualTo(PluginLifecycleState.STARTED);
-                assertThat(state.ready()).isTrue();
-                assertThat(state.entriesPublished()).isTrue();
-            })
-            .anySatisfy(state -> {
+            .singleElement()
+            .satisfies(state -> {
                 assertThat(state.identity().moduleId()).isEqualTo(PLATFORM_ADMIN_MODULE_ID);
                 assertThat(state.lifecycleState()).isEqualTo(PluginLifecycleState.STARTED);
                 assertThat(state.ready()).isTrue();
@@ -183,7 +176,7 @@ class RuntimeShellBootstrapContractTest {
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher,
             PLATFORM_PLUGIN_IDS,
-            List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
+            List.of(PLATFORM_ADMIN_MODULE_ID),
             OWNER_PERSISTENCE);
         bootstrap.start();
         try {
@@ -266,7 +259,7 @@ class RuntimeShellBootstrapContractTest {
         RuntimeShellBootstrap bootstrap = hostBootstrap(
             dispatcher(),
             PLATFORM_PLUGIN_IDS,
-            List.of(PLATFORM_AUTH_FLOW_MODULE_ID, PLATFORM_ADMIN_MODULE_ID),
+            List.of(PLATFORM_ADMIN_MODULE_ID),
             OwnerPersistenceProvider.none());
 
         assertThatThrownBy(bootstrap::start)
@@ -383,7 +376,6 @@ class RuntimeShellBootstrapContractTest {
     private static DefaultCapabilityRegistry registryWithHostRequiredCapabilities() {
         DefaultCapabilityRegistry registry = new DefaultCapabilityRegistry();
         registry.register(AuthCapability.class, new ContractAuthCapability());
-        registry.register(AuthFlowCapability.class, throwingProxy(AuthFlowCapability.class));
         // platform-audit's identity audit fact handler takes the Host's id generator when it is created (P4c).
         registry.register(IdGeneratorCapability.class, throwingProxy(IdGeneratorCapability.class));
         registry.register(TenantAdministration.class, throwingProxy(TenantAdministration.class));

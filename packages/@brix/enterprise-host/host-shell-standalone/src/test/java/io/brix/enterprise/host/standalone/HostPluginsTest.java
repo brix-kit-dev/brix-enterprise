@@ -43,6 +43,7 @@ import io.runtime.sdk.plugin.BrixPlugin;
 class HostPluginsTest {
 
     private static final String REQUIRED_PLUGINS = "brix.runtime-shell.required-plugins[";
+    private static final String REQUIRED_MODULES = "brix.runtime-shell.required-operational-modules[";
 
     @Test
     void theHostCarriesThePlatformsOwnersAndOneBusinessPlugin() throws IOException {
@@ -59,22 +60,37 @@ class HostPluginsTest {
     /** What {@code application.yml} lists: the runtime does not start a host without one of these. */
     @Test
     void theHostRequiresTheBusinessPlugin() throws IOException {
-        List<Object> required = new ArrayList<>();
-        for (PropertySource<?> document : load(new ClassPathResource("application.yml"))) {
-            for (String name : ((EnumerablePropertySource<?>) document).getPropertyNames()) {
-                if (name.startsWith(REQUIRED_PLUGINS)) {
-                    required.add(document.getProperty(name));
-                }
-            }
+        assertThat(required(REQUIRED_PLUGINS)).containsExactlyInAnyOrder("platform-identity",
+            "platform-audit", "platform-tenant", "app-tenant");
+    }
+
+    /** A module that has gone, and that the host still requires, keeps it from starting. */
+    @Test
+    void theHostRequiresTheOperationalModulesThatItCarries() throws IOException {
+        List<String> modules = new ArrayList<>();
+        for (URL descriptor : resources("META-INF/brix/platform-operational.yaml")) {
+            modules.add(String.valueOf(load(new UrlResource(descriptor)).get(0).getProperty("metadata.id")));
         }
 
-        assertThat(required).extracting(Object::toString).containsExactlyInAnyOrder("platform-identity",
-            "platform-audit", "platform-tenant", "app-tenant");
+        assertThat(modules).containsExactly("platform-admin");
+        assertThat(required(REQUIRED_MODULES)).containsExactlyInAnyOrderElementsOf(modules);
     }
 
     @Test
     void theHostCarriesNoPluginOfTheOlderModel() throws IOException {
         assertThat(resources("META-INF/plugin-manifest.json")).isEmpty();
+    }
+
+    private static List<String> required(String property) throws IOException {
+        List<String> required = new ArrayList<>();
+        for (PropertySource<?> document : load(new ClassPathResource("application.yml"))) {
+            for (String name : ((EnumerablePropertySource<?>) document).getPropertyNames()) {
+                if (name.startsWith(property)) {
+                    required.add(String.valueOf(document.getProperty(name)));
+                }
+            }
+        }
+        return required;
     }
 
     private static List<URL> resources(String name) throws IOException {

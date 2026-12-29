@@ -78,31 +78,12 @@ else:
 PY
 }
 
-http_request() {
-  local method="$1"
-  local url="$2"
-  local body="${3:-}"
-  local token="${4:-}"
-  local actor="${5:-}"
-  local output
+http_get() {
+  local output status
   output="$(mktemp)"
-  local headers=(-H "Content-Type: application/json")
-  if [ -n "$token" ]; then
-    headers+=(-H "Authorization: Bearer $token")
-  fi
-  if [ -n "$actor" ]; then
-    headers+=(-H "x-actor-id: $actor")
-  fi
-  local status
-  if [ -n "$body" ]; then
-    status="$(curl -sS -o "$output" -w '%{http_code}' -X "$method" "$url" "${headers[@]}" --data-raw "$body")"
-  else
-    status="$(curl -sS -o "$output" -w '%{http_code}' -X "$method" "$url" "${headers[@]}")"
-  fi
-  local response
-  response="$(cat "$output")"
+  status="$(curl -sS -o "$output" -w '%{http_code}' "$1")"
+  printf '%s\n%s\n' "$status" "$(cat "$output")"
   rm -f "$output"
-  printf '%s\n%s\n' "$status" "$response"
 }
 
 # POST in the bootstrap session: session_request <url> <body> [curl arguments].
@@ -194,7 +175,7 @@ echo "=== Phase 8 E2E: readiness ==="
 wait_for_readiness
 
 echo "=== Phase 8 E2E: bootstrap status ==="
-bootstrap_status_result="$(http_request GET "$BASE/api/platform/bootstrap/status")"
+bootstrap_status_result="$(http_get "$BASE/api/platform/bootstrap/status")"
 bootstrap_status_code="$(printf '%s' "$bootstrap_status_result" | sed -n '1p')"
 bootstrap_status_body="$(printf '%s' "$bootstrap_status_result" | sed '1d')"
 require_http_success "bootstrap status" "$bootstrap_status_code" "$bootstrap_status_body"
@@ -253,41 +234,5 @@ if ! mailpit_latest_setup_link_is_hosted; then
 fi
 # The rest takes a passkey: open the link of the mail in a browser. e2e-tests/super-admin does so on a new installation.
 echo "setupLinkLeadsToHostedPage=true"
-
-if [ -n "${PHASE8_PLATFORM_ACCESS_TOKEN:-}" ] && [ -n "${PHASE8_PLATFORM_ACTOR_ID:-}" ]; then
-  echo "=== Phase 8 E2E: platform tenant and FIRST_OWNER invitation ==="
-  tenant_code="phase8-$(date +%s)"
-  tenant_code_json="$(json_string "$tenant_code")"
-  tenant_name_json="$(json_string "Phase 8 Tenant")"
-  tenant_result="$(http_request POST "$BASE/api/platform/tenants" "{\"code\":$tenant_code_json,\"name\":$tenant_name_json}" "$PHASE8_PLATFORM_ACCESS_TOKEN" "$PHASE8_PLATFORM_ACTOR_ID")"
-  tenant_http_code="$(printf '%s' "$tenant_result" | sed -n '1p')"
-  tenant_body="$(printf '%s' "$tenant_result" | sed '1d')"
-  require_http_success "create pending tenant" "$tenant_http_code" "$tenant_body"
-  tenant_id="$(json_get "$tenant_body" id)"
-  echo "pendingTenantCreated=true status=$(json_get "$tenant_body" status)"
-
-  before_invite_mail_count="$(mailpit_count)"
-  invitee_json="$(json_string "${PHASE8_FIRST_OWNER_EMAIL:-$PHASE8_FIRST_ADMIN_EMAIL}")"
-  invite_result="$(http_request POST "$BASE/api/platform/tenants/$tenant_id/first-owner-invitations" "{\"inviteeEmail\":$invitee_json,\"locale\":\"en-US\"}" "$PHASE8_PLATFORM_ACCESS_TOKEN" "$PHASE8_PLATFORM_ACTOR_ID")"
-  invite_http_code="$(printf '%s' "$invite_result" | sed -n '1p')"
-  invite_body="$(printf '%s' "$invite_result" | sed '1d')"
-  require_http_success "create FIRST_OWNER invitation" "$invite_http_code" "$invite_body"
-  echo "firstOwnerInvitationCreated=true status=$(json_get "$invite_body" status)"
-
-  for _ in $(seq 1 20); do
-    after_invite_mail_count="$(mailpit_count)"
-    if [ "$after_invite_mail_count" -gt "$before_invite_mail_count" ]; then
-      echo "mailpitFirstOwnerMailArrived=true countDelta=$((after_invite_mail_count - before_invite_mail_count))"
-      break
-    fi
-    sleep 2
-  done
-  if [ "${after_invite_mail_count:-0}" -le "$before_invite_mail_count" ]; then
-    echo "ERROR: FIRST_OWNER email did not arrive in Mailpit" >&2
-    exit 1
-  fi
-else
-  echo "tenantFirstOwnerFlow=skipped reason=PHASE8_PLATFORM_ACCESS_TOKEN_or_PHASE8_PLATFORM_ACTOR_ID_missing"
-fi
 
 echo "phase8E2E=completed"
