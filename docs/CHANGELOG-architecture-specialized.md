@@ -1,5 +1,47 @@
 # Specialized Architecture Changelog
 
+## 2026-12-30
+
+### Identity Auth 1.2.1 Architecture Frozen
+
+- Supersession target: `identity-auth-1.2.0`.
+- Patch revision (runtime-shell §12.2, RFC-022 §3.1): `BRX-IA-MFA-004` names reading the payload of a message among the operations that need re-authentication, as super-admin `BRX-SA-AUTH-007` does; the inherited root moves from runtime-shell 3.7.0 to 3.8.0 (RFC-022 §6). Compatibility epoch remains `1`.
+- The other rules and the red lines are unchanged; appendix H records the change. `rebaseRequired` stays `false`.
+- Decision background: RFC-022, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-29:rfc-022`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-30:identity-auth-1.2.1-freeze`.
+- Locked at commit `9de6518c201774d8353af002ca64b8276bf5ce3d`, SHA-256 `06ee3b5ddf69a5be95738f762021fb6d4fdbebe051e71f99d710dc9f1db44c71`, Git blob `ddb5467929396e34026357cfbe0d6d6a3f65169f`, effective 2026-12-30.
+- Registered as the unique ACTIVE identity-auth blueprint; identity-auth 1.2.0 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Frontend 1.2.7 Architecture Frozen
+
+- Supersession target: `frontend-1.2.6`.
+- Patch revision (runtime-shell §12.2): the inherited root moves from runtime-shell 3.7.0 to 3.8.0 (RFC-022 §6), because the validator requires every ACTIVE specialized blueprint to inherit the ACTIVE root; the identity-auth link of the head points at 1.2.1 (RFC-009 §3). Compatibility epoch remains `1`.
+- Rules and red lines are unchanged; §9 records the change. `rebaseRequired` stays `false`.
+- Decision background: RFC-022, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-29:rfc-022`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-30:frontend-1.2.7-freeze`.
+- Locked at commit `9de6518c201774d8353af002ca64b8276bf5ce3d`, SHA-256 `fe77c0003219d6781d8c95906793b0ec302969922a567860cf3dadef3634ad88`, Git blob `1caa746cc63d78870868c183c5b7ed5655c85e70`, effective 2026-12-30.
+- Registered as the unique ACTIVE frontend blueprint; frontend 1.2.6 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Multi Tenant 6.0.0 Architecture Frozen
+
+- Supersession target: `multi-tenant-5.1.8`.
+- Major revision (runtime-shell §12.2, RFC-022 §4 and §8): red line T-3 is relaxed in one place. The platform reads messages through the message view of the Runtime, read-only, approved in the allowlist and recorded in the platform audit; §6.4 registers `platform-message-view`. RFC-022 §5 corrects old texts (error codes that were never used, refresh tokens that are random values, a capability that is deleted) and registers `effectivePermissions` in `BRX-TENANT-CONTRACT-007`; the inherited root moves from runtime-shell 3.7.0 to 3.8.0 (RFC-022 §6); the identity-auth link of the head points at 1.2.1 (RFC-009 §3). Compatibility epoch changes from `3` to `4`: nobody has to change anything, what was allowed stays allowed (RFC-022 §8 holds the migration plan and the notice period).
+- DDL, the numbers T-1 to T-30, token claims, the permission catalog and default grants are unchanged; appendix N records the changes. `rebaseRequired` stays `true`.
+- Decision background: RFC-022, whose §6 is the release list of this batch, approved under `user-authorization:2026-12-29:rfc-022`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-30:multi-tenant-6.0.0-freeze`.
+- Locked at commit `9de6518c201774d8353af002ca64b8276bf5ce3d`, SHA-256 `2ec6fe4917c993b76c7b2ee9d7667b893845fc525e7e288c18314691f4ae1f14`, Git blob `90c82bb42e5b564885c600f806ad57c012d59355`, effective 2026-12-30.
+- Registered as the unique ACTIVE multi-tenant blueprint; multi-tenant 5.1.8 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Super Admin 5.2.0 Architecture Frozen
+
+- Supersession target: `super-admin-5.1.0`.
+- Minor revision (runtime-shell §12.2, RFC-022 §3 and §5, RFC-014 §2): a read-only page for messages (`BRX-SA-OWNER-006`, two permissions, two audit actions, three endpoints); `BRX-SA-AUTH-008` makes `PermissionCode` the only source of the platform permission ids and §6 names two endpoints that were live already; the table of §2.1 loses its version column. The inherited root moves from runtime-shell 3.7.0 to 3.8.0 (RFC-022 §6); the identity-auth links point at 1.2.1 and the §18 frontend link at 1.2.7 (RFC-009 §3). Compatibility epoch remains `4`.
+- Red lines are unchanged; §18.0g records the changes. `rebaseRequired` stays `true`.
+- Decision background: RFC-022, whose §6 is the release list of this batch, and RFC-014, approved with it, approved under `user-authorization:2026-12-29:rfc-022`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2026-12-30:super-admin-5.2.0-freeze`.
+- Locked at commit `9de6518c201774d8353af002ca64b8276bf5ce3d`, SHA-256 `d8d69132bd146f2f5008edfe2c614fc4c807d0ee1a85484a8dfcc10f12615f8e`, Git blob `74f5e9135db1760f542557d7dcc768102d3247ef`, effective 2026-12-30.
+- Registered as the unique ACTIVE super-admin blueprint; super-admin 5.1.0 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
 ## 2026-12-28
 
 ### Identity Auth 1.2.0 Architecture Frozen

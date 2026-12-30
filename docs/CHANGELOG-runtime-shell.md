@@ -4,6 +4,18 @@
 
 ---
 
+## v3.8.0（2026-12-30）— 运维模块经 Runtime 的只读消息视图看消息
+
+- 来源：`docs/rfc/RFC-022-运行壳-平台控制台看消息（Draft）.md`，负责人 2026-12-29 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-29:rfc-022`）。
+- 替代 v3.7.0。Minor 修订，`compatibilityEpoch` 保持 1。
+- 新增 HOST-025（§8.1）：运维模块可以经只读的 Runtime 运维视图看消息走到了哪一步，要特权批准；概况里没有载荷和 `partitionKey`，内容一次一条、敏感的成员默认遮掉；不能重放、丢弃、重发；每读一次先写平台审计。
+- LAYER-016 补半句（§3.3）：运维模块的平台数据照旧只向 Data Owner 要，看消息经 Runtime 的消息视图。
+- 附录 A 的 HOST 组加 gate `operational-message-view-test`，测试随消息页面第 3 点的代码一起来，通过以前按 GOVERNANCE-012 记 `missing-blocking`；`BRX-RS-GOVERNANCE-031` 记录裁决；更新 §0.6、附录 A、附录 B 的专项版本。其余正文沿用 v3.7.0。
+- 四份专项同批发布：identity-auth 1.2.1、frontend 1.2.7、super-admin 5.2.0、multi-tenant 6.0.0，见 `CHANGELOG-architecture-specialized.md`。
+- 状态：Architecture Frozen，自 2026-12-30 生效。Architecture Committee、Security、SRE 三个批准角色均由 `jsq` 明确批准（`user-authorization:2026-12-30:runtime-shell-3.8.0-freeze`）；冻结正文 commit 为 `9de6518c201774d8353af002ca64b8276bf5ce3d`，raw bytes SHA-256 为 `67757b226734f1be9b59c3d254f8759c7fdc768e6970c62cbdd3318e21dd4eb5`，Git blob 为 `9bed19199088bbacc984d90b3ca7d842664a5225`。v3.7.0 转为 SUPERSEDED，原字节移进 `docs/archived/`。
+
+---
+
 ## v3.7.0（2026-12-27）— 端点的回答与载荷同一套写法、缺的成员不当成 0、工作单元里不等外部服务
 
 - 来源：`docs/rfc/RFC-021-运行壳-端点回答的写法、缺的成员与事务里的外部调用（Draft）.md`，负责人 2026-12-27 以 architecture-committee、security、SRE 三个角色批准（`user-authorization:2026-12-27:rfc-021`）。
