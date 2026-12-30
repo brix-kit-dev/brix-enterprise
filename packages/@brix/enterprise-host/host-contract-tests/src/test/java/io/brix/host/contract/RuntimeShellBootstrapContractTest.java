@@ -62,6 +62,7 @@ import io.runtime.orchestrator.internalcontract.InternalContractBinder;
 import io.runtime.orchestrator.internalcontract.ServiceLoaderInternalContractProviderDiscovery;
 import io.runtime.orchestrator.operational.OperationalModuleRuntimeManager;
 import io.runtime.orchestrator.operational.OperationalRuntimeException;
+import io.runtime.orchestrator.operational.RuntimeMessageView;
 import io.runtime.orchestrator.operational.ServiceLoaderOperationalModuleDiscovery;
 import io.runtime.orchestrator.persistence.OwnerPersistenceProvider;
 import io.runtime.orchestrator.persistence.OwnerUnitOfWorkEndpointBoundary;
@@ -283,7 +284,7 @@ class RuntimeShellBootstrapContractTest {
         InternalContractBinder internalContracts = internalContracts(registry, ownerPersistence);
         HostRuntimeOperationalView runtimeView = new HostRuntimeOperationalView(requiredModules(
             requiredPlugins,
-            requiredOperationalModules));
+            requiredOperationalModules), throwingProxy(RuntimeMessageView.class));
         return new RuntimeShellBootstrap(new HostBootstrapCoordinator(
             runtimeManager(registry, requiredPlugins, internalContracts, ownerPersistence),
             operationalManager(
@@ -355,7 +356,7 @@ class RuntimeShellBootstrapContractTest {
             discovery,
             requiredOperationalModules,
             internalContracts(registry, OwnerPersistenceProvider.none()),
-            new HostRuntimeOperationalView(requiredOperationalModules));
+            new HostRuntimeOperationalView(requiredOperationalModules, throwingProxy(RuntimeMessageView.class)));
     }
 
     private static OperationalModuleRuntimeManager operationalManager(
