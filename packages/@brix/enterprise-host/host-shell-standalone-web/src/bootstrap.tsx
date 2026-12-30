@@ -44,7 +44,7 @@ import {
   type StartedAs,
   startOf,
 } from '@brix-sdk/enterprise-standalone-web-runtime-profile';
-import { formerPages, standaloneWebComposition } from './composition/standalone-web.composition';
+import { formerPages, languageBundles, standaloneWebComposition } from './composition/standalone-web.composition';
 
 interface HostSidebarMenuItem {
   key: string;
@@ -304,6 +304,7 @@ export async function bootstrap(): Promise<void> {
   const profileOptions = {
     apiBaseUrl: import.meta.env.VITE_API_BASE,
     routeSources: standaloneWebComposition.routes.sources,
+    languageBundles,
   };
 
   const result = await bootstrapFrontendHost({

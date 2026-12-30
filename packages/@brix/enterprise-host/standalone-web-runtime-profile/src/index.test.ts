@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AuthCapabilityType,
   HttpCapabilityType,
+  I18nCapabilityType,
   TenantCapabilityType,
   type AuthCapability,
   type HttpCapability,
+  type I18nCapability,
 } from '@brix-sdk/runtime-sdk-api-web';
 
 import { createBffSessionAuthState } from '@brix-sdk/platform-auth-web/BffSessionAuthState';
@@ -59,6 +61,15 @@ describe('standalone web runtime profile', () => {
     expect(headers.get('Authorization')).toBeNull();
     expect(auth.isAuthenticated()).toBe(false);
     expect(replace, 'nobody is sent to sign in from there').not.toHaveBeenCalled();
+  });
+
+  it('shows the texts of the pages in Chinese where it is given them, and as their pages have them otherwise', () => {
+    const i18n = createStandaloneWebRuntimeCapabilityBindings({
+      languageBundles: [{ locale: 'zh-CN', namespace: 'some-pages', resources: { 'messages.title': '消息' } }],
+    }).find(binding => binding.capabilityType === I18nCapabilityType)?.provider.provide() as I18nCapability;
+
+    expect(i18n.t('some-pages:messages.title', { defaultValue: 'Messages' })).toBe('消息');
+    expect(i18n.t('some-pages:tenant.listTitle', { defaultValue: 'Tenants' })).toBe('Tenants');
   });
 
   it.each(['tenant', 'platform', 'bootstrap'] as const)('leaves no token of the former login in the tab (%s)', async which => {

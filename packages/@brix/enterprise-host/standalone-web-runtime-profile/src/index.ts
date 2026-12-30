@@ -12,6 +12,7 @@ import {
   UICapabilityType,
   type AuthCapabilityConfig,
   type InternalAuthState,
+  type LanguageBundle,
   type RouterServiceLike,
 } from '@brix-sdk/runtime-sdk-api-web';
 import { AuthCapabilityImpl } from '@brix-sdk/platform-auth-web/AuthCapabilityImpl';
@@ -38,6 +39,8 @@ import {
 export interface StandaloneWebRuntimeProfileOptions {
   readonly apiBaseUrl?: string;
   readonly routeSources?: readonly FrontendHostRouteSnapshotSource[];
+  /** The texts of the pages in the host's language; a text without one stays as its page has it. */
+  readonly languageBundles?: readonly LanguageBundle[];
   /**
    * Session of a console that runs behind the BFF (root BRX-RS-SECURITY-012): the Auth capability
    * reads it and API requests carry its CSRF token; the browser holds no token (frontend
@@ -164,6 +167,7 @@ export function createStandaloneWebRuntimeCapabilityBindings(
     defaultLocale: 'zh-CN',
     fallbackLocale: 'en-US',
     persist: false,
+    initialBundles: [...(options.languageBundles ?? [])],
   });
   const theme = new ThemeCapabilityImpl({
     defaultMode: 'light',

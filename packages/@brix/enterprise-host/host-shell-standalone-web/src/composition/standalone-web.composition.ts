@@ -1,5 +1,6 @@
 import type { FrontendHostComposition } from '@brix-sdk/runtime-orchestrator-web';
-import { createPlatformAdminRouteSnapshotSource } from './platform-admin-route-snapshot';
+import type { LanguageBundle } from '@brix-sdk/runtime-sdk-api-web';
+import { createPlatformAdminRouteSnapshotSource, PLATFORM_ADMIN_ZH_CN } from './platform-admin-route-snapshot';
 import { createPlatformTenantRouteSnapshotSource } from './platform-tenant-route-snapshot';
 
 /** Where the addresses of the platform's former login lead: people have them in their bookmarks and by heart. */
@@ -8,6 +9,9 @@ export const formerPages: Readonly<Record<string, string>> = {
   '/platform/setup/*': '/platform',
   '/platform/me/password': '/platform/me/security',
 };
+
+/** This host speaks Chinese; a page without texts of its own in Chinese speaks English. */
+export const languageBundles: readonly LanguageBundle[] = [PLATFORM_ADMIN_ZH_CN];
 
 export const standaloneWebComposition: FrontendHostComposition = {
   id: 'host-shell-standalone-web',
