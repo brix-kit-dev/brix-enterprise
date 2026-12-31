@@ -1,5 +1,17 @@
 # Specialized Architecture Changelog
 
+## 2027-01-01
+
+### Super Admin 5.2.1 Architecture Frozen
+
+- Supersession target: `super-admin-5.2.0`.
+- Patch revision (runtime-shell §12.2, RFC-024 §2), wording only: §3.2 no longer asks for `password_updated_at`, `failed_login_count` and `locked_until` in `sys_identity`, which belonged to the platform login with a password, and says that a later migration removes the two that exist; the `actorIdentityId` row of §5 says which operations record what: a reset and an operator's setup link the reason and how the person was confirmed, a revocation the reason. The inherited root stays 3.8.0. Compatibility epoch remains `4`.
+- Rules, interfaces, permissions, audit actions and red lines are unchanged; §18.0h records the changes. `rebaseRequired` stays `true`.
+- Decision background: RFC-024, approved under `user-authorization:2027-01-01:rfc-024`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2027-01-01:super-admin-5.2.1-freeze`.
+- Locked at commit `fe45f880f251f4f5401b63ff7a6232f0f7f45ed5`, SHA-256 `7b42a78576841a26a948fae7d502c19db2e0b7099cbcb3265cfe50a2ca78e638`, Git blob `e604d227b18ee93b2b2614b67e792596ed205ab3`, effective 2027-01-01.
+- Registered as the unique ACTIVE super-admin blueprint; super-admin 5.2.0 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
 ## 2026-12-30
 
 ### Identity Auth 1.2.1 Architecture Frozen

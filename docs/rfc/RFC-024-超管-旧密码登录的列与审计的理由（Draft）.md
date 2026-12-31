@@ -1,7 +1,7 @@
 # RFC-024：旧密码登录的列，和审计里记什么理由（Draft）
 
 > **文档类型**：RFC（super-admin Patch 修订的提案；不修订根蓝图和其他专项）
-> **状态**：待批准。批准以后并入平台超管 v5.2.1；发布以前**不指导施工**，施工依据是 ACTIVE 蓝图
+> **状态**：已批准（2027-01-01，architecture-committee、security、SRE，决定记录 `user-authorization:2027-01-01:rfc-024`），条款并入平台超管 v5.2.1，2027-01-01 生效。本文是决策背景，**不指导施工**，施工依据是 ACTIVE 蓝图
 > **起草日期**：2026-12-31
 > **依据基线**：runtime-shell 3.8.0（ACTIVE 根蓝图）；super-admin 5.2.0（ACTIVE，`rebaseRequired=true`）、identity-auth 1.2.1、frontend 1.2.7、multi-tenant 6.0.0（ACTIVE）
 > **来源**：[身份认证 M1 实施计划](../v1.0-身份认证功能最小实现-M1实施计划.md) §11.2 第 24 点、§11.5，§11.6 第 22、23 点的独立评审；[标准链路收尾方案](../v3.3.0-运行壳-标准链路收尾-设计方案.md)待办"下次修订超管蓝图时"一行
@@ -82,6 +82,6 @@
 
 | 角色 | 记录 | 批准时间 |
 |---|---|---|
-| architecture-committee | 待批准 | — |
-| security | 待批准 | — |
-| sre | 待批准 | — |
+| architecture-committee | `user-authorization:2027-01-01:rfc-024` | 2027-01-01T02:03:52+09:00 |
+| security | `user-authorization:2027-01-01:rfc-024` | 2027-01-01T02:03:52+09:00 |
+| sre | `user-authorization:2027-01-01:rfc-024` | 2027-01-01T02:03:52+09:00 |

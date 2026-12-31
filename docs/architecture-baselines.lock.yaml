@@ -2006,14 +2006,14 @@
       "id": "super-admin-5.2.0",
       "domain": "super-admin",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v5.2.0-平台超管功能最小实现-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v5.2.0-平台超管功能最小实现-设计蓝图.md",
       "version": "5.2.0",
       "compatibilityEpoch": 4,
       "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": true,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.8.0",
         "version": "3.8.0"
@@ -2043,6 +2043,48 @@
         }
       ],
       "effectiveDate": "2026-12-30"
+    },
+    {
+      "id": "super-admin-5.2.1",
+      "domain": "super-admin",
+      "kind": "SPECIALIZED",
+      "status": "ACTIVE",
+      "path": "docs/v5.2.1-平台超管功能最小实现-设计蓝图.md",
+      "version": "5.2.1",
+      "compatibilityEpoch": 4,
+      "architectureState": "architecture-frozen",
+      "implementationStatus": "not-assessed",
+      "rebaseRequired": true,
+      "effective": true,
+      "inherits": {
+        "id": "runtime-shell-3.8.0",
+        "version": "3.8.0"
+      },
+      "sha256": "7b42a78576841a26a948fae7d502c19db2e0b7099cbcb3265cfe50a2ca78e638",
+      "gitBlob": "e604d227b18ee93b2b2614b67e792596ed205ab3",
+      "gitCommit": "fe45f880f251f4f5401b63ff7a6232f0f7f45ed5",
+      "decisionRef": "user-authorization:2027-01-01:super-admin-5.2.1-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-01:super-admin-5.2.1:architecture-committee",
+          "approvedAt": "2027-01-01T02:03:52+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-01:super-admin-5.2.1:security",
+          "approvedAt": "2027-01-01T02:03:52+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-01:super-admin-5.2.1:sre",
+          "approvedAt": "2027-01-01T02:03:52+09:00"
+        }
+      ],
+      "effectiveDate": "2027-01-01"
     }
   ]
 }

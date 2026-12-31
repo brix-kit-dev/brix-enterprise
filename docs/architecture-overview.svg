@@ -211,7 +211,7 @@
   <text class="cb" x="1170" y="420">platform-admin</text>
   <text x="1170" y="442">运维模块，不是插件</text>
   <text class="lc" x="1170" y="460">/api/platform/**</text>
-  <text x="1170" y="478">平台超管 5.2.0</text>
+  <text x="1170" y="478">平台超管 5.2.1</text>
 
   <!-- Back end: L2C -->
   <rect class="oss" x="554" y="520" width="140" height="84" rx="2"/>
@@ -303,5 +303,5 @@
 
   <!-- What the drawing rests on -->
   <path class="box" d="M14 722H1306"/>
-  <text x="14" y="743">Brix 总体架构图。依据 ACTIVE 蓝图：运行壳 3.8.0、身份认证 1.2.1、前端 1.2.7、平台超管 5.2.0、多租户 6.0.0。画的是蓝图目标，不是代码现状。只做导航，规范以蓝图原文为准。2026-12-30</text>
+  <text x="14" y="743">Brix 总体架构图。依据 ACTIVE 蓝图：运行壳 3.8.0、身份认证 1.2.1、前端 1.2.7、平台超管 5.2.1、多租户 6.0.0。画的是蓝图目标，不是代码现状。只做导航，规范以蓝图原文为准。2027-01-01</text>
 </svg>
