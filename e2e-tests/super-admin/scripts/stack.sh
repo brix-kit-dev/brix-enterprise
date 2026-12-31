@@ -78,6 +78,7 @@ start_host() {
     PLATFORM_SECURITY_JWT_PRIVATE_KEY_PATH="file:$stack/jwt.pem" \
     PLATFORM_SECURITY_JWT_PUBLIC_KEY_PATH="file:$stack/jwt.pub.pem" \
     BRIX_RUNTIME_SHELL_TRUSTED_PROXIES=127.0.0.1 \
+    BRIX_RUNTIME_SHELL_ENDPOINTS_PLATFORM_STEP_UP=1m \
     java -Xmx1536m -jar "$1" --server.port="$backend_port" --management.server.port="$management_port" \
     >"$stack/host.log" 2>&1 &
   echo $! >"$stack/host.pid"

@@ -9,8 +9,6 @@ import { expect, test } from '@playwright/test';
 import { passkeyDevice, signIn } from './administrator';
 import { BASE_URL, FORMER_ROUTES, ROUTES, TEST_IDS } from './constants';
 
-test.use({ storageState: { cookies: [], origins: [] } });
-
 test('the administrator signs in to the console with a passkey, in a browser that has never been there', async ({ page }) => {
   await passkeyDevice(page);
   await signIn(page);

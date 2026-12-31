@@ -24,18 +24,21 @@ export const BACKEND_URL = `http://127.0.0.1:${PORTS.BACKEND}`;
 export const BOOTSTRAP_STATUS_URL = `${BACKEND_URL}/api/platform/bootstrap/status`;
 export const MAILPIT_URL = `http://127.0.0.1:${PORTS.MAILPIT}/api/v1`;
 
-/** The files of one stack. `stack.sh up` makes the first one, the tests the others, and `stack.sh down` removes all. */
+/** How long after a login the host of scripts/stack.sh asks for the passkey again before it does something dangerous. */
+export const PROOF_COUNTS_MS = 60_000;
+
+/** The files of one stack. `stack.sh up` makes the first one, the tests the other, and `stack.sh down` removes both. */
 const STACK = path.join(__dirname, '..', '.stack');
 export const FILES = {
   SETUP_CODE: path.join(STACK, 'setup-code'),
   PASSKEY: path.join(STACK, 'passkey.json'),
-  SESSION: path.join(STACK, 'session.json'),
 } as const;
 
 export const ROUTES = {
   CONSOLE: '/platform',
   BOOTSTRAP: '/platform/bootstrap',
   TENANTS: '/platform/tenants',
+  MESSAGES: '/platform/messages',
   PLATFORM_LOGIN: '/auth/platform/login',
   PLATFORM_SETUP: '/auth/platform/setup',
   PLATFORM_ACCOUNT: '/auth/platform/account',
@@ -67,7 +70,15 @@ export const TEST_IDS = {
   FIRST_OWNER_EMAIL: 'platform-tenant-first-owner-email',
   FIRST_OWNER_SUBMIT: 'platform-tenant-first-owner-dialog-submit',
   FIRST_OWNER_STATE: 'platform-tenant-first-owner-state',
+  MESSAGE_OPEN: 'messages-open',
+  MESSAGE_DIALOG: 'platform-message-dialog',
+  MESSAGE_SHOW_CONTENT: 'platform-message-show-content',
+  CONFIRM: 'confirm-who-you-are',
+  CONFIRM_SUBMIT: 'confirm-who-you-are-submit',
 } as const;
+
+/** What the console says when nobody has confirmed who they are. */
+export const NOT_CONFIRMED = '没有确认是您本人，所以没有做。';
 
 /** The hosted pages have no test ids. These are their texts for the language that playwright.config.ts asks for. */
 export const HOSTED_TEXTS = {
@@ -78,4 +89,5 @@ export const HOSTED_TEXTS = {
   CODES_STORED: '我已经存好这些恢复码',
   FINISH: '完成设置',
   FINISHED: '设置完成',
+  CONFIRM: '用 passkey 确认',
 } as const;

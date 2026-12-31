@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from '@brix-sdk/shared-runtime-web/react';
 import { publishFrontendRuntimeIdentityEvidence } from '@brix-sdk/shared-runtime-web/runtime-identity';
@@ -19,7 +20,7 @@ import {
   useLocation,
   useNavigate,
 } from '@brix-sdk/shared-runtime-web/router';
-import { RuntimeContextProvider, useAuth, useRuntimeContext } from '@brix-sdk/runtime-sdk-react';
+import { RuntimeContextProvider, useAuth, useRuntimeContext, useUI } from '@brix-sdk/runtime-sdk-react';
 import {
   type AuthCapability,
   AuthCapabilityType,
@@ -38,9 +39,12 @@ import {
 import { ProtectedLayout } from '@brix-sdk/platform-frame-web/layouts/ProtectedLayout';
 import {
   type BffConsole,
+  type ConfirmationStep,
   consoleOf,
-  createStandaloneWebBffRuntimeCapabilityBindings,
+  createStandaloneWebBffRuntime,
   createStandaloneWebRuntimeCapabilityBindings,
+  type IdentityConfirmation,
+  type StandaloneWebBffRuntime,
   type StartedAs,
   startOf,
 } from '@brix-sdk/enterprise-standalone-web-runtime-profile';
@@ -159,6 +163,37 @@ function SignOutNotConfirmed() {
   );
 }
 
+const CONFIRMATION_TEXTS: Readonly<Record<ConfirmationStep, string>> = {
+  asked: '做这一步以前，要先用 passkey 确认是您本人。确认在一个小窗口里做，做完它会自己关上，这里接着做。这一页填过的内容都还在。',
+  waiting: '请在小窗口里用 passkey 确认。确认以后，这里会接着做。',
+  not_confirmed: '小窗口关上了，还没有确认是您本人。请再打开一次。',
+  blocked: '浏览器没有让小窗口打开。请允许这个网站打开弹出窗口，再试一次。',
+  unavailable: '现在查不到有没有确认，正在再试。这一页填过的内容都还在。',
+};
+
+/** Asks for the passkey before a call that needs it. It covers the page, which stays as it is. */
+function ConfirmWhoYouAre({ confirmation }: { readonly confirmation: IdentityConfirmation }) {
+  const { Modal } = useUI();
+  const step = useSyncExternalStore(confirmation.subscribe, confirmation.step);
+  return (
+    <Modal
+      open={step !== null}
+      title="先确认是您本人"
+      size="small"
+      closeOnOverlayClick={false}
+      showCloseButton={false}
+      confirmText={step === 'asked' ? '用 passkey 确认' : '再打开小窗口'}
+      cancelText="先不做"
+      onConfirm={step === 'unavailable' ? undefined : confirmation.open}
+      onCancel={confirmation.cancel}
+      onClose={confirmation.cancel}
+      data-testid="confirm-who-you-are"
+    >
+      <div role="status">{step && CONFIRMATION_TEXTS[step]}</div>
+    </Modal>
+  );
+}
+
 /**
  * Admits the pages of a console behind the BFF from its session (frontend BRX-FE-AUTH-002/003): without a
  * session the Runtime sends the browser to the BFF login and back to this page; pages never handle
@@ -255,10 +290,12 @@ function RuntimeEntry({
   routeSnapshot,
   status,
   startedAs,
+  confirmation,
 }: {
   readonly routeSnapshot: FrontendHostPublishedRouteSnapshot;
   readonly status: string;
   readonly startedAs: StartedAs;
+  readonly confirmation: IdentityConfirmation | null;
 }) {
   const defaultPath = routeSnapshot.defaultPath ?? routeSnapshot.routes[0]?.path ?? '/';
   return (
@@ -286,6 +323,7 @@ function RuntimeEntry({
           <Route path="*" element={<NoSuchPage />} />
         </Routes>
       </BrowserRouter>
+      {confirmation && <ConfirmWhoYouAre confirmation={confirmation} />}
     </main>
   );
 }
@@ -307,11 +345,12 @@ export async function bootstrap(): Promise<void> {
     languageBundles,
   };
 
+  const { capabilityBindings, confirmation }: StandaloneWebBffRuntime = startedAs === 'bootstrap'
+    ? { capabilityBindings: createStandaloneWebRuntimeCapabilityBindings(profileOptions), confirmation: null }
+    : await createStandaloneWebBffRuntime(startedAs, profileOptions);
   const result = await bootstrapFrontendHost({
     composition: standaloneWebComposition,
-    capabilityBindings: startedAs === 'bootstrap'
-      ? createStandaloneWebRuntimeCapabilityBindings(profileOptions)
-      : await createStandaloneWebBffRuntimeCapabilityBindings(startedAs, profileOptions),
+    capabilityBindings,
     debug: import.meta.env.DEV === true,
   });
   publishFrontendRuntimeIdentityEvidence({
@@ -336,6 +375,7 @@ export async function bootstrap(): Promise<void> {
           routeSnapshot={result.routeSnapshot}
           status={result.runtime.status}
           startedAs={startedAs}
+          confirmation={confirmation}
         />
       </RuntimeContextProvider>
     </StrictMode>

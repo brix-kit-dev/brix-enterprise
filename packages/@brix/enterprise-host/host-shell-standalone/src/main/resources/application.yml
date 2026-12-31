@@ -121,6 +121,11 @@ brix:
     # comma-separated, as name:SHA-256 of the random key only that person has. Empty: nobody. Reading needs no key.
     # The platform's deployment guide says how to make one (standard-link plan §10.336, D399).
     operators: ${BRIX_RUNTIME_SHELL_OPERATORS:}
+    endpoints:
+      # How long ago a platform administrator may have used their passkey when they do something dangerous, such as
+      # creating a tenant, inviting its first owner or reading a message's content. Whoever used it longer ago is asked
+      # for it again first. Not less than 1m (super-admin BRX-SA-AUTH-007; identity-auth M1 slice 4, point 21).
+      platform-step-up: ${BRIX_RUNTIME_SHELL_ENDPOINTS_PLATFORM_STEP_UP:5m}
     required-operational-modules:
       - platform-admin
     required-plugins:

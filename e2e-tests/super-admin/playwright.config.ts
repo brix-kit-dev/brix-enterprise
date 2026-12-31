@@ -10,7 +10,7 @@
  * that serves the console is started from here.
  */
 import { defineConfig, devices } from '@playwright/test';
-import { BACKEND_URL, BASE_URL, FILES, PORTS } from './tests/constants';
+import { BACKEND_URL, BASE_URL, PORTS } from './tests/constants';
 
 const isCI = !!process.env.CI;
 
@@ -41,7 +41,7 @@ export default defineConfig({
 
   projects: [
     { name: 'setup', testMatch: '*.setup.ts' },
-    { name: 'chromium', dependencies: ['setup'], use: { storageState: FILES.SESSION } },
+    { name: 'chromium', dependencies: ['setup'] },
   ],
 
   webServer: {

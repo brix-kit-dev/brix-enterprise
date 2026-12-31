@@ -20,12 +20,13 @@ import {
   createBffSessionAuthState,
   type BffSessionAuthState,
   type BffSessionAuthStateOptions,
+  type IdentityConfirmation,
 } from '@brix-sdk/platform-auth-web/BffSessionAuthState';
 import { createBffTenantCapability } from '@brix-sdk/platform-auth-web/BffTenantCapability';
 import { I18nCapabilityImpl } from '@brix-sdk/platform-i18n-web';
 import { ThemeCapabilityImpl } from '@brix-sdk/platform-frame-web/theme/ThemeCapabilityImpl';
 import { defaultPreset } from '@brix-sdk/platform-frame-web/theme/presets/defaultPreset';
-import { createHttpCapability } from '@brix-sdk/infra-adapter-http-web';
+import { createHttpCapability, type HttpResponseInterceptor } from '@brix-sdk/infra-adapter-http-web';
 import {
   NativeDesignTokenResolver,
   nativeUIAdapter,
@@ -35,6 +36,8 @@ import {
   NavigationCapabilityImpl,
   PageRegistry,
 } from '@brix-sdk/platform-navigation-web';
+
+export type { ConfirmationStep, IdentityConfirmation } from '@brix-sdk/platform-auth-web/BffSessionAuthState';
 
 export interface StandaloneWebRuntimeProfileOptions {
   readonly apiBaseUrl?: string;
@@ -47,6 +50,13 @@ export interface StandaloneWebRuntimeProfileOptions {
    * BRX-FE-AUTH-002/003). Without one nobody is signed in, as on the pages of the first setup.
    */
   readonly bffSession?: BffSessionAuthState;
+}
+
+/** What a console that runs behind the BFF starts with. */
+export interface StandaloneWebBffRuntime {
+  readonly capabilityBindings: readonly FrontendHostCapabilityBinding[];
+  /** Asks who is signed in to confirm who they are, for a call that needs it. The Host shows the question. */
+  readonly confirmation: IdentityConfirmation | null;
 }
 
 /** A console that runs behind the BFF: that of a tenant's staff, or that of the platform's administrators. */
@@ -62,14 +72,24 @@ const BFF_SESSIONS: Readonly<Record<BffConsole, BffSessionAuthStateOptions>> = {
     sessionUrl: '/bff/platform/session',
     loginUrl: '/bff/platform/login',
     logoutUrl: '/bff/platform/logout',
+    confirmUrl: '/auth/platform/verify',
   },
 };
+
+type HttpCapabilityOfRuntime = ReturnType<typeof createHttpCapability>;
+
+/** Of a call that is sent once more: the refusals before, each of which has it sent again one time at most. */
+const REFUSED_BEFORE = Symbol('refused before');
+
+/** A call as the HTTP capability has sent it. */
+type SentCall = Parameters<HttpCapabilityOfRuntime['request']>[0] & { readonly [REFUSED_BEFORE]?: readonly string[] };
 
 /** What the HTTP capability throws; the pages show its message, which is "HTTP 503: " and the like. */
 interface FailedCall {
   message: string;
   readonly status?: number;
   readonly response?: { readonly errorCode?: string } | null;
+  readonly config?: SentCall;
 }
 
 const ANONYMOUS: InternalAuthState = {
@@ -135,23 +155,7 @@ export function createStandaloneWebRuntimeCapabilityBindings(
     },
   });
   if (bffSession) {
-    // Frontend BRX-FE-AUTH-003: an ended BFF session sends the browser through the identity
-    // protocol surface and back to this page; pages and hooks never handle authentication.
-    http.addResponseInterceptor({
-      onResponse: response => response,
-      onResponseError: error => {
-        const failure = error as FailedCall | null;
-        if (failure?.status === 401) {
-          bffSession.redirectToLogin(window.location.pathname + window.location.search);
-        } else if (failure?.status === 503) {
-          failure.message = '暂时不可用，请稍后再试。';
-        } else if (failure?.status === 403 && failure.response?.errorCode === 'BFF_CSRF_REJECTED') {
-          // Refused before anything was done: this page has the CSRF token of a session that is over.
-          failure.message = '登录已经换过，这次的改动没有保存。请刷新页面再试。';
-        }
-        throw error;
-      },
-    });
+    http.addResponseInterceptor(sessionInterceptor(http, bffSession));
   }
   const pageRegistry = createPageRegistry(options.routeSources ?? []);
   const routerService = createBrowserRouterService();
@@ -216,29 +220,72 @@ export function createStandaloneWebRuntimeCapabilityBindings(
 }
 
 /**
- * Bindings for a console that runs behind the BFF (root BRX-RS-SECURITY-012). The BFF session is
+ * What a console behind the BFF runs on (root BRX-RS-SECURITY-012). The BFF session is
  * read before the Runtime starts, so the console starts with its context or with none; the
  * Host never holds the session itself and starts a login through the Auth capability. When the
  * BFF does not say whether there is a session, the console does not start: a login could not work either.
  */
-export async function createStandaloneWebBffRuntimeCapabilityBindings(
+export async function createStandaloneWebBffRuntime(
   which: BffConsole,
   options: Omit<StandaloneWebRuntimeProfileOptions, 'bffSession'> = {},
-): Promise<readonly FrontendHostCapabilityBinding[]> {
+): Promise<StandaloneWebBffRuntime> {
   // First of all: the console may not start, and the token would stay.
   forgetFormerToken();
   const bffSession = createBffSessionAuthState(BFF_SESSIONS[which]);
   await bffSession.load();
   const bindings = createStandaloneWebRuntimeCapabilityBindings({ ...options, bffSession });
   // The staff console's tenant context and switching come from its session (T-26); administrators are in no tenant.
-  return which === 'platform' ? bindings : [
-    {
-      capabilityId: 'tenant',
-      capabilityType: TenantCapabilityType,
-      provider: { provide: () => createBffTenantCapability(bffSession) },
+  const tenant: readonly FrontendHostCapabilityBinding[] = which === 'platform' ? [] : [{
+    capabilityId: 'tenant',
+    capabilityType: TenantCapabilityType,
+    provider: { provide: () => createBffTenantCapability(bffSession) },
+  }];
+  return { capabilityBindings: [...tenant, ...bindings], confirmation: bffSession.confirmation };
+}
+
+/**
+ * Frontend BRX-FE-AUTH-003: what a refused call means for the session is settled here, and pages and hooks never
+ * handle authentication. An ended session sends the browser through the identity protocol surface and back to this
+ * page. A call that needs a proof of who it is, and one with the CSRF token of the session before, were refused before
+ * anything was done: each is sent once more as it was, with its idempotency key, when the person has confirmed who they
+ * are, or when the browser has another session of theirs.
+ */
+function sessionInterceptor(http: HttpCapabilityOfRuntime, session: BffSessionAuthState): HttpResponseInterceptor {
+  return {
+    onResponse: response => response,
+    onResponseError: async error => {
+      const failure = error as FailedCall | null;
+      const code = failure?.response?.errorCode ?? '';
+      const before = failure?.config?.[REFUSED_BEFORE] ?? [];
+      const sendAgain = (call: SentCall) => http.request({ ...call, [REFUSED_BEFORE]: [...before, code] } as SentCall);
+      const first = failure?.config && !before.includes(code) ? failure.config : null;
+
+      if (failure?.status === 401 && code === 'auth.step_up_required' && session.confirmation) {
+        if (first && await session.confirmation.ask()) {
+          return sendAgain(first);
+        }
+      } else if (failure?.status === 401) {
+        session.redirectToLogin(window.location.pathname + window.location.search);
+      } else if (failure?.status === 503) {
+        failure.message = '暂时不可用，请稍后再试。';
+      } else if (failure?.status === 403 && code === 'BFF_CSRF_REJECTED') {
+        if (first && await isStillTheirs(session)) {
+          return sendAgain(first);
+        }
+        failure.message = '登录已经换过，这次的改动没有保存。请刷新页面再试。';
+      }
+      throw error;
     },
-    ...bindings,
-  ];
+  };
+}
+
+/** Whether the browser has a session of the person that this page was loaded for; the page goes on with it then. */
+async function isStillTheirs(session: BffSessionAuthState): Promise<boolean> {
+  try {
+    return await session.renew() !== null;
+  } catch {
+    return false;
+  }
 }
 
 function forgetFormerToken(): void {

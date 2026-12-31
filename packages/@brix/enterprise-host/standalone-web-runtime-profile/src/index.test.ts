@@ -12,7 +12,7 @@ import {
 import { createBffSessionAuthState } from '@brix-sdk/platform-auth-web/BffSessionAuthState';
 import {
   consoleOf,
-  createStandaloneWebBffRuntimeCapabilityBindings,
+  createStandaloneWebBffRuntime,
   createStandaloneWebRuntimeCapabilityBindings,
   startOf,
   type StandaloneWebRuntimeProfileOptions,
@@ -78,7 +78,7 @@ describe('standalone web runtime profile', () => {
     if (which === 'bootstrap') {
       capabilities();
     } else {
-      await createStandaloneWebBffRuntimeCapabilityBindings(which);
+      await createStandaloneWebBffRuntime(which);
     }
 
     expect(window.sessionStorage).toHaveLength(0);
@@ -157,7 +157,7 @@ describe('standalone web runtime profile', () => {
         : { ok: true },
     ), { status: 200, headers: { 'Content-Type': 'application/json' } }));
 
-    const bindings = await createStandaloneWebBffRuntimeCapabilityBindings('tenant', { apiBaseUrl: '/api' });
+    const { capabilityBindings: bindings } = await createStandaloneWebBffRuntime('tenant', { apiBaseUrl: '/api' });
     const auth = bindings
       .find(binding => binding.capabilityType === AuthCapabilityType)
       ?.provider.provide() as AuthCapability;
@@ -181,7 +181,7 @@ describe('standalone web runtime profile', () => {
         : { ok: true },
     ), { status: 200, headers: { 'Content-Type': 'application/json' } }));
 
-    const bindings = await createStandaloneWebBffRuntimeCapabilityBindings('platform', { apiBaseUrl: '/api' });
+    const { capabilityBindings: bindings } = await createStandaloneWebBffRuntime('platform', { apiBaseUrl: '/api' });
     const { auth, http } = provided(bindings);
     await http.post('/platform/tenants', {});
 
@@ -213,11 +213,32 @@ describe('standalone web runtime profile', () => {
           context: which === 'tenant' ? { kind: 'actor', tenantId: '42' } : { kind: 'platform' }, permissions: [],
         })
       : json({ errorCode: 'endpoint.authentication_required' }, 401));
-    const { http } = provided(await createStandaloneWebBffRuntimeCapabilityBindings(which, { apiBaseUrl: '/api' }));
+    const { http } = provided((await createStandaloneWebBffRuntime(which, { apiBaseUrl: '/api' })).capabilityBindings);
 
     await expect(http.get('/anything')).rejects.toBeTruthy();
 
     expect(replace).toHaveBeenCalledWith(login);
+  });
+
+  it('goes on with the session of the same staff member and tenant that another tab has opened', async () => {
+    const session = {
+      authenticated: true, csrfToken: 'csrf-1', identity: { id: '1' },
+      context: { kind: 'actor', tenantId: '42', contextId: 'ctx-1' }, permissions: [],
+    };
+    const sent: (string | null)[] = [];
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/bff/session') {
+        return json(session);
+      }
+      sent.push(new Headers(init?.headers).get('X-Brix-CSRF'));
+      return sent.length === 1 ? json({ errorCode: 'BFF_CSRF_REJECTED' }, 403) : json({ name: 'Clinic' });
+    });
+    const { http } = provided((await createStandaloneWebBffRuntime('tenant', { apiBaseUrl: '/api' })).capabilityBindings);
+    session.csrfToken = 'csrf-2';
+
+    expect(await http.put('/app-tenant/organization-profile', { name: 'Clinic' })).toEqual({ name: 'Clinic' });
+
+    expect(sent).toEqual(['csrf-1', 'csrf-2']);
   });
 
   it.each([
@@ -228,11 +249,167 @@ describe('standalone web runtime profile', () => {
   ])('has the pages say of %s what to do', async (_, status, answer, says) => {
     vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) =>
       String(input).endsWith('/session') ? json({ authenticated: false }) : json(answer, status));
-    const { http } = provided(
-      await createStandaloneWebBffRuntimeCapabilityBindings('platform', { apiBaseUrl: '/api' }),
-    );
+    const { http } = provided((await createStandaloneWebBffRuntime('platform', { apiBaseUrl: '/api' })).capabilityBindings);
 
     await expect(http.post('/platform/tenants', {})).rejects.toMatchObject({ message: says, status });
+  });
+
+  describe('a call that needs a proof of who it is', () => {
+    const REFUSED = { errorCode: 'auth.step_up_required' };
+    const TENANT = { code: 'clinic', name: 'Clinic' };
+
+    /** What the BFF says of the session, and what the API answers, one after the other. */
+    async function openConsole(api: () => Response) {
+      const session = {
+        authenticated: true, csrfToken: 'csrf-1', identity: { id: '1' }, context: { kind: 'platform' }, permissions: [],
+        authentication: { acr: 'brix:aal2-phr', authTime: '2026-12-31T01:00:00Z' },
+      };
+      const sent: { call: string; key: string | null; csrf: string | null; body: unknown }[] = [];
+      const small = { closed: false, focus: vi.fn(), close: vi.fn() };
+      vi.stubGlobal('open', vi.fn(() => small));
+      const replace = vi.fn();
+      vi.stubGlobal('location', { ...window.location, pathname: '/platform/tenants', search: '', replace });
+      vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input) === '/bff/platform/session') {
+          return json(session);
+        }
+        const headers = new Headers(init?.headers);
+        sent.push({
+          call: `${init?.method} ${String(input)}`,
+          key: headers.get('Idempotency-Key'),
+          csrf: headers.get('X-Brix-CSRF'),
+          body: init?.body && JSON.parse(String(init.body)),
+        });
+        return api();
+      });
+      const { capabilityBindings, confirmation } = await createStandaloneWebBffRuntime('platform', { apiBaseUrl: '/api' });
+      return {
+        http: provided(capabilityBindings).http, session, sent, replace, confirmation,
+        /** The person uses their passkey in the small window, which opens a new session and closes. */
+        confirm: (time = '2026-12-31T01:06:00Z') => {
+          confirmation?.open();
+          session.csrfToken = 'csrf-2';
+          session.authentication.authTime = time;
+          small.closed = true;
+        },
+        asked: () => vi.waitFor(() => expect(confirmation?.step()).toBe('asked')),
+      };
+    }
+
+    function answers(...these: Response[]): () => Response {
+      return () => these.shift() ?? json({ errorCode: 'test.nothing_left' }, 500);
+    }
+
+    it('is sent once more as it was, when the person has confirmed who they are, and the page never hears of it', async () => {
+      const { http, sent, confirm, asked, replace, confirmation } = await openConsole(
+        answers(json(REFUSED, 401), json({ id: '7' }, 201)));
+      const created = http.request({
+        url: '/platform/tenants', method: 'POST', headers: { 'Idempotency-Key': 'once' }, data: TENANT,
+      });
+      await asked();
+      expect(sent).toHaveLength(1);
+
+      confirm();
+
+      expect(await created).toMatchObject({ status: 201, data: { id: '7' } });
+      expect(sent).toEqual([
+        { call: 'POST /api/platform/tenants', key: 'once', csrf: 'csrf-1', body: TENANT },
+        { call: 'POST /api/platform/tenants', key: 'once', csrf: 'csrf-2', body: TENANT },
+      ]);
+      expect(confirmation?.step()).toBeNull();
+      expect(window.open).toHaveBeenCalledWith('/auth/platform/verify', expect.any(String), expect.any(String));
+      expect(replace, 'the page stays').not.toHaveBeenCalled();
+    });
+
+    it('is not sent again when the person gives up, and the page hears why', async () => {
+      const { http, sent, asked, confirmation, replace } = await openConsole(answers(json(REFUSED, 401)));
+      const created = http.post('/platform/tenants', TENANT);
+      await asked();
+
+      confirmation?.cancel();
+
+      await expect(created).rejects.toMatchObject({ status: 401, response: REFUSED });
+      expect(sent).toHaveLength(1);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it('asks once for calls that are refused at the same time', async () => {
+      const { http, sent, confirm, asked } = await openConsole(answers(
+        json(REFUSED, 401), json(REFUSED, 401), json({ id: '7' }), json({ id: '8' })));
+      const both = [http.post('/platform/tenants', TENANT), http.get('/platform/messages/1/payload')];
+      await asked();
+      confirm();
+
+      expect(await Promise.all(both)).toEqual([{ id: '7' }, { id: '8' }]);
+      expect(sent).toHaveLength(4);
+      expect(window.open).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks nobody twice for one call: refused again, the page hears of it', async () => {
+      const { http, sent, confirm, asked, confirmation } = await openConsole(
+        answers(json(REFUSED, 401), json(REFUSED, 401)));
+      const created = http.post('/platform/tenants', TENANT);
+      await asked();
+      confirm();
+
+      await expect(created).rejects.toMatchObject({ status: 401, response: REFUSED });
+      expect(sent).toHaveLength(2);
+      expect(confirmation?.step()).toBeNull();
+    });
+
+    it('tells the page why the call failed when it was sent once more', async () => {
+      const taken = { errorCode: 'platform-tenant.tenant_code_exists' };
+      const { http, confirm, asked } = await openConsole(answers(json(REFUSED, 401), json(taken, 409)));
+      const created = http.post('/platform/tenants', TENANT);
+      await asked();
+      confirm();
+
+      await expect(created).rejects.toMatchObject({ status: 409, response: taken });
+    });
+
+    it('goes on with the session that another tab has opened by confirming there', async () => {
+      const { http, session, sent } = await openConsole(answers(
+        json({ errorCode: 'BFF_CSRF_REJECTED' }, 403), json({ id: '7' }, 201)));
+      session.csrfToken = 'csrf-2';
+
+      expect(await http.post('/platform/tenants', TENANT)).toEqual({ id: '7' });
+
+      expect(sent.map(({ csrf }) => csrf)).toEqual(['csrf-1', 'csrf-2']);
+    });
+
+    it('asks for a proof also when that session is too old by now', async () => {
+      const { http, session, sent, confirm, asked } = await openConsole(answers(
+        json({ errorCode: 'BFF_CSRF_REJECTED' }, 403), json(REFUSED, 401), json({ id: '7' }, 201)));
+      session.csrfToken = 'csrf-2';
+      const created = http.post('/platform/tenants', TENANT);
+      await asked();
+      confirm();
+
+      expect(await created).toEqual({ id: '7' });
+      expect(sent).toHaveLength(3);
+    });
+
+    it('does not go on with the session of somebody else', async () => {
+      const { http, session, sent, replace } = await openConsole(answers(json({ errorCode: 'BFF_CSRF_REJECTED' }, 403)));
+      Object.assign(session, { csrfToken: 'csrf-2', identity: { id: '2' } });
+
+      await expect(http.post('/platform/tenants', TENANT)).rejects.toMatchObject({
+        status: 403, message: '登录已经换过，这次的改动没有保存。请刷新页面再试。',
+      });
+
+      expect(sent).toHaveLength(1);
+      expect(replace, 'the page keeps what was typed').not.toHaveBeenCalled();
+    });
+
+    it('does not send a call again without end when the CSRF token is never the right one', async () => {
+      const { http, sent } = await openConsole(() => json({ errorCode: 'BFF_CSRF_REJECTED' }, 403));
+
+      await expect(http.post('/platform/tenants', TENANT)).rejects.toMatchObject({
+        message: '登录已经换过，这次的改动没有保存。请刷新页面再试。',
+      });
+
+      expect(sent).toHaveLength(2);
+    });
   });
 
   it.each(['tenant', 'platform'] as const)('does not start the %s console while nobody knows who is there', async (which) => {
@@ -240,7 +417,7 @@ describe('standalone web runtime profile', () => {
     vi.mocked(fetch).mockImplementation(async () => new Response(later, { status: 503 }));
     window.sessionStorage.setItem(FORMER_TOKEN, '{"token":"a token"}');
 
-    await expect(createStandaloneWebBffRuntimeCapabilityBindings(which, {})).rejects.toThrow('BFF_SESSION_UNAVAILABLE');
+    await expect(createStandaloneWebBffRuntime(which, {})).rejects.toThrow('BFF_SESSION_UNAVAILABLE');
     expect(window.sessionStorage, 'the token of the former login is gone all the same').toHaveLength(0);
   });
 

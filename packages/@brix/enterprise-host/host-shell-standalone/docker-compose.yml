@@ -47,6 +47,8 @@ services:
       # 能经管理端口改东西的人（重放、丢弃、重发停放的消息），逗号分隔，一人一条 名字:钥匙的 SHA-256；
       # 空着就谁也不能改。钥匙怎么做见 .env.example
       - BRIX_RUNTIME_SHELL_OPERATORS=${BRIX_RUNTIME_SHELL_OPERATORS:-}
+      # 平台超管做危险操作（建租户、邀请首位负责人、看消息内容）以前，passkey 要在多久以内用过，超过了就先再确认一次；不能短于 1m
+      - BRIX_RUNTIME_SHELL_ENDPOINTS_PLATFORM_STEP_UP=${BRIX_RUNTIME_SHELL_ENDPOINTS_PLATFORM_STEP_UP:-5m}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/brix
       - SPRING_DATASOURCE_USERNAME=brix
       # 🔴 安全警告：密码通过 .env 文件或 secrets 管理

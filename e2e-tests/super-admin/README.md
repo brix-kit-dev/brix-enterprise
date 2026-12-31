@@ -2,7 +2,7 @@
 
 A Playwright suite that goes the platform administrator's way through a **new installation** of the standalone host: the
 first administrator is created with the setup code, registers a passkey on the hosted page and signs in with it, creates a
-tenant and invites its first owner.
+tenant and invites its first owner, and confirms with the passkey when the login was too long ago for that.
 
 ## What is where
 
@@ -11,7 +11,7 @@ tenant and invites its first owner.
 | `scripts/stack.sh` | starts and ends the installation: the containers, the keys, the host |
 | `docker-compose.yml` | the containers: Postgres, Redis, Kafka, Mailpit; reachable from this machine only |
 | `playwright.config.ts` | Playwright, which also starts the dev server of the console |
-| `tests/first-administrator.setup.ts` | runs first; the tests start with its session |
+| `tests/first-administrator.setup.ts` | runs first; the tests sign in with its passkey |
 | `tests/administrator.ts` | the passkey device, the setup and the login |
 | `tests/constants.ts` | every port, address, route and selector |
 | `.stack/` | what belongs to the running installation: random keys, the passkey, the host's log; not in git |
@@ -46,3 +46,5 @@ failure fails the run. The report and the host's log are attached to it.
 - The console is driven by `data-testid`, the hosted pages by the texts a person reads.
 - A test creates the data it needs, under a name of its own.
 - The tests act through the pages.
+- A test that needs somebody signed in signs in itself. The host asks for the passkey again one minute after that, before it
+  creates or invites anything: the shortest time that it can be told, where the usual one is five minutes.
