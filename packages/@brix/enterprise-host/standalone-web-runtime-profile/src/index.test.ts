@@ -18,9 +18,6 @@ import {
   type StandaloneWebRuntimeProfileOptions,
 } from './index';
 
-/** Where the version before kept the platform's token. */
-const FORMER_TOKEN = 'brix:standalone-web-runtime:auth-session:v1';
-
 describe('standalone web runtime profile', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
@@ -70,18 +67,6 @@ describe('standalone web runtime profile', () => {
 
     expect(i18n.t('some-pages:messages.title', { defaultValue: 'Messages' })).toBe('消息');
     expect(i18n.t('some-pages:tenant.listTitle', { defaultValue: 'Tenants' })).toBe('Tenants');
-  });
-
-  it.each(['tenant', 'platform', 'bootstrap'] as const)('leaves no token of the former login in the tab (%s)', async which => {
-    window.sessionStorage.setItem(FORMER_TOKEN, '{"token":"a token"}');
-
-    if (which === 'bootstrap') {
-      capabilities();
-    } else {
-      await createStandaloneWebBffRuntime(which);
-    }
-
-    expect(window.sessionStorage).toHaveLength(0);
   });
 
   it('starts in a browser that lets the page store nothing', () => {
@@ -415,10 +400,8 @@ describe('standalone web runtime profile', () => {
   it.each(['tenant', 'platform'] as const)('does not start the %s console while nobody knows who is there', async (which) => {
     const later = '{"error":"temporarily_unavailable"}';
     vi.mocked(fetch).mockImplementation(async () => new Response(later, { status: 503 }));
-    window.sessionStorage.setItem(FORMER_TOKEN, '{"token":"a token"}');
 
     await expect(createStandaloneWebBffRuntime(which, {})).rejects.toThrow('BFF_SESSION_UNAVAILABLE');
-    expect(window.sessionStorage, 'the token of the former login is gone all the same').toHaveLength(0);
   });
 
   it.each([

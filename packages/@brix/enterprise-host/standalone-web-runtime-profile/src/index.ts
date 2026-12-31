@@ -109,12 +109,6 @@ const NOBODY: AuthCapabilityConfig = {
   subscribeAuthChange: () => () => undefined,
 };
 
-/**
- * Where an earlier version kept the platform's token. A tab that was open during the update still has it, and keeps it
- * until it is closed, whoever signs out. To be removed with point 24 of the identity-auth M1 plan: no tab is that old then.
- */
-const FORMER_TOKEN_KEY = 'brix:standalone-web-runtime:auth-session:v1';
-
 /** The console that a page belongs to. */
 export function consoleOf(pathname: string): BffConsole {
   return isAtOrBelow(asRouted(pathname), '/tenant') ? 'tenant' : 'platform';
@@ -144,7 +138,6 @@ function isAtOrBelow(pathname: string, page: string): boolean {
 export function createStandaloneWebRuntimeCapabilityBindings(
   options: StandaloneWebRuntimeProfileOptions = {},
 ): readonly FrontendHostCapabilityBinding[] {
-  forgetFormerToken();
   const bffSession = options.bffSession;
   const auth = new AuthCapabilityImpl(bffSession ?? NOBODY);
   const http = createHttpCapability({
@@ -229,8 +222,6 @@ export async function createStandaloneWebBffRuntime(
   which: BffConsole,
   options: Omit<StandaloneWebRuntimeProfileOptions, 'bffSession'> = {},
 ): Promise<StandaloneWebBffRuntime> {
-  // First of all: the console may not start, and the token would stay.
-  forgetFormerToken();
   const bffSession = createBffSessionAuthState(BFF_SESSIONS[which]);
   await bffSession.load();
   const bindings = createStandaloneWebRuntimeCapabilityBindings({ ...options, bffSession });
@@ -285,14 +276,6 @@ async function isStillTheirs(session: BffSessionAuthState): Promise<boolean> {
     return await session.renew() !== null;
   } catch {
     return false;
-  }
-}
-
-function forgetFormerToken(): void {
-  try {
-    window.sessionStorage.removeItem(FORMER_TOKEN_KEY);
-  } catch {
-    // This browser lets the page store nothing, so there is no token either.
   }
 }
 
