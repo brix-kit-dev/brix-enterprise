@@ -247,9 +247,7 @@ class AppTenantEndToEndTest {
             send("POST", one + "/resend", ofAnotherTenant, null, newKey()));
         refused(404, "platform-tenant.member_invitation_not_found",
             send("DELETE", one, ofAnotherTenant, null, newKey()));
-        // Nobody becomes an owner with a colleague's link.
-        refused(409, "platform-tenant.first_owner_invitation_not_acceptable", send("POST",
-            "/api/tenant/first-owner-invitations/accept", "identity:5204", Map.of("invitationToken", first), newKey()));
+        refused(409, "platform-tenant.first_owner_invitation_email_mismatch", accept(5204L, first, newKey()));
         assertEquals(List.of(), TenantHost.MAILS, "none of these sends a mail");
 
         answer(200, send("POST", one + "/resend", "OWNER:52:5201", null, newKey()));
@@ -270,6 +268,43 @@ class AppTenantEndToEndTest {
                 + " AS kept WHERE kept::text LIKE ? OR kept::text LIKE ?",
                 "%" + first + "%", "%" + second + "%"), kept);
         }
+    }
+
+    /** Multi-tenant §5.7, §6.4, BRX-TENANT-ENTRY-005: from the mail into the tenant, through the one acceptance entry. */
+    @Test
+    void whoIsInvitedAcceptsOnceAndIsInTheTenant() throws Exception {
+        tenantWithoutProfile(55L, 5501L);
+        String slots = jdbc.queryForObject("SELECT string_agg(q::text, ';') FROM sys_installation_quota q", String.class);
+        answer(200, send("POST", INVITATIONS, "OWNER:55:5501",
+            Map.of("email", TenantHost.emailOf(5502), "role", "ADMIN"), newKey()));
+        String link = onlyTokenSentTo(TenantHost.emailOf(5502));
+        String key = newKey();
+
+        jdbc.update("UPDATE sys_tenant SET status = 'DISABLED' WHERE id = 55");
+        refused(409, "platform-tenant.tenant_not_in_use", accept(5502L, link, key));
+        jdbc.update("UPDATE sys_tenant SET status = 'ACTIVE' WHERE id = 55");
+        // The hosted page sends one key for a link: a refusal must not stand in the way of a later try.
+        JsonNode joined = answer(200, accept(5502L, link, key));
+        assertEquals(joined, answer(200, accept(5502L, link, key)), "the same call gets the same answer");
+        refused(409, "platform-tenant.first_owner_invitation_not_acceptable", accept(5502L, link, newKey()));
+
+        String member = joined.get("memberId").asString();
+        assertEquals("55 ACTIVE", joined.get("tenantId").asString() + " " + joined.get("tenantStatus").asString());
+        assertEquals("TENANT 5501 " + member + " of 2", members(get("ADMIN:55:" + member, MEMBERS)));
+        assertEquals(List.of("MEMBER_INVITED by 5501", "MEMBER_INVITATION_ACCEPTED by " + member), jdbc.queryForList(
+            "SELECT action || ' by ' || actor_ref_id FROM biz_tenant_audit_log WHERE tenant_id = 55 ORDER BY id",
+            String.class));
+        assertEquals(slots, jdbc.queryForObject("SELECT string_agg(q::text, ';') FROM sys_installation_quota q",
+            String.class), "a later member takes no slot of the installation");
+        assertEquals(0, count("SELECT count(*) FROM platform_tenant_outbox WHERE tenant_id = 55"),
+            "nobody hears of a first owner");
+        assertEquals(0, count("SELECT count(*) FROM platform_tenant_endpoint_idempotency AS kept"
+            + " WHERE kept::text LIKE ?", "%" + link + "%"));
+    }
+
+    private HttpResponse<String> accept(long identity, String token, String key) throws Exception {
+        return send("POST", "/api/tenant/first-owner-invitations/accept", "identity:" + identity,
+            Map.of("invitationToken", token), key);
     }
 
     /** The database takes one of two invitations of an address at once; the other call learns what it ran into. */
@@ -369,8 +404,7 @@ class AppTenantEndToEndTest {
             + " expires_at) VALUES (?, ?, 'operator-1', ?, ?, now() + interval '1 hour')", tenantId, tenantId,
             TenantHost.emailOf(tenantId), SecretHashing.sha256Base64Url(token));
 
-        String owner = answer(200, send("POST", "/api/tenant/first-owner-invitations/accept", "identity:" + tenantId,
-            Map.of("invitationToken", token), UUID.randomUUID().toString())).get("memberId").asString();
+        String owner = answer(200, accept(tenantId, token, newKey())).get("memberId").asString();
 
         await("app-tenant opened the profile of tenant " + tenantId, () -> count(
             "SELECT count(*) FROM app_tenant_organization_profile WHERE tenant_id = ?", tenantId) == 1);
