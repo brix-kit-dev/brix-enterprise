@@ -2,9 +2,11 @@
 # Prometheus 告警规则：通知发送（NotificationCapability 经 SMTP）
 # ============================================================
 #
-# 用途：通知（首位超管的设置链接、首位 OWNER 的邀请与身份设置邮件）发送失败时告警（通知决定稿 D107，
-#       标准链路收尾方案第 14a 点）。发送失败时这次写入已经回滚，调用方拿到 503 notification.delivery.failed，
-#       调用自己的期限先到时是 504 endpoint.deadline_exceeded。不会自动重发：要查清原因，再让调用方重试。
+# 用途：通知发送失败时告警（通知决定稿 D107，标准链路收尾方案第 14a 点）。有两种信：
+#       - 带链接的（设置链接、首位 OWNER 的邀请）：这次写入已经回滚，调用方拿到 503 notification.delivery.failed，调用自己的
+#         期限先到时是 504 endpoint.deadline_exceeded。不会自动重发：要查清原因，再让调用方重试。
+#       - 告诉超管一件已经办成的事（模板名以 platform.admin.notice. 开头，例如登录、添加了一位管理员）：那件事没有回滚；
+#         信由审计事件引出，自动再寄几次，还不成就停放，由 BrixEventParked 告警，修好以后重放（身份认证 M1 切片 4）。
 # 指标：brix_notification_sends_seconds_count{template,outcome}：发送次数，outcome 为 sent、rejected、timeout 或 failed
 #       （Micrometer brix.notification.sends，是 Timer，_sum 是耗时）
 # 标签：template（模板）、outcome（结果），取值都是有限集合；不带收件人、链接、变量或正文（超管 NOTIFY-001）。
@@ -28,4 +30,4 @@ groups:
           category: reliability
         annotations:
           summary: "通知 {{ $labels.template }} 发送失败（{{ $labels.outcome }}）"
-          description: "这次写入已经回滚，调用方拿到 notification.delivery.failed，调用的期限先到时是 endpoint.deadline_exceeded。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
+          description: "模板名以 platform.admin.notice. 开头的，是告诉超管一件已经办成的事：那件事没有回滚，信会自动再寄几次，还不成就停放（BrixEventParked），修好以后要重放。其余的（设置链接、邀请）：这次写入已经回滚，调用方拿到 notification.delivery.failed，调用的期限先到时是 endpoint.deadline_exceeded。到日志查 event=notification.delivery_failed：rejected 看 detail 里的回复码，timeout 是超时或截止时间到了，failed 是连不上、TLS 失败或连接中断。"
