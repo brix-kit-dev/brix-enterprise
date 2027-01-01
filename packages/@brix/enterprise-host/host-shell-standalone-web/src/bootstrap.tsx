@@ -20,7 +20,7 @@ import {
   useLocation,
   useNavigate,
 } from '@brix-sdk/shared-runtime-web/router';
-import { RuntimeContextProvider, useAuth, useRuntimeContext, useTheme, useUI } from '@brix-sdk/runtime-sdk-react';
+import { RuntimeContextProvider, useAuth, useRuntimeContext, useUI } from '@brix-sdk/runtime-sdk-react';
 import {
   type AuthCapability,
   AuthCapabilityType,
@@ -263,13 +263,6 @@ function toHostedRouteElement(
   );
 }
 
-/** Everything on the page, also what lies above it, is drawn in the theme of the console. */
-function Themed({ children }: { readonly children: ReactNode }) {
-  const { ThemeProvider } = useUI();
-  const { resolvedMode } = useTheme();
-  return <ThemeProvider theme={resolvedMode}>{children}</ThemeProvider>;
-}
-
 function RuntimeEntry({
   routeSnapshot,
   status,
@@ -355,14 +348,12 @@ export async function bootstrap(): Promise<void> {
   root.render(
     <StrictMode>
       <RuntimeContextProvider value={result.runtimeContext}>
-        <Themed>
-          <RuntimeEntry
-            routeSnapshot={result.routeSnapshot}
-            status={result.runtime.status}
-            startedAs={startedAs}
-            confirmation={confirmation}
-          />
-        </Themed>
+        <RuntimeEntry
+          routeSnapshot={result.routeSnapshot}
+          status={result.runtime.status}
+          startedAs={startedAs}
+          confirmation={confirmation}
+        />
       </RuntimeContextProvider>
     </StrictMode>
   );

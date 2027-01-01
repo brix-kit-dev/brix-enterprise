@@ -64,9 +64,9 @@ export default defineConfig({
         brixRoot,
         'packages/@brix/infra-adapters/packages/web/infra-adapter-http-web/src/index.ts',
       ),
-      '@brix-sdk/infra-adapter-ui-mui': path.resolve(
+      '@brix-sdk/infra-adapter-ui-native': path.resolve(
         brixRoot,
-        'packages/@brix/infra-adapters/packages/web/infra-adapter-ui-mui/src/index.ts',
+        'packages/@brix/infra-adapters/packages/web/infra-adapter-ui-native/src/index.ts',
       ),
       '@brix-sdk/shared-runtime-web/router': path.resolve(
         brixRoot,

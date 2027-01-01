@@ -112,9 +112,9 @@ importers:
       '@brix-sdk/infra-adapter-http-web':
         specifier: link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-http-web
         version: link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-http-web
-      '@brix-sdk/infra-adapter-ui-mui':
-        specifier: link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-mui
-        version: link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-mui
+      '@brix-sdk/infra-adapter-ui-native':
+        specifier: link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-native
+        version: link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-native
       '@brix-sdk/platform-auth-web':
         specifier: link:../../../../../brix/packages/@brix/platform-commons/packages/client/platform-auth-web
         version: link:../../../../../brix/packages/@brix/platform-commons/packages/client/platform-auth-web
