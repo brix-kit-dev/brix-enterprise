@@ -37,6 +37,7 @@ import io.brix.platform.audit.internal.PlatformAuditAdministration;
 import io.brix.platform.identity.internal.PlatformBootstrapAdministration;
 import io.brix.platform.identity.internal.PlatformIdentityAdministration;
 import io.brix.platform.tenant.internal.TenantAdministration;
+import io.brix.platform.tenant.service.TenantMemberService;
 import io.runtime.orchestrator.bootstrap.HostBootstrapCoordinator;
 import io.runtime.orchestrator.bootstrap.HostRuntimeOperationalView;
 import io.runtime.orchestrator.bootstrap.ModuleMetrics;
@@ -94,7 +95,9 @@ import io.runtime.sdk.plugin.PluginLifecycleState;
  * <p>The test module assembles the platform modules as test dependencies, then
  * verifies discovery and readiness through Runtime Shell APIs only. Test source
  * does not import plugin implementation, controller, service, entity,
- * repository, or mapper types.</p>
+ * repository, or mapper types, except the services of a plugin's own that
+ * its manifest requires: a host has them from the plugin's
+ * auto-configuration, and here the registry gets them by hand.</p>
  *
  * @author Brix Architecture Team
  * @since 3.0.10
@@ -380,6 +383,8 @@ class RuntimeShellBootstrapContractTest {
         // platform-audit's identity audit fact handler takes the Host's id generator when it is created (P4c).
         registry.register(IdGeneratorCapability.class, throwingProxy(IdGeneratorCapability.class));
         registry.register(TenantAdministration.class, throwingProxy(TenantAdministration.class));
+        // A service of platform-tenant's own, which its handler takes from the plugin's context.
+        registry.register(TenantMemberService.class, throwingProxy(TenantMemberService.class));
         registry.register(PlatformBootstrapAdministration.class, throwingProxy(PlatformBootstrapAdministration.class));
         registry.register(PlatformIdentityAdministration.class, throwingProxy(PlatformIdentityAdministration.class));
         registry.register(PlatformAuditAdministration.class, throwingProxy(PlatformAuditAdministration.class));

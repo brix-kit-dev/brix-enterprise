@@ -1,5 +1,6 @@
 import type {
   FrontendHostCapabilityBinding,
+  FrontendHostMenuSnapshotEntry,
   FrontendHostRouteSnapshotSource,
 } from '@brix-sdk/runtime-orchestrator-web';
 import {
@@ -120,6 +121,24 @@ export function consoleOf(pathname: string): BffConsole {
  */
 export function startOf(pathname: string): StartedAs {
   return isAtOrBelow(asRouted(pathname), '/platform/bootstrap') ? 'bootstrap' : consoleOf(pathname);
+}
+
+/** The menu of a console: of the entries that lead to its own pages, those that the signed-in user may open. */
+export function menuOf(
+  console: BffConsole,
+  menus: readonly FrontendHostMenuSnapshotEntry[],
+  hasPermission: (permission: string) => boolean,
+): readonly FrontendHostMenuSnapshotEntry[] {
+  return menus.flatMap((menu) => {
+    if ((menu.path && consoleOf(menu.path) !== console) || (menu.permission && !hasPermission(menu.permission))) {
+      return [];
+    }
+    if (!menu.children) {
+      return menu.path ? [menu] : [];
+    }
+    const children = menuOf(console, menu.children, hasPermission);
+    return menu.path || children.length > 0 ? [{ ...menu, children }] : [];
+  });
 }
 
 /** The path as the router compares it: decoded, in upper or lower case alike. No page has an encoded slash in its path. */

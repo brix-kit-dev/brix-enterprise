@@ -79,6 +79,7 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
 class AppTenantEndToEndTest {
 
     private static final String PROFILE = "/api/app-tenant/organization-profile";
+    private static final String MEMBERS = "/api/tenant/members";
     private static final Duration WAIT = Duration.ofSeconds(60);
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -194,6 +195,32 @@ class AppTenantEndToEndTest {
         assertEquals(1, answer(200, put("OWNER:47:4701", contact("4701", 0))).get("version").asInt());
     }
 
+    /** Multi-tenant §9.8.2, from the request to the rows: who asks decides which members platform-tenant's query reads. */
+    @Test
+    void anOwnerListsEverybodyInTheTenantAndAPlainMemberOnlyThemselves() throws Exception {
+        tenantWithoutProfile(50L, 5001L);
+        tenantWithoutProfile(51L, 5101L);
+        jdbc.update("INSERT INTO sys_tenant_member (id, tenant_id, identity_id, member_type, status)"
+            + " VALUES (5002, 50, 5002, 'MEMBER', 'ACTIVE'), (5003, 50, 5003, 'MEMBER', 'DISABLED')");
+
+        assertEquals("TENANT 5001 5002 of 3", members(get("OWNER:50:5001", MEMBERS + "?size=2")));
+        assertEquals("TENANT 5003 of 3", members(get("ADMIN:50:5001", MEMBERS + "?size=2&page=2")));
+        // A full page of one is counted in the database.
+        assertEquals("SELF 5002 of 1", members(get("MEMBER:50:5002", MEMBERS + "?size=1")));
+        assertEquals("SELF of 1", members(get("MEMBER:50:5002", MEMBERS + "?size=1&page=2")));
+        // The tenant is the one of the caller's token, whatever a header of the request says.
+        HttpRequest forged = HttpRequest.newBuilder(request("GET", MEMBERS, "OWNER:50:5001", null, null),
+            (name, value) -> true).header("X-Tenant-Id", "51").build();
+        assertEquals("TENANT 5001 5002 5003 of 3", members(HTTP.send(forged, HttpResponse.BodyHandlers.ofString())));
+    }
+
+    private static String members(HttpResponse<String> response) {
+        JsonNode page = answer(200, response);
+        StringBuilder line = new StringBuilder(page.get("scope").asString());
+        page.get("items").forEach(member -> line.append(' ').append(member.get("memberId").asString()));
+        return line.append(" of ").append(page.get("total").asInt()).toString();
+    }
+
     /** Two calls that have read the same version and write at the same time: the database lets one of them through. */
     @Test
     void ofTwoChangesOfOneVersionAtOnceOneIsToldThatTheProfileChanged() throws Exception {
@@ -264,7 +291,11 @@ class AppTenantEndToEndTest {
     }
 
     private HttpResponse<String> get(String caller) throws Exception {
-        return send("GET", PROFILE, caller, null, null);
+        return get(caller, PROFILE);
+    }
+
+    private HttpResponse<String> get(String caller, String path) throws Exception {
+        return send("GET", path, caller, null, null);
     }
 
     private HttpResponse<String> put(String caller, Map<String, Object> profile) throws Exception {

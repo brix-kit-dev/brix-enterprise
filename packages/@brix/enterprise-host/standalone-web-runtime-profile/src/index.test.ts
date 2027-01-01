@@ -14,6 +14,7 @@ import {
   consoleOf,
   createStandaloneWebBffRuntime,
   createStandaloneWebRuntimeCapabilityBindings,
+  menuOf,
   startOf,
   type StandaloneWebRuntimeProfileOptions,
 } from './index';
@@ -431,6 +432,23 @@ describe('standalone web runtime profile', () => {
     ['/tenant', 'tenant'],
   ])('starts %s as %s', (path, as) => {
     expect(startOf(path)).toBe(as);
+  });
+
+  it('shows each console its own menu, and of that what somebody may open', () => {
+    const entry = (path: string, permission?: string) => ({ key: path, id: path, title: path, path, permission });
+    const menus = [
+      entry('/platform', 'platform:tenant:read'),
+      entry('/tenant', 'tenant:profile:read'),
+      entry('/tenant/members', 'tenant:member:read'),
+      { key: 'tools', id: 'tools', title: 'tools', children: [entry('/platform/messages'), entry('/platform/audit-logs', 'platform:audit:read')] },
+    ];
+    const paths = (console: 'tenant' | 'platform', ...held: string[]) => (
+      menuOf(console, menus, (permission) => held.includes(permission))
+        .map((menu) => menu.path ?? menu.children?.map((child) => child.path)));
+
+    expect(paths('tenant', 'tenant:profile:read', 'tenant:member:read', 'platform:tenant:read')).toEqual(['/tenant', '/tenant/members']);
+    expect(paths('tenant', 'tenant:profile:read')).toEqual(['/tenant']);
+    expect(paths('platform', 'platform:tenant:read', 'tenant:member:read')).toEqual(['/platform', ['/platform/messages']]);
   });
 });
 

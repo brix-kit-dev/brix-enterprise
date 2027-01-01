@@ -44,6 +44,7 @@ import {
   createStandaloneWebBffRuntime,
   createStandaloneWebRuntimeCapabilityBindings,
   type IdentityConfirmation,
+  menuOf,
   type StandaloneWebBffRuntime,
   type StartedAs,
   startOf,
@@ -102,38 +103,14 @@ function toSidebarMenuItem(menu: FrontendHostMenuSnapshotEntry): HostSidebarMenu
   };
 }
 
-function filterMenuByPermissions(
-  menu: FrontendHostMenuSnapshotEntry,
-  hasPermission: (permission: string) => boolean,
-): FrontendHostMenuSnapshotEntry | null {
-  if (menu.permission && !hasPermission(menu.permission)) {
-    return null;
-  }
-
-  const children = menu.children
-    ?.map(child => filterMenuByPermissions(child, hasPermission))
-    .filter((child): child is FrontendHostMenuSnapshotEntry => child !== null);
-
-  if (!menu.path && (!children || children.length === 0)) {
-    return null;
-  }
-
-  return {
-    ...menu,
-    ...(children ? { children } : {}),
-  };
-}
-
-/** The menu that the signed-in user may see. */
-function useMenuItems(routeSnapshot: FrontendHostPublishedRouteSnapshot): HostSidebarMenuItem[] {
+/** The menu that the signed-in user may see in this console. */
+function useMenuItems(which: BffConsole, routeSnapshot: FrontendHostPublishedRouteSnapshot): HostSidebarMenuItem[] {
   const { hasPermission } = useAuth();
   return useMemo(
-    () => routeSnapshot.menus
-      .map(menu => filterMenuByPermissions(menu, hasPermission))
-      .filter((menu): menu is FrontendHostMenuSnapshotEntry => menu !== null)
+    () => menuOf(which, routeSnapshot.menus, hasPermission)
       .map(toSidebarMenuItem)
       .sort((left, right) => (left.order ?? 0) - (right.order ?? 0)),
-    [hasPermission, routeSnapshot.menus],
+    [hasPermission, routeSnapshot.menus, which],
   );
 }
 
@@ -216,7 +193,7 @@ function ConsoleFrame({
   const location = useLocation();
   const auth = useAuth();
   const runtime = useRuntimeContext();
-  const menuItems = useMenuItems(routeSnapshot);
+  const menuItems = useMenuItems(which, routeSnapshot);
   const handleNavigate = useMenuNavigation();
   const authCapability = runtime.getCapability<AuthCapability>(AuthCapabilityType);
   const decision = authCapability?.canAccessRoute({ ...policy, permissions: route.permissions })
@@ -256,7 +233,7 @@ function ConsoleFrame({
     <ProtectedLayout
       branding={{ appName: standaloneWebComposition.runtime.appName }}
       user={{ name: auth.user?.displayName ?? auth.user?.username ?? userName }}
-      menuItems={which === 'platform' ? menuItems : []}
+      menuItems={menuItems}
       currentPath={location.pathname}
       onNavigate={handleNavigate}
       onLogout={handleLogout}

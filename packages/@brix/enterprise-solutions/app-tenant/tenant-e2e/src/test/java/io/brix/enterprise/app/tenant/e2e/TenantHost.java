@@ -91,6 +91,11 @@ class TenantHost {
         }
 
         @Override
+        public String getTenantRefId() {
+            return aMember() ? getUserId : null;
+        }
+
+        @Override
         public String getName() {
             return getUserId;
         }
