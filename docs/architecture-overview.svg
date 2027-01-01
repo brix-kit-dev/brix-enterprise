@@ -159,7 +159,7 @@
   <rect class="oss" x="1201" y="170" width="81" height="24" rx="2"/><text class="c" x="1241.5" y="187" text-anchor="middle">tenant</text>
   <rect class="oss" x="1113" y="200" width="81" height="24" rx="2"/><text class="c" x="1153.5" y="217" text-anchor="middle">auth</text>
   <rect class="oss" x="1201" y="200" width="81" height="24" rx="2"/><text class="c" x="1241.5" y="217" text-anchor="middle">audit</text>
-  <text x="1113" y="246">tenant：多租户 6.0.0</text>
+  <text x="1113" y="246">tenant：多租户 6.1.0</text>
   <text x="1113" y="266">identity：身份认证 1.2.1</text>
 
   <!-- Red line between plugins -->
@@ -303,5 +303,5 @@
 
   <!-- What the drawing rests on -->
   <path class="box" d="M14 722H1306"/>
-  <text x="14" y="743">Brix 总体架构图。依据 ACTIVE 蓝图：运行壳 3.8.0、身份认证 1.2.1、前端 1.2.7、平台超管 5.2.1、多租户 6.0.0。画的是蓝图目标，不是代码现状。只做导航，规范以蓝图原文为准。2027-01-01</text>
+  <text x="14" y="743">Brix 总体架构图。依据 ACTIVE 蓝图：运行壳 3.8.0、身份认证 1.2.1、前端 1.2.7、平台超管 5.2.1、多租户 6.1.0。画的是蓝图目标，不是代码现状。只做导航，规范以蓝图原文为准。2027-01-01</text>
 </svg>

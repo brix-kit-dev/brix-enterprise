@@ -2,6 +2,16 @@
 
 ## 2027-01-01
 
+### Multi-Tenant 6.1.0 Architecture Frozen
+
+- Supersession target: `multi-tenant-6.0.0`.
+- Minor revision (runtime-shell §12.2, RFC-025 §2): the two registered cross-tenant accesses of the first owner's invitation (§6.4) hold for the invitations of later members, too; §5.7 and `BRX-TENANT-ENTRY-005` say how a later member accepts, through the one entry that both purposes share; §9.8.2 names the operations inside a tenant that need re-authentication (`BRX-IA-MFA-004`); §5.5 drops the column `token_verifier_version`, which was never built; §0.4 gets the acceptance item I12. The inherited root stays 3.8.0. Compatibility epoch remains `4`.
+- T-1 to T-30, tokens, isolation, permission codes and their default grants are unchanged; appendix O records the changes. `rebaseRequired` stays `true`.
+- Decision background: RFC-025, approved under `user-authorization:2027-01-01:rfc-025`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2027-01-01:multi-tenant-6.1.0-freeze`.
+- Locked at commit `7f5072222c228b3cbff4850d63f10cf49a380d76`, SHA-256 `5ad978dae62591567e518d416ca549448620294cf5aa06e3a0357a1777882f5f`, Git blob `bc7ccc32436906f4b3b325144802fefc5efbc1f2`, effective 2027-01-01.
+- Registered as the unique ACTIVE multi-tenant blueprint; multi-tenant 6.0.0 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
 ### Super Admin 5.2.1 Architecture Frozen
 
 - Supersession target: `super-admin-5.2.0`.

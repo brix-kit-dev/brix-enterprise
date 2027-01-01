@@ -1,7 +1,7 @@
 # RFC-025：租户里的第二个人怎样进来（Draft）
 
 > **文档类型**：RFC（multi-tenant Minor 修订的提案；不修订根蓝图和其他专项）
-> **状态**：待批准。批准以后并入多租户 v6.1.0；发布以前**不指导施工**，施工依据是 ACTIVE 蓝图
+> **状态**：已批准（2027-01-01，architecture-committee、security、SRE，决定记录 `user-authorization:2027-01-01:rfc-025`），条款并入多租户 v6.1.0，2027-01-01 生效。本文是决策背景，**不指导施工**，施工依据是 ACTIVE 蓝图
 > **起草日期**：2027-01-01
 > **依据基线**：runtime-shell 3.8.0（ACTIVE 根蓝图）；multi-tenant 6.0.0、super-admin 5.2.1（ACTIVE，`rebaseRequired=true`）；identity-auth 1.2.1、frontend 1.2.7（ACTIVE）
 > **来源**：[多租户剩下的部分：实施计划](../v6.0.0-多租户功能最小实现-实施计划.md) 第 2 节、3.1 第 1 点；负责人 2027-01-01 同意三张清单，也同意员工一侧的再确认提前做（D429）
@@ -138,6 +138,6 @@ COMMIT;
 
 | 角色 | 记录 | 批准时间 |
 |---|---|---|
-| architecture-committee | 待批准 | — |
-| security | 待批准 | — |
-| sre | 待批准 | — |
+| architecture-committee | `user-authorization:2027-01-01:rfc-025` | 2027-01-01T20:40:00+09:00 |
+| security | `user-authorization:2027-01-01:rfc-025` | 2027-01-01T20:40:00+09:00 |
+| sre | `user-authorization:2027-01-01:rfc-025` | 2027-01-01T20:40:00+09:00 |

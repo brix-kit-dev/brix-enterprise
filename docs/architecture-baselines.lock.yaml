@@ -1880,14 +1880,14 @@
       "id": "multi-tenant-6.0.0",
       "domain": "multi-tenant",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v6.0.0-多租户功能最小实现-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v6.0.0-多租户功能最小实现-设计蓝图.md",
       "version": "6.0.0",
       "compatibilityEpoch": 4,
       "architectureState": "architecture-frozen",
       "implementationStatus": "pending",
       "rebaseRequired": true,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.8.0",
         "version": "3.8.0"
@@ -1917,6 +1917,48 @@
         }
       ],
       "effectiveDate": "2026-12-30"
+    },
+    {
+      "id": "multi-tenant-6.1.0",
+      "domain": "multi-tenant",
+      "kind": "SPECIALIZED",
+      "status": "ACTIVE",
+      "path": "docs/v6.1.0-多租户功能最小实现-设计蓝图.md",
+      "version": "6.1.0",
+      "compatibilityEpoch": 4,
+      "architectureState": "architecture-frozen",
+      "implementationStatus": "pending",
+      "rebaseRequired": true,
+      "effective": true,
+      "inherits": {
+        "id": "runtime-shell-3.8.0",
+        "version": "3.8.0"
+      },
+      "sha256": "5ad978dae62591567e518d416ca549448620294cf5aa06e3a0357a1777882f5f",
+      "gitBlob": "bc7ccc32436906f4b3b325144802fefc5efbc1f2",
+      "gitCommit": "7f5072222c228b3cbff4850d63f10cf49a380d76",
+      "decisionRef": "user-authorization:2027-01-01:multi-tenant-6.1.0-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-01:multi-tenant-6.1.0:architecture-committee",
+          "approvedAt": "2027-01-01T20:40:00+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-01:multi-tenant-6.1.0:security",
+          "approvedAt": "2027-01-01T20:40:00+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-01:multi-tenant-6.1.0:sre",
+          "approvedAt": "2027-01-01T20:40:00+09:00"
+        }
+      ],
+      "effectiveDate": "2027-01-01"
     },
     {
       "id": "super-admin-5.0.3",
