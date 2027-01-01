@@ -28,10 +28,7 @@ import { I18nCapabilityImpl } from '@brix-sdk/platform-i18n-web';
 import { ThemeCapabilityImpl } from '@brix-sdk/platform-frame-web/theme/ThemeCapabilityImpl';
 import { defaultPreset } from '@brix-sdk/platform-frame-web/theme/presets/defaultPreset';
 import { createHttpCapability, type HttpResponseInterceptor } from '@brix-sdk/infra-adapter-http-web';
-import {
-  NativeDesignTokenResolver,
-  nativeUIAdapter,
-} from '@brix-sdk/infra-adapter-ui-native';
+import { MuiDesignTokenResolver, muiUIAdapter } from '@brix-sdk/infra-adapter-ui-mui';
 import {
   GovernancePolicyImpl,
   NavigationCapabilityImpl,
@@ -189,7 +186,7 @@ export function createStandaloneWebRuntimeCapabilityBindings(
     defaultMode: 'light',
     persist: false,
     presets: [defaultPreset],
-    designTokenResolver: new NativeDesignTokenResolver(),
+    designTokenResolver: new MuiDesignTokenResolver(),
   });
 
   return [
@@ -226,7 +223,7 @@ export function createStandaloneWebRuntimeCapabilityBindings(
     {
       capabilityId: 'ui',
       capabilityType: UICapabilityType,
-      provider: { provide: () => nativeUIAdapter },
+      provider: { provide: () => muiUIAdapter },
     },
   ];
 }

@@ -27,6 +27,6 @@
     "@brix-sdk/platform-i18n-web": "link:../../../../../brix/packages/@brix/platform-commons/packages/client/platform-i18n-web",
     "@brix-sdk/platform-navigation-web": "link:../../../../../brix/packages/@brix/platform-commons/packages/client/platform-navigation-web",
     "@brix-sdk/infra-adapter-http-web": "link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-http-web",
-    "@brix-sdk/infra-adapter-ui-native": "link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-native"
+    "@brix-sdk/infra-adapter-ui-mui": "link:../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-mui"
   }
 }
