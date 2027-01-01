@@ -35,7 +35,7 @@
       "@brix-sdk/platform-i18n-web": ["../../../../../brix/packages/@brix/platform-commons/packages/client/platform-i18n-web/dist/index.d.ts"],
       "@brix-sdk/platform-navigation-web": ["../../../../../brix/packages/@brix/platform-commons/packages/client/platform-navigation-web/dist/index.d.ts"],
       "@brix-sdk/infra-adapter-http-web": ["../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-http-web/dist/index.d.ts"],
-      "@brix-sdk/infra-adapter-ui-native": ["../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-native/dist/index.d.ts"],
+      "@brix-sdk/infra-adapter-ui-mui": ["../../../../../brix/packages/@brix/infra-adapters/packages/web/infra-adapter-ui-mui/dist/index.d.ts"],
       "@brix-sdk/shared-runtime-web/react": ["../../../../../brix/packages/@brix/shared-runtime/shared-runtime-web/src/react.ts"],
       "@brix-sdk/shared-runtime-web/router": ["../../../../../brix/packages/@brix/shared-runtime/shared-runtime-web/src/router.ts"]
     }
