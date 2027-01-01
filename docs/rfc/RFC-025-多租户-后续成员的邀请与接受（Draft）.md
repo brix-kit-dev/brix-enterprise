@@ -42,7 +42,7 @@
 | §5.5 建表语句 | <del>`token_verifier_version VARCHAR(32) NOT NULL,           -- 算法/参数版本标识，支持升级`</del> | 这一列是为以后换哈希算法准备的。邀请只活几天，换算法时旧的重发就行；数据库里从来没有建过它 |
 | §9.8.2 "对象关系约束"一段之后 | <ins>除 `tenant:profile:read`、`tenant:member:read`、`tenant:audit:read` 以外，用上表权限码的 Endpoint 都是身份认证专项 `BRX-IA-MFA-004` 所说的租户内敏感操作，MUST 按根 `BRX-RS-SECURITY-015` 声明再验证（v6.1.0）。</ins> | 看，不用；改，都要。邀请、重发、撤销，改角色，停用、恢复，任命所有者，重置双因素，改安全设置，都算。标准照身份认证 §12：密码加动态码，15 分钟以内确认过的不再问 |
 | §11.3 模块表，接受一行 | <del>FIRST_OWNER 接受</del><ins>接受邀请（`FIRST_OWNER` 与 `TENANT_MEMBER`）</ins> | |
-| 同一张表，新加一行 | <ins>成员与邀请</ins>；Page <ins>`TenantMemberPage`</ins>；Hook <ins>`useTenantMembers`、`useMemberInvitations`</ins>；Repository <ins>`TenantMemberRepository` → HttpCapability</ins>；Guard <ins>Actor Guard + `tenant:member:read`；操作按 §9.8.2 的权限码显隐；不显示 token/URL</ins> | 员工控制台的成员页 |
+| 同一张表，新加一行 | <ins>成员与邀请</ins>；Page <ins>`TenantMemberPage`</ins>；Hook <ins>`useTenantMembers`、`useMemberInvitations`</ins>；Repository <ins>`TenantMemberRepository`、`MemberInvitationRepository` → HttpCapability</ins>；Guard <ins>Actor Guard + `tenant:member:read`；操作按 §9.8.2 的权限码显隐；不显示 token/URL</ins> | 员工控制台的成员页 |
 | §0.4 实施验收项 | <ins>- [ ] I12 — 后续成员经邀请加入（§5.7）：共用的接受入口按邀请记录的用途分派；用过、过期、撤销和别人的邀请都被拒；并发接受只创建一个 Member；不改变租户状态和配额</ins> | |
 | §19 证据表 | "FIRST_OWNER/配额"改为 <ins>FIRST_OWNER、成员邀请/配额</ins>，条款加 <ins>§6.4、ENTRY-005</ins>；"员工 MFA"一行的条款加 <ins>§9.8.2</ins> | 每条规矩都对得上一种证据 |
 
@@ -114,7 +114,7 @@ COMMIT;
 
 | 什么时候发生 | 后果 | 怎么解决 |
 |---|---|---|
-| 发起人后来被降级或停用 | 他发出去、还没接受的邀请照旧有效，最多 7 天 | 成员页列出所有还没接受的邀请和发起人，有权的人随时能撤销。停用一个人时要不要把他发的一起作废，清单二第 13 点再定 |
+| 发起人后来被降级或停用 | 已经发出去、还没接受的邀请照旧有效，最多 7 天 | 成员页列出所有还没接受的邀请，有权的人随时能撤销；谁发的，租户审计里查得到。停用一个人时，要不要把这个人发的一起作废，清单二第 13 点再定 |
 | 一位普通同事设好账号，系统把邀请补寄给他 | 平台审计里的动作名仍写着 `FIRST_OWNER_INVITEE_SETUP_FANOUT` | 平台控制台上显示的中文改成"受邀人设好账号，补发邀请" |
 | 员工离上次确认超过 15 分钟，要管别人的账号（清单二起） | 多输一次密码和动态码 | 有意的：借着没锁的电脑改不了别人的权限。15 分钟是身份认证 §12 的初始值 |
 | 以后要换邀请令牌的哈希算法 | 换的那一刻还没接受的邀请都作废 | 重发一次 |
