@@ -37,6 +37,7 @@ import io.brix.platform.audit.internal.PlatformAuditAdministration;
 import io.brix.platform.identity.internal.PlatformBootstrapAdministration;
 import io.brix.platform.identity.internal.PlatformIdentityAdministration;
 import io.brix.platform.tenant.internal.TenantAdministration;
+import io.brix.platform.tenant.service.InviteeService;
 import io.brix.platform.tenant.service.MemberInvitationService;
 import io.brix.platform.tenant.service.TenantMemberService;
 import io.runtime.orchestrator.bootstrap.HostBootstrapCoordinator;
@@ -387,6 +388,7 @@ class RuntimeShellBootstrapContractTest {
         // Services of platform-tenant's own, which its handlers take from the plugin's context.
         registry.register(TenantMemberService.class, throwingProxy(TenantMemberService.class));
         registry.register(MemberInvitationService.class, throwingProxy(MemberInvitationService.class));
+        registry.register(InviteeService.class, throwingProxy(InviteeService.class));
         registry.register(PlatformBootstrapAdministration.class, throwingProxy(PlatformBootstrapAdministration.class));
         registry.register(PlatformIdentityAdministration.class, throwingProxy(PlatformIdentityAdministration.class));
         registry.register(PlatformAuditAdministration.class, throwingProxy(PlatformAuditAdministration.class));
