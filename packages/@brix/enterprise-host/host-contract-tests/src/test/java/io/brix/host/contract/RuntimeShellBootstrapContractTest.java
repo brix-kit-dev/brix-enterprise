@@ -37,6 +37,7 @@ import io.brix.platform.audit.internal.PlatformAuditAdministration;
 import io.brix.platform.identity.internal.PlatformBootstrapAdministration;
 import io.brix.platform.identity.internal.PlatformIdentityAdministration;
 import io.brix.platform.tenant.internal.TenantAdministration;
+import io.brix.platform.tenant.service.MemberInvitationService;
 import io.brix.platform.tenant.service.TenantMemberService;
 import io.runtime.orchestrator.bootstrap.HostBootstrapCoordinator;
 import io.runtime.orchestrator.bootstrap.HostRuntimeOperationalView;
@@ -383,8 +384,9 @@ class RuntimeShellBootstrapContractTest {
         // platform-audit's identity audit fact handler takes the Host's id generator when it is created (P4c).
         registry.register(IdGeneratorCapability.class, throwingProxy(IdGeneratorCapability.class));
         registry.register(TenantAdministration.class, throwingProxy(TenantAdministration.class));
-        // A service of platform-tenant's own, which its handler takes from the plugin's context.
+        // Services of platform-tenant's own, which its handlers take from the plugin's context.
         registry.register(TenantMemberService.class, throwingProxy(TenantMemberService.class));
+        registry.register(MemberInvitationService.class, throwingProxy(MemberInvitationService.class));
         registry.register(PlatformBootstrapAdministration.class, throwingProxy(PlatformBootstrapAdministration.class));
         registry.register(PlatformIdentityAdministration.class, throwingProxy(PlatformIdentityAdministration.class));
         registry.register(PlatformAuditAdministration.class, throwingProxy(PlatformAuditAdministration.class));

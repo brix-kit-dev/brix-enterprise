@@ -1,6 +1,8 @@
 package io.brix.enterprise.app.tenant.e2e;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.net.URI;
@@ -42,6 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import io.brix.platform.tenant.security.SecretHashing;
 import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
+import io.runtime.sdk.capability.NotificationRequest;
 
 /**
  * The standard message link in one business plugin, end to end, on PostgreSQL and Kafka: somebody accepts the invitation
@@ -70,6 +73,7 @@ import io.runtime.orchestrator.bootstrap.RuntimeShellBootstrap;
     "brix.outbox.relay.retry-jitter-max=50ms",
     "brix.infra.kafka.outbox.publish-timeout-ms=10000",
     "brix.infra.kafka.events.partitions=12",
+    "brix.tenant.first-owner-invitation.invite-base-url=https://id.example.test/auth/invitation",
     "brix.query.max-deadline=5s"
 })
 @EnabledIfEnvironmentVariable(named = "BRIX_P0_POSTGRES_URL", matches = ".+",
@@ -80,6 +84,7 @@ class AppTenantEndToEndTest {
 
     private static final String PROFILE = "/api/app-tenant/organization-profile";
     private static final String MEMBERS = "/api/tenant/members";
+    private static final String INVITATIONS = "/api/tenant/member-invitations";
     private static final Duration WAIT = Duration.ofSeconds(60);
     private static final ObjectMapper JSON = JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newHttpClient();
@@ -214,6 +219,101 @@ class AppTenantEndToEndTest {
         assertEquals("TENANT 5001 5002 5003 of 3", members(HTTP.send(forged, HttpResponse.BodyHandlers.ofString())));
     }
 
+    /** Multi-tenant §5.5, §5.7, §9.8.2, from the request to the mail: an invitation of a tenant's own staff. */
+    @Test
+    void theStaffInvitesSendsAgainAndTakesBackAndEachLinkIsInOneMailAlone() throws Exception {
+        tenantWithoutProfile(52L, 5201L);
+        tenantWithoutProfile(53L, 5301L);
+        jdbc.update("INSERT INTO sys_tenant_member (id, tenant_id, identity_id, member_type, status)"
+            + " VALUES (5202, 52, 5202, 'ADMIN', 'ACTIVE'), (5203, 52, 5203, 'MEMBER', 'ACTIVE')");
+        Map<String, Object> colleague = Map.of("email", "colleague@example.test", "role", "MEMBER");
+        String key = UUID.randomUUID().toString();
+
+        JsonNode sent = answer(200, send("POST", INVITATIONS, "ADMIN:52:5202", colleague, key));
+        assertEquals(sent, answer(200, send("POST", INVITATIONS, "ADMIN:52:5202", colleague, key)));
+        String first = onlyTokenSentTo("colleague@example.test");
+        assertFalse(sent.toString().contains(first), "the link is in the mail alone");
+
+        String one = INVITATIONS + "/" + sent.get("invitationId").asString();
+        refused(403, "endpoint.permission_denied", send("POST", INVITATIONS, "MEMBER:52:5203", colleague, newKey()));
+        refused(403, "platform-tenant.owner_only", send("POST", INVITATIONS, "ADMIN:52:5202",
+            Map.of("email", "chief@example.test", "role", "OWNER"), newKey()));
+        refused(409, "platform-tenant.member_invitation_exists",
+            send("POST", INVITATIONS, "OWNER:52:5201", colleague, newKey()));
+        refused(409, "platform-tenant.already_member", send("POST", INVITATIONS, "ADMIN:52:5202",
+            Map.of("email", TenantHost.emailOf(5203), "role", "MEMBER"), newKey()));
+        String ofAnotherTenant = "OWNER:53:5301";
+        refused(404, "platform-tenant.member_invitation_not_found",
+            send("POST", one + "/resend", ofAnotherTenant, null, newKey()));
+        refused(404, "platform-tenant.member_invitation_not_found",
+            send("DELETE", one, ofAnotherTenant, null, newKey()));
+        // Nobody becomes an owner with a colleague's link.
+        refused(409, "platform-tenant.first_owner_invitation_not_acceptable", send("POST",
+            "/api/tenant/first-owner-invitations/accept", "identity:5204", Map.of("invitationToken", first), newKey()));
+        assertEquals(List.of(), TenantHost.MAILS, "none of these sends a mail");
+
+        answer(200, send("POST", one + "/resend", "OWNER:52:5201", null, newKey()));
+        String second = onlyTokenSentTo("colleague@example.test");
+        assertEquals(SecretHashing.sha256Base64Url(second), jdbc.queryForObject(
+            "SELECT token_hash FROM sys_tenant_invitation WHERE tenant_id = 52", String.class));
+        assertEquals(1, invitations("OWNER:52:5201"));
+        assertEquals(0, invitations("MEMBER:52:5203"), "a plain member does not even learn how many there are");
+
+        HttpResponse<String> taken = send("DELETE", one, "ADMIN:52:5202", null, newKey());
+        assertEquals("204 ", taken.statusCode() + " " + taken.body());
+        assertEquals(0, invitations("OWNER:52:5201"));
+        assertEquals(List.of("MEMBER_INVITED by 5202", "MEMBER_INVITATION_RESENT by 5201",
+            "MEMBER_INVITATION_REVOKED by 5202"), jdbc.queryForList("SELECT action || ' by ' || actor_ref_id"
+                + " FROM biz_tenant_audit_log WHERE tenant_id = 52 ORDER BY id", String.class));
+        for (String kept : List.of("biz_tenant_audit_log", "platform_tenant_endpoint_idempotency")) {
+            assertEquals(0, count("SELECT count(*) FROM " + kept
+                + " AS kept WHERE kept::text LIKE ? OR kept::text LIKE ?",
+                "%" + first + "%", "%" + second + "%"), kept);
+        }
+    }
+
+    /** The database takes one of two invitations of an address at once; the other call learns what it ran into. */
+    @Test
+    void whoInvitesAnAddressThatSomebodyElseIsInvitingIsToldSo() throws Exception {
+        tenantWithoutProfile(54L, 5401L);
+        try (Connection somebodyElse = Objects.requireNonNull(jdbc.getDataSource()).getConnection();
+                Statement statement = somebodyElse.createStatement()) {
+            somebodyElse.setAutoCommit(false);
+            statement.execute("INSERT INTO sys_tenant_invitation (id, tenant_id, invitation_purpose, inviter_type,"
+                + " invited_by_member_id, target_role, invitee_email, token_hash, expires_at) VALUES (5402, 54,"
+                + " 'TENANT_MEMBER', 'TENANT_MEMBER', 5401, 'MEMBER', 'both@example.test', 'hash-5402',"
+                + " now() + interval '1 day')");
+            CompletableFuture<HttpResponse<String>> call = HTTP.sendAsync(
+                request("POST", INVITATIONS, "OWNER:54:5401", Map.of("email", "both@example.test", "role", "MEMBER"),
+                    newKey()), HttpResponse.BodyHandlers.ofString());
+            await("the call waits for the other invitation", () -> count("SELECT count(*) FROM pg_stat_activity"
+                + " WHERE wait_event_type = 'Lock' AND query LIKE '%sys_tenant_invitation%'") == 1);
+            somebodyElse.commit();
+            refused(409, "platform-tenant.member_invitation_exists", call.get(30, TimeUnit.SECONDS));
+        }
+        assertEquals(1, invitations("OWNER:54:5401"));
+        assertEquals(List.of(), TenantHost.MAILS);
+    }
+
+    /** The token of the one mail that the host was asked to send since the last look. */
+    private static String onlyTokenSentTo(String email) {
+        List<NotificationRequest> mails = List.copyOf(TenantHost.MAILS);
+        TenantHost.MAILS.clear();
+        assertEquals(List.of(email), mails.stream().map(NotificationRequest::recipientEmail).toList());
+        String link = mails.get(0).variables().get("inviteUrl");
+        String page = "https://id.example.test/auth/invitation#token=";
+        assertTrue(link.startsWith(page), link);
+        return link.substring(page.length());
+    }
+
+    private int invitations(String caller) throws Exception {
+        return answer(200, get(caller, INVITATIONS)).get("total").asInt();
+    }
+
+    private static String newKey() {
+        return UUID.randomUUID().toString();
+    }
+
     private static String members(HttpResponse<String> response) {
         JsonNode page = answer(200, response);
         StringBuilder line = new StringBuilder(page.get("scope").asString());
@@ -320,7 +420,10 @@ class AppTenantEndToEndTest {
             request.header(TenantHost.CALLER_HEADER, caller);
         }
         if (body != null) {
-            request.header("Content-Type", "application/json").header("Idempotency-Key", key);
+            request.header("Content-Type", "application/json");
+        }
+        if (key != null) {
+            request.header("Idempotency-Key", key);
         }
         return request.build();
     }

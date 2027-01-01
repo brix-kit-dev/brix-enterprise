@@ -1,7 +1,12 @@
 package io.brix.enterprise.app.tenant.e2e;
 
 import java.security.Principal;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -12,11 +17,14 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import io.runtime.sdk.capability.AuthCapability;
 import io.runtime.sdk.capability.AuthenticatedPrincipal;
 import io.runtime.sdk.capability.FirstOwnerInviteeIdentitySetupCapability;
+import io.runtime.sdk.capability.NotificationCapability;
+import io.runtime.sdk.capability.NotificationRequest;
 
 /**
- * A host of app-tenant with the platform's tenant and audit owners: auto-configurations and properties only. Its two
- * beans stand for what a real host takes from its identity provider and from platform-identity: who signed the request,
- * which the request names itself here, and the email address of an identity.
+ * A host of app-tenant with the platform's tenant and audit owners: auto-configurations and properties only. Its three
+ * beans stand for what a real host takes from its identity provider, from platform-identity and from
+ * platform-notification: who signed the request, which the request names itself here, the email address of an identity,
+ * and the mail, which is kept instead of sent.
  */
 @SpringBootConfiguration
 @EnableAutoConfiguration
@@ -24,6 +32,11 @@ class TenantHost {
 
     /** Who signed the request: {@code identity:<id>} or {@code <role>:<tenant>:<member>}; without it, nobody. */
     static final String CALLER_HEADER = "X-Test-Caller";
+
+    /** The mails that the host was asked to send. */
+    static final List<NotificationRequest> MAILS = new CopyOnWriteArrayList<>();
+
+    private static final Pattern EMAIL = Pattern.compile("identity-(\\d+)@example\\.test");
 
     static String emailOf(long identityId) {
         return "identity-" + identityId + "@example.test";
@@ -52,7 +65,18 @@ class TenantHost {
             public String requireActiveIdentityEmail(Long identityId) {
                 return emailOf(identityId);
             }
+
+            @Override
+            public Optional<Long> findIdentityId(String email) {
+                return Optional.of(EMAIL.matcher(email)).filter(Matcher::matches)
+                    .map(address -> Long.valueOf(address.group(1)));
+            }
         };
+    }
+
+    @Bean
+    NotificationCapability mails() {
+        return MAILS::add;
     }
 
     private static final class Callers implements AuthCapability {
