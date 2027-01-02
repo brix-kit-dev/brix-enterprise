@@ -126,6 +126,9 @@ brix:
       # creating a tenant, inviting its first owner or reading a message's content. Whoever used it longer ago is asked
       # for it again first. Not less than 1m (super-admin BRX-SA-AUTH-007; identity-auth M1 slice 4, point 21).
       platform-step-up: ${BRIX_RUNTIME_SHELL_ENDPOINTS_PLATFORM_STEP_UP:5m}
+      # The same for the staff of a tenant, with their password and a code. Not less than 1m (identity-auth
+      # BRX-IA-MFA-004, §12; multi-tenant §9.8.2).
+      staff-step-up: ${BRIX_RUNTIME_SHELL_ENDPOINTS_STAFF_STEP_UP:15m}
     required-operational-modules:
       - platform-admin
     required-plugins:
