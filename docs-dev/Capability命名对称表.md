@@ -52,7 +52,6 @@
 | `I18nCapability` | 国际化 | 前端 UI 文案翻译 |
 | `LayoutCapability` | 布局管理 | 前端 Shell 布局 |
 | `NavigationCapability` | 路由导航 | 前端 SPA 路由 |
-| `PluginLoaderCapability` | 远程模块加载 | 前端 Module Federation |
 | `ThemeCapability` | 主题/设计令牌 | 前端 CSS 变量 |
 | `GovernedEventBusCapability` | 治理增强事件总线 | 前端事件治理扩展 |
 | `TenantCapability` | 当前租户和切换租户 | 后端由 Runtime 解析租户，插件从调用上下文取 |
