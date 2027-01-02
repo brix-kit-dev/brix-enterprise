@@ -9,19 +9,7 @@
 
 ## 1. 命名不对称清单（需修正）
 
-| # | Java 端名称 | TypeScript 端名称 | 差异类型 | 建议统一名称 | 优先级 |
-|---|------------|-------------------|---------|-------------|-------|
-| 1 | `StateStoreCapability` | `PluginStateCapability` | 语义差异 | `StateStoreCapability` | High |
-
-### 1.1 详细说明
-
-#### #1 StateStore vs PluginState
-
-- **Java**: `io.brix.sdk.runtime.api.capability.StateStoreCapability` — 通用状态存储
-- **TS**: `PluginStateCapability` (state.ts) — 命名暗示仅限插件状态
-- **修正方向**: TS 端重命名为 `StateStoreCapability`（与 Java 对齐）
-- **影响范围**: runtime-sdk-api-web/types/state.ts + 所有消费者 import
-- **配套**: `PluginStateCapabilityConfig` → `StateStoreCapabilityConfig`
+没有。最后一项是前端的 `PluginStateCapability`：没有实现，也没人用，2027-01-02 删掉了，不用再改名。
 
 ---
 
@@ -43,6 +31,7 @@
 | `FileStorageCapability` | 文件存储（OSS/本地） | 后端 I/O |
 | `IdGeneratorCapability` | 分布式 ID 生成 | 后端雪花算法 |
 | `LockCapability` | 分布式锁 | 后端并发控制 |
+| `StateStoreCapability` | 按键存的状态，同一主机的几个实例共用 | 页面的状态放在 React 里，要留下来的经接口存到后端 |
 | `ObservabilityCapability` | 可观测性（metrics/tracing） | 后端 APM |
 
 ### 3.2 TypeScript 前端专属
@@ -55,7 +44,6 @@
 | `GovernedEventBusCapability` | 治理增强事件总线 | 前端事件治理扩展 |
 | `TenantCapability` | 当前租户和切换租户 | 后端由 Runtime 解析租户，插件从调用上下文取 |
 | `HttpCapability` | 页面的 Repository 调本主机的 API | 后端调外部服务用 `ExternalHttpCapability`，服务写在清单里 |
-| `ConfigStoreCapability` | 前端读配置 | 后端给插件读设置的能力还没有做，根能力目录里叫 `ConfigCapability` |
 
 ---
 
@@ -66,14 +54,3 @@
 3. **Config 后缀**: `{CapabilityName}Config`（如 `AuthCapabilityConfig`）
 4. **平台专属能力允许不对称** — 仅限后端/前端特有基础设施能力
 5. **修改优先级**: 先改消费者少的一端（通常是 Java 端改动影响范围更小）
-
----
-
-## 5. 执行计划
-
-| 步骤 | 内容 | 影响仓库 |
-|------|------|---------|
-| 1 | TS: `PluginStateCapability` → `StateStoreCapability` | brix + brix-enterprise |
-| 3 | TS: 移除 `ConfigCapability` 别名 | brix |
-| 4 | 更新所有 import 和 capability-config 类型名 | 两个仓库 |
-| 5 | 全量构建验证 | 两个仓库 |
