@@ -146,6 +146,35 @@
         "recordRef": "user-authorization:2026-12-11:standard-link-queue-item-37-d247",
         "approvedAt": "2026-12-11T23:14:08+09:00"
       }
+    },
+    {
+      "id": "EX-2026-025",
+      "title": "代码整理删掉 npm 上 1.0.0 发布过的前端名字，不经弃用期，也不等 4.0.0",
+      "ruleIds": [
+        "BRX-RS-CAP-019",
+        "BRX-RS-CAP-022",
+        "BRX-RS-CAP-023"
+      ],
+      "artifacts": [
+        "只有 RFC-028 附录 A 的 250 个名字（补登记，已经合并），逐个列在 docs/rfc/RFC-028-前端-提前删掉npm上发布过的名字（Draft）.md：runtime-sdk-api-web 67 个（brix 0ab2dd2c、36893789、abfc062a、1addd52a、ad03fdeb）；platform-navigation-web 31 个（brix 2a02eb71）；platform-shared 114 个（brix 26a40cfa）；platform-config-web 6 个（brix 26a40cfa）；platform-router-web 23 个（brix 26a40cfa）；platform-state-web 9 个（brix 26a40cfa）",
+        "登记时还没有删的 5 个，都在 runtime-sdk-api-web：requireMfa、mfaSession、EventBusCapability、EventBusCapabilityType、EventHandler（前端的，不是 Java 的）"
+      ],
+      "owner": "runtime-sdk-api-web / platform-navigation-web",
+      "reason": "没有代码用它们，其中的能力主机都没有接上；npm 上的 6 个包有 5 个照自己的依赖说明装不上，剩下的一个没有带类型文件，也没有发现使用者。四个整包的删除和 npm 上标弃用，负责人 2027-01-02 批准过",
+      "risk": "很小，但不能证明没有人在用。照正常的装法、从包的入口取得到的，只有 runtime-sdk-api-web 里 13 个运行时的值（12 个已经删，还有 EventBusCapabilityType）；有人在 JavaScript 里用了它们，或者绕过入口自己改了配置，升级后要改代码",
+      "compensatingControls": [
+        "npm 上的 1.0.0 不撤",
+        "更新日志写明删了什么、换成什么",
+        "下一次往 npm 发布时用比 1.0.0 高的大版本，说明里附上这份名单",
+        "名单以外、npm 上有的名字，照 CAP-022、CAP-023"
+      ],
+      "expiresOn": "2027-02-28",
+      "exitCriteria": "5 个没有删的都删掉并合并；事件总线的 3 个到期时还在等根蓝图，就移出本条，另外请批。此后本豁免移除",
+      "approval": {
+        "reviewer": "jsq",
+        "recordRef": "user-authorization:2027-01-02:ex-2026-025",
+        "approvedAt": "2027-01-02T23:52:24+09:00"
+      }
     }
   ]
 }
