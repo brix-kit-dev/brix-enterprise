@@ -1,7 +1,7 @@
 # RFC-026：组件库只留 MUI 一个实现（Draft）
 
 > **文档类型**：RFC（frontend Minor 修订的提案；超管专项同批改一条链接，不修订根蓝图和其他专项）
-> **状态**：草案，等负责人批准。本文是决策背景，**不指导施工**，施工依据是 ACTIVE 蓝图
+> **状态**：已批准（2027-01-02，architecture-committee、security、SRE，决定记录 `user-authorization:2027-01-02:rfc-026`），条款并入前端 v1.3.0，2027-01-02 生效。本文是决策背景，**不指导施工**，施工依据是 ACTIVE 蓝图
 > **起草日期**：2027-01-02
 > **依据基线**：runtime-shell 3.8.0（ACTIVE 根蓝图）；frontend 1.2.7、identity-auth 1.2.1（ACTIVE）；super-admin 5.2.1、multi-tenant 6.1.0（ACTIVE，`rebaseRequired=true`）
 > **来源**：负责人 2027-01-01："我决定使用MUI……native可以删除"；[代码整理：实施计划](../v1.2.7-前端架构-代码整理-实施计划.md) 第 10 点
@@ -93,6 +93,6 @@
 
 | 角色 | 记录 | 批准时间 |
 |---|---|---|
-| architecture-committee | | |
-| security | | |
-| sre | | |
+| architecture-committee | `user-authorization:2027-01-02:rfc-026` | 2027-01-02T08:49:27+09:00 |
+| security | `user-authorization:2027-01-02:rfc-026` | 2027-01-02T08:49:27+09:00 |
+| sre | `user-authorization:2027-01-02:rfc-026` | 2027-01-02T08:49:27+09:00 |

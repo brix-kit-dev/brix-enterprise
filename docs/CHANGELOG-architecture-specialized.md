@@ -1,5 +1,27 @@
 # Specialized Architecture Changelog
 
+## 2027-01-02
+
+### Frontend 1.3.0 Architecture Frozen
+
+- Supersession target: `frontend-1.2.7`.
+- Minor revision (runtime-shell §12.2, RFC-026 §2): the parts of the pages have one implementation, `infra-adapter-ui-mui`; the blueprint names no second one. New rule `BRX-FE-UI-006`: every implementation of `UIAdapter` passes the one contract suite, a required check, before a console uses it. The overview names the adapters that are used (§1, §2, §3.1, §3.4, §3.5, §4, §7, appendix D). The inherited root stays 3.8.0. Compatibility epoch remains `1`.
+- The contract `UIAdapter`, FE-1 to FE-13 and every other rule are unchanged; §9 records the changes. `rebaseRequired` stays `false`.
+- Decision background: RFC-026, approved under `user-authorization:2027-01-02:rfc-026`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2027-01-02:frontend-1.3.0-freeze`.
+- Locked at commit `fa617d33a92ffc189bc7dccf410c7d2a48898714`, SHA-256 `874d356d381963b2fc97d573f7db0bb9e15405e90872e42126af01a43206c0c9`, Git blob `8e32dcd579e8d7909e2dce9cbb24bce2311d2631`, effective 2027-01-02.
+- Registered as the unique ACTIVE frontend blueprint; frontend 1.2.7 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
+### Super Admin 5.2.2 Architecture Frozen
+
+- Supersession target: `super-admin-5.2.1`.
+- Patch revision (runtime-shell §12.2, RFC-026 §2), one reference only: the table of §18 links the frontend blueprint 1.3.0. The inherited root stays 3.8.0. Compatibility epoch remains `4`.
+- Rules, interfaces, permissions, audit actions and red lines are unchanged; §18.0i records the change. `rebaseRequired` stays `true`.
+- Decision background: RFC-026, approved under `user-authorization:2027-01-02:rfc-026`.
+- Approved by architecture-committee, security, and sre under `user-authorization:2027-01-02:super-admin-5.2.2-freeze`.
+- Locked at commit `fa617d33a92ffc189bc7dccf410c7d2a48898714`, SHA-256 `514162cd98aeee32dc018715e08fbe866e0ceb3445a0fec19517c77dc901f0e3`, Git blob `44d397d099952fd25c7e8bfa5907425b5cbbe50a`, effective 2027-01-02.
+- Registered as the unique ACTIVE super-admin blueprint; super-admin 5.2.1 is SUPERSEDED, moved into `docs/archived/` and remains byte-for-byte unchanged.
+
 ## 2027-01-01
 
 ### Multi-Tenant 6.1.0 Architecture Frozen

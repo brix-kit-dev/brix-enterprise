@@ -1754,14 +1754,14 @@
       "id": "frontend-1.2.7",
       "domain": "frontend",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v1.2.7-前端架构-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v1.2.7-前端架构-设计蓝图.md",
       "version": "1.2.7",
       "compatibilityEpoch": 1,
       "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": false,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.8.0",
         "version": "3.8.0"
@@ -1791,6 +1791,48 @@
         }
       ],
       "effectiveDate": "2026-12-30"
+    },
+    {
+      "id": "frontend-1.3.0",
+      "domain": "frontend",
+      "kind": "SPECIALIZED",
+      "status": "ACTIVE",
+      "path": "docs/v1.3.0-前端架构-设计蓝图.md",
+      "version": "1.3.0",
+      "compatibilityEpoch": 1,
+      "architectureState": "architecture-frozen",
+      "implementationStatus": "not-assessed",
+      "rebaseRequired": false,
+      "effective": true,
+      "inherits": {
+        "id": "runtime-shell-3.8.0",
+        "version": "3.8.0"
+      },
+      "sha256": "874d356d381963b2fc97d573f7db0bb9e15405e90872e42126af01a43206c0c9",
+      "gitBlob": "8e32dcd579e8d7909e2dce9cbb24bce2311d2631",
+      "gitCommit": "fa617d33a92ffc189bc7dccf410c7d2a48898714",
+      "decisionRef": "user-authorization:2027-01-02:frontend-1.3.0-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-02:frontend-1.3.0:architecture-committee",
+          "approvedAt": "2027-01-02T08:49:27+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-02:frontend-1.3.0:security",
+          "approvedAt": "2027-01-02T08:49:27+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-02:frontend-1.3.0:sre",
+          "approvedAt": "2027-01-02T08:49:27+09:00"
+        }
+      ],
+      "effectiveDate": "2027-01-02"
     },
     {
       "id": "multi-tenant-5.1.7",
@@ -2090,14 +2132,14 @@
       "id": "super-admin-5.2.1",
       "domain": "super-admin",
       "kind": "SPECIALIZED",
-      "status": "ACTIVE",
-      "path": "docs/v5.2.1-平台超管功能最小实现-设计蓝图.md",
+      "status": "SUPERSEDED",
+      "path": "docs/archived/v5.2.1-平台超管功能最小实现-设计蓝图.md",
       "version": "5.2.1",
       "compatibilityEpoch": 4,
       "architectureState": "architecture-frozen",
       "implementationStatus": "not-assessed",
       "rebaseRequired": true,
-      "effective": true,
+      "effective": false,
       "inherits": {
         "id": "runtime-shell-3.8.0",
         "version": "3.8.0"
@@ -2127,6 +2169,48 @@
         }
       ],
       "effectiveDate": "2027-01-01"
+    },
+    {
+      "id": "super-admin-5.2.2",
+      "domain": "super-admin",
+      "kind": "SPECIALIZED",
+      "status": "ACTIVE",
+      "path": "docs/v5.2.2-平台超管功能最小实现-设计蓝图.md",
+      "version": "5.2.2",
+      "compatibilityEpoch": 4,
+      "architectureState": "architecture-frozen",
+      "implementationStatus": "not-assessed",
+      "rebaseRequired": true,
+      "effective": true,
+      "inherits": {
+        "id": "runtime-shell-3.8.0",
+        "version": "3.8.0"
+      },
+      "sha256": "514162cd98aeee32dc018715e08fbe866e0ceb3445a0fec19517c77dc901f0e3",
+      "gitBlob": "44d397d099952fd25c7e8bfa5907425b5cbbe50a",
+      "gitCommit": "fa617d33a92ffc189bc7dccf410c7d2a48898714",
+      "decisionRef": "user-authorization:2027-01-02:super-admin-5.2.2-freeze",
+      "approvals": [
+        {
+          "role": "architecture-committee",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-02:super-admin-5.2.2:architecture-committee",
+          "approvedAt": "2027-01-02T08:49:27+09:00"
+        },
+        {
+          "role": "security",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-02:super-admin-5.2.2:security",
+          "approvedAt": "2027-01-02T08:49:27+09:00"
+        },
+        {
+          "role": "sre",
+          "reviewer": "jsq",
+          "recordRef": "user-authorization:2027-01-02:super-admin-5.2.2:sre",
+          "approvedAt": "2027-01-02T08:49:27+09:00"
+        }
+      ],
+      "effectiveDate": "2027-01-02"
     }
   ]
 }
