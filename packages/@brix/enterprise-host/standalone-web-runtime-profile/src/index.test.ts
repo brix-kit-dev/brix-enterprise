@@ -227,6 +227,88 @@ describe('standalone web runtime profile', () => {
     expect(sent).toEqual(['csrf-1', 'csrf-2']);
   });
 
+  it('goes on in the new role of somebody who was given one meanwhile, and the page never hears of it', async () => {
+    const session = {
+      authenticated: true, csrfToken: 'csrf-1', identity: { id: '1' },
+      context: { kind: 'actor', tenantId: '42', contextId: 'ctx-1', memberType: 'MEMBER' }, permissions: ['tenant:member:read'],
+    };
+    const sent: (string | null)[] = [];
+    const replace = vi.fn();
+    vi.stubGlobal('location', { ...window.location, pathname: '/tenant/members', search: '', replace });
+    vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/bff/session') {
+        return json(session);
+      }
+      sent.push(new Headers(init?.headers).get('Idempotency-Key'));
+      return sent.length === 1 ? json({ errorCode: 'endpoint.authentication_required' }, 401) : json({ id: '9' });
+    });
+    const { auth, http } = provided((await createStandaloneWebBffRuntime('tenant', { apiBaseUrl: '/api' })).capabilityBindings);
+    session.context.memberType = 'ADMIN';
+    session.permissions = ['tenant:member:invite', 'tenant:member:read'];
+
+    expect((await http.request({
+      url: '/tenant/member-invitations', method: 'POST', headers: { 'Idempotency-Key': 'once' }, data: {},
+    })).data).toEqual({ id: '9' });
+
+    expect(sent).toEqual(['once', 'once']);
+    expect(auth.hasPermission('tenant:member:invite')).toBe(true);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  describe('a call whose token is taken no more', () => {
+    async function openMembers(later: (session: object) => Response) {
+      const session = {
+        authenticated: true, csrfToken: 'csrf-1', identity: { id: '1' },
+        context: { kind: 'actor', tenantId: '42', contextId: 'ctx-1' }, permissions: [],
+      };
+      const replace = vi.fn();
+      vi.stubGlobal('location', { ...window.location, pathname: '/tenant/members', search: '', replace });
+      let asked = 0;
+      let sent = 0;
+      vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL) => {
+        if (String(input) === '/bff/session') {
+          asked += 1;
+          return asked === 1 ? json(session) : later(session);
+        }
+        sent += 1;
+        return json({ errorCode: 'endpoint.authentication_required' }, 401);
+      });
+      const { http } = provided(
+        (await createStandaloneWebBffRuntime('tenant', { apiBaseUrl: '/api' })).capabilityBindings);
+      return { http, replace, sent: () => sent };
+    }
+
+    it.each([
+      ['of somebody else', { identity: { id: '2' } }],
+      ['of theirs in another tenant', { context: { kind: 'actor', tenantId: '43', contextId: 'ctx-2' } }],
+    ])('is not sent with a session %s', async (_, other) => {
+      const { http, replace, sent } = await openMembers(session => json({ ...session, ...other }));
+
+      await expect(http.get('/tenant/members')).rejects.toMatchObject({ status: 401 });
+
+      expect(sent()).toBe(1);
+      expect(replace).toHaveBeenCalledWith('/bff/login?returnTo=%2Ftenant%2Fmembers');
+    });
+
+    it('is sent twice at most, and the login is next', async () => {
+      const { http, replace, sent } = await openMembers(session => json(session));
+
+      await expect(http.get('/tenant/members')).rejects.toMatchObject({ status: 401 });
+
+      expect(sent()).toBe(2);
+      expect(replace).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the page as it is while nobody can say whose session it is', async () => {
+      const { http, replace, sent } = await openMembers(() => json({ error: 'temporarily_unavailable' }, 503));
+
+      await expect(http.post('/tenant/members', {})).rejects.toMatchObject({ message: '暂时不可用，请稍后再试。' });
+
+      expect(sent()).toBe(1);
+      expect(replace, 'what was typed stays').not.toHaveBeenCalled();
+    });
+  });
+
   it.each([
     ['an outage', 503, { errorCode: 'BFF_SESSION_UNAVAILABLE' }, '暂时不可用，请稍后再试。'],
     ['a session that is another one by now', 403, { errorCode: 'BFF_CSRF_REJECTED' },

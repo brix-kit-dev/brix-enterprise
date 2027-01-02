@@ -253,9 +253,11 @@ export async function createStandaloneWebBffRuntime(
 /**
  * Frontend BRX-FE-AUTH-003: what a refused call means for the session is settled here, and pages and hooks never
  * handle authentication. An ended session sends the browser through the identity protocol surface and back to this
- * page. A call that needs a proof of who it is, and one with the CSRF token of the session before, were refused before
- * anything was done: each is sent once more as it was, with its idempotency key, when the person has confirmed who they
- * are, or when the browser has another session of theirs.
+ * page. A call that needs a proof of who it is, one with the CSRF token of the session before, and one with a token that
+ * is taken no more were refused before anything was done: each is sent once more as it was, with its idempotency key,
+ * when the person has confirmed who they are, or when the browser still has a session of theirs. Asked for it, the BFF
+ * gives a session new tokens when its person has another role since (multi-tenant §8.2). While the BFF does not say
+ * whose session it is, the page stays as it is: a login could not work either.
  */
 function sessionInterceptor(http: HttpCapabilityOfRuntime, session: BffSessionAuthState): HttpResponseInterceptor {
   return {
@@ -272,26 +274,40 @@ function sessionInterceptor(http: HttpCapabilityOfRuntime, session: BffSessionAu
           return sendAgain(first);
         }
       } else if (failure?.status === 401) {
-        session.redirectToLogin(window.location.pathname + window.location.search);
-      } else if (failure?.status === 503) {
-        failure.message = '暂时不可用，请稍后再试。';
-      } else if (failure?.status === 403 && code === 'BFF_CSRF_REJECTED') {
-        if (first && await isStillTheirs(session)) {
+        const theirs = first ? await isStillTheirs(session) : false;
+        if (first && theirs) {
           return sendAgain(first);
         }
-        failure.message = '登录已经换过，这次的改动没有保存。请刷新页面再试。';
+        if (theirs === undefined) {
+          failure.message = LATER;
+        } else {
+          session.redirectToLogin(window.location.pathname + window.location.search);
+        }
+      } else if (failure?.status === 503) {
+        failure.message = LATER;
+      } else if (failure?.status === 403 && code === 'BFF_CSRF_REJECTED') {
+        const theirs = first ? await isStillTheirs(session) : false;
+        if (first && theirs) {
+          return sendAgain(first);
+        }
+        failure.message = theirs === undefined ? LATER : '登录已经换过，这次的改动没有保存。请刷新页面再试。';
       }
       throw error;
     },
   };
 }
 
-/** Whether the browser has a session of the person that this page was loaded for; the page goes on with it then. */
-async function isStillTheirs(session: BffSessionAuthState): Promise<boolean> {
+const LATER = '暂时不可用，请稍后再试。';
+
+/**
+ * Whether the browser has a session of the person that this page was loaded for, in the same tenant; the page goes on
+ * with it then. `undefined` while the BFF does not say.
+ */
+async function isStillTheirs(session: BffSessionAuthState): Promise<boolean | undefined> {
   try {
     return await session.renew() !== null;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
