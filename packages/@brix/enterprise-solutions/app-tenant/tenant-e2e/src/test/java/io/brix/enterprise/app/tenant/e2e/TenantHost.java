@@ -1,6 +1,8 @@
 package io.brix.enterprise.app.tenant.e2e;
 
 import java.security.Principal;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -17,6 +19,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import io.runtime.sdk.capability.AuthCapability;
 import io.runtime.sdk.capability.AuthenticatedPrincipal;
 import io.runtime.sdk.capability.FirstOwnerInviteeIdentitySetupCapability;
+import io.runtime.sdk.capability.JwtIssuerCapability.AuthenticationContext;
 import io.runtime.sdk.capability.NotificationCapability;
 import io.runtime.sdk.capability.NotificationRequest;
 
@@ -30,7 +33,10 @@ import io.runtime.sdk.capability.NotificationRequest;
 @EnableAutoConfiguration
 class TenantHost {
 
-    /** Who signed the request: {@code identity:<id>} or {@code <role>:<tenant>:<member>}; without it, nobody. */
+    /**
+     * Who signed the request: {@code identity:<id>} or {@code <role>:<tenant>:<member>}, who has just proved who they
+     * are, or {@code <role>:<tenant>:<member>:<for how long that has been true>}; without it, nobody.
+     */
     static final String CALLER_HEADER = "X-Test-Caller";
 
     /** The mails that the host was asked to send. */
@@ -99,7 +105,11 @@ class TenantHost {
                 return null;
             }
             String[] parts = header.split(":");
-            return parts.length == 3 ? new Caller(parts[2], parts[1], parts[0]) : new Caller(parts[1], null, null);
+            if (parts.length == 2) {
+                return new Caller(parts[1], null, null, null);
+            }
+            Duration age = parts.length == 4 ? Duration.parse(parts[3]) : Duration.ZERO;
+            return new Caller(parts[2], parts[1], parts[0], Instant.now().minus(age));
         }
     }
 
@@ -107,7 +117,7 @@ class TenantHost {
      * The bearer of an actor access token, a member in their tenant; or of the identity token a login transaction
      * accepts an invitation with, an identity in none.
      */
-    private record Caller(String getUserId, String getTenantId, String getTenantRoleType)
+    private record Caller(String getUserId, String getTenantId, String getTenantRoleType, Instant getAuthTime)
             implements AuthenticatedPrincipal {
 
         private boolean aMember() {
@@ -143,6 +153,11 @@ class TenantHost {
         @Override
         public String getTokenScope() {
             return aMember() ? "actor" : "identity";
+        }
+
+        @Override
+        public String getAcr() {
+            return aMember() ? AuthenticationContext.TWO_FACTORS : null;
         }
 
         @Override

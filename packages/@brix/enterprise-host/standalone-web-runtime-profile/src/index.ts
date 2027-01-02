@@ -65,7 +65,7 @@ export type StartedAs = BffConsole | 'bootstrap';
 
 /** Each console has a session and a login of its own (identity-auth BRX-IA-FLOW-005). */
 const BFF_SESSIONS: Readonly<Record<BffConsole, BffSessionAuthStateOptions>> = {
-  tenant: {},
+  tenant: { confirmUrl: '/auth/verify' },
   platform: {
     sessionUrl: '/bff/platform/session',
     loginUrl: '/bff/platform/login',

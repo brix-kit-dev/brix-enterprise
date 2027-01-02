@@ -140,17 +140,37 @@ function SignOutNotConfirmed() {
   );
 }
 
-const CONFIRMATION_TEXTS: Readonly<Record<ConfirmationStep, string>> = {
-  asked: '做这一步以前，要先用 passkey 确认是您本人。确认在一个小窗口里做，做完它会自己关上，这里接着做。这一页填过的内容都还在。',
-  waiting: '请在小窗口里用 passkey 确认。确认以后，这里会接着做。',
+/** What each console asks for: its login page takes the same proof (identity-auth §12). */
+const PROOFS: Readonly<Record<BffConsole, {
+  readonly button: string;
+  readonly asked: string;
+  readonly waiting: string;
+}>> = {
+  tenant: {
+    button: '打开小窗口',
+    asked: '做这一步以前，要再输一次密码和验证码，确认是您本人。确认在一个小窗口里做，做完它会自己关上，这里接着做。这一页填过的内容都还在。',
+    waiting: '请在小窗口里输入密码和验证码。确认以后，这里会接着做。',
+  },
+  platform: {
+    button: '用 passkey 确认',
+    asked: '做这一步以前，要先用 passkey 确认是您本人。确认在一个小窗口里做，做完它会自己关上，这里接着做。这一页填过的内容都还在。',
+    waiting: '请在小窗口里用 passkey 确认。确认以后，这里会接着做。',
+  },
+};
+
+const CONFIRMATION_TEXTS: Readonly<Record<Exclude<ConfirmationStep, 'asked' | 'waiting'>, string>> = {
   not_confirmed: '小窗口关上了，还没有确认是您本人。请再打开一次。',
   blocked: '浏览器没有让小窗口打开。请允许这个网站打开弹出窗口，再试一次。',
   unavailable: '现在查不到有没有确认，正在再试。这一页填过的内容都还在。',
 };
 
-/** Asks for the passkey before a call that needs it. It covers the page, which stays as it is. */
-function ConfirmWhoYouAre({ confirmation }: { readonly confirmation: IdentityConfirmation }) {
+/** Asks who is signed in to confirm it before a call that needs it. It covers the page, which stays as it is. */
+function ConfirmWhoYouAre({ which, confirmation }: {
+  readonly which: BffConsole;
+  readonly confirmation: IdentityConfirmation;
+}) {
   const { Modal } = useUI();
+  const proof = PROOFS[which];
   const step = useSyncExternalStore(confirmation.subscribe, confirmation.step);
   return (
     <Modal
@@ -159,14 +179,16 @@ function ConfirmWhoYouAre({ confirmation }: { readonly confirmation: IdentityCon
       size="small"
       closeOnOverlayClick={false}
       showCloseButton={false}
-      confirmText={step === 'asked' ? '用 passkey 确认' : '再打开小窗口'}
+      confirmText={step === 'asked' ? proof.button : '再打开小窗口'}
       cancelText="先不做"
       onConfirm={step === 'unavailable' ? undefined : confirmation.open}
       onCancel={confirmation.cancel}
       onClose={confirmation.cancel}
       data-testid="confirm-who-you-are"
     >
-      <div role="status">{step && CONFIRMATION_TEXTS[step]}</div>
+      <div role="status">
+        {step === 'asked' || step === 'waiting' ? proof[step] : step && CONFIRMATION_TEXTS[step]}
+      </div>
     </Modal>
   );
 }
@@ -307,7 +329,7 @@ function RuntimeEntry({
           <Route path="*" element={<NoSuchPage />} />
         </Routes>
       </BrowserRouter>
-      {confirmation && <ConfirmWhoYouAre confirmation={confirmation} />}
+      {confirmation && startedAs !== 'bootstrap' && <ConfirmWhoYouAre which={startedAs} confirmation={confirmation} />}
     </main>
   );
 }

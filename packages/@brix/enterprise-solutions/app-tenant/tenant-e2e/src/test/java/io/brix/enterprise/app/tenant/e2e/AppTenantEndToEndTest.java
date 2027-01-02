@@ -236,6 +236,9 @@ class AppTenantEndToEndTest {
 
         String one = INVITATIONS + "/" + sent.get("invitationId").asString();
         refused(403, "endpoint.permission_denied", send("POST", INVITATIONS, "MEMBER:52:5203", colleague, newKey()));
+        // Root BRX-RS-SECURITY-015: only for somebody who has proved within the last 15 minutes who they are.
+        refused(401, "auth.step_up_required",
+            send("POST", INVITATIONS, "ADMIN:52:5202:PT16M", colleague, newKey()));
         refused(403, "platform-tenant.owner_only", send("POST", INVITATIONS, "ADMIN:52:5202",
             Map.of("email", "chief@example.test", "role", "OWNER"), newKey()));
         refused(409, "platform-tenant.member_invitation_exists",

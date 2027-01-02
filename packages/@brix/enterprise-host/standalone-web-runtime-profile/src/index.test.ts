@@ -240,14 +240,17 @@ describe('standalone web runtime profile', () => {
     await expect(http.post('/platform/tenants', {})).rejects.toMatchObject({ message: says, status });
   });
 
-  describe('a call that needs a proof of who it is', () => {
+  describe.each([
+    ['platform', '/bff/platform/session', '/auth/platform/verify', { kind: 'platform' }],
+    ['tenant', '/bff/session', '/auth/verify', { kind: 'actor', tenantId: '42', contextId: 'c-1' }],
+  ] as const)('a call of the %s console that needs a proof of who it is', (which, sessionUrl, page, context) => {
     const REFUSED = { errorCode: 'auth.step_up_required' };
     const TENANT = { code: 'clinic', name: 'Clinic' };
 
     /** What the BFF says of the session, and what the API answers, one after the other. */
     async function openConsole(api: () => Response) {
       const session = {
-        authenticated: true, csrfToken: 'csrf-1', identity: { id: '1' }, context: { kind: 'platform' }, permissions: [],
+        authenticated: true, csrfToken: 'csrf-1', identity: { id: '1' }, context, permissions: [],
         authentication: { acr: 'brix:aal2-phr', authTime: '2026-12-31T01:00:00Z' },
       };
       const sent: { call: string; key: string | null; csrf: string | null; body: unknown }[] = [];
@@ -256,7 +259,7 @@ describe('standalone web runtime profile', () => {
       const replace = vi.fn();
       vi.stubGlobal('location', { ...window.location, pathname: '/platform/tenants', search: '', replace });
       vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
-        if (String(input) === '/bff/platform/session') {
+        if (String(input) === sessionUrl) {
           return json(session);
         }
         const headers = new Headers(init?.headers);
@@ -268,10 +271,10 @@ describe('standalone web runtime profile', () => {
         });
         return api();
       });
-      const { capabilityBindings, confirmation } = await createStandaloneWebBffRuntime('platform', { apiBaseUrl: '/api' });
+      const { capabilityBindings, confirmation } = await createStandaloneWebBffRuntime(which, { apiBaseUrl: '/api' });
       return {
         http: provided(capabilityBindings).http, session, sent, replace, confirmation,
-        /** The person uses their passkey in the small window, which opens a new session and closes. */
+        /** The person confirms it in the small window, which opens a new session and closes. */
         confirm: (time = '2026-12-31T01:06:00Z') => {
           confirmation?.open();
           session.csrfToken = 'csrf-2';
@@ -303,7 +306,7 @@ describe('standalone web runtime profile', () => {
         { call: 'POST /api/platform/tenants', key: 'once', csrf: 'csrf-2', body: TENANT },
       ]);
       expect(confirmation?.step()).toBeNull();
-      expect(window.open).toHaveBeenCalledWith('/auth/platform/verify', expect.any(String), expect.any(String));
+      expect(window.open).toHaveBeenCalledWith(page, expect.any(String), expect.any(String));
       expect(replace, 'the page stays').not.toHaveBeenCalled();
     });
 
