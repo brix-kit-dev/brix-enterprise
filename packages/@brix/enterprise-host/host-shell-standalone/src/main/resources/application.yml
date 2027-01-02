@@ -227,9 +227,11 @@ brix:
       encryption-key: ${BRIX_PLATFORM_MFA_ENCRYPTION_KEY:}
 
     # ==================== First platform administrator ====================
-    # Whoever has the setup code creates the first administrator at /platform/bootstrap. A mail
-    # leads that person to register a passkey (brix.identity.platform-admin-setup below); with
-    # that the bootstrap is closed for good. See brix's docs/ops/super-admin-bootstrap.md.
+    # Whoever has the setup code creates the first administrator at /platform/bootstrap. The host does
+    # not start with one that is easy to guess, and takes it only for setup-code-ttl-seconds after its
+    # start. A mail leads that person to register a passkey (brix.identity.platform-admin-setup
+    # below); with that the bootstrap is closed for good. See brix's
+    # docs/ops/super-admin-bootstrap.md.
     bootstrap:
       super-admin:
         enabled: ${BRIX_BOOTSTRAP_SUPER_ADMIN_ENABLED:true}

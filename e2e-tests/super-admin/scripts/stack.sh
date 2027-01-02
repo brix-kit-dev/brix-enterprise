@@ -74,6 +74,7 @@ start_host() {
     BRIX_INFRA_EMAIL_SMTP_FROM=e2e@example.test \
     BRIX_IDENTITY_PROVIDER_ENABLED=true BRIX_IDENTITY_PROVIDER_ISSUER="$origin" \
     BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE="$(cat "$stack/setup-code")" \
+    BRIX_BOOTSTRAP_SUPER_ADMIN_SETUP_CODE_TTL_SECONDS=86400 \
     BRIX_PLATFORM_MFA_ENCRYPTION_KEY="$(cat "$stack/mfa-key")" \
     PLATFORM_SECURITY_JWT_PRIVATE_KEY_PATH="file:$stack/jwt.pem" \
     PLATFORM_SECURITY_JWT_PUBLIC_KEY_PATH="file:$stack/jwt.pub.pem" \
