@@ -50,7 +50,6 @@
 | 能力名称 | 说明 | 无 Java 对应原因 |
 |----------|------|----------------|
 | `I18nCapability` | 国际化 | 前端 UI 文案翻译 |
-| `LayoutCapability` | 布局管理 | 前端 Shell 布局 |
 | `NavigationCapability` | 路由导航 | 前端 SPA 路由 |
 | `ThemeCapability` | 主题/设计令牌 | 前端 CSS 变量 |
 | `GovernedEventBusCapability` | 治理增强事件总线 | 前端事件治理扩展 |
